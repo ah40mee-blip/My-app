@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity() {
         return wrap
     }
     // أنيميشن بطيئة عشان المؤثرات تتحس
-    private fun fadeTo    private fun fadeTo(show: View, hide: List<View>) {
+    private fun fadeTo(show: View, hide: List<View>) {
         for (v in hide) { val out = AlphaAnimation(1f, 0f).apply { duration = 900 }; v.startAnimation(out); v.visibility = View.GONE }
         show.visibility = View.VISIBLE
         val fadeIn = AlphaAnimation(0f, 1f).apply { duration = 1100 }
