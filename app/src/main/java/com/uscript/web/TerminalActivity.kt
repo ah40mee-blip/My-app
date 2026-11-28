@@ -188,7 +188,8 @@ class TerminalActivity : AppCompatActivity() {
             val byteBuf = java.nio.ByteBuffer.allocate(16384)
             val charBuf = java.nio.CharBuffer.allocate(16384)
             val buf = ByteArray(4096)
-            val ansi = Regex("\u001B\[[0-9;?]*[a-zA-Z]|\u001B\][^\u0007]*\u0007|\u001B\([A-Z0-9]|\u001B[=>M78]")
+            val ESC = 27.toChar()
+            fun stripAnsi(s: String): String { var t = s; var i = t.indexOf(ESC); while (i >= 0) { var j = i + 1; if (j < t.length && t[j] == '[') { j++; while (j < t.length && !(t[j] in 'A'..'Z' || t[j] in 'a'..'z')) j++; if (j < t.length) j++ } else if (j < t.length && t[j] == ']') { j++; while (j < t.length && t[j].code != 7) j++; if (j < t.length) j++ } else if (j < t.length) { j++ }; t = t.substring(0, i) + t.substring(minOf(j, t.length)); i = t.indexOf(ESC) }; return t }
             try {
                 while (true) {
                     val n = sockIn!!.read(buf)
@@ -223,7 +224,7 @@ class TerminalActivity : AppCompatActivity() {
                     decoder.decode(byteBuf, charBuf, false)
                     charBuf.flip()
                     var text = charBuf.toString()
-                    text = ansi.replace(text, "")
+                    text = stripAnsi(text)
                     text = text.replace("\r\n", "\n").replace("\r", "\n")
                     // شيل أي بايت تحكم متبقي غير \n و \t
                     text = text.filter { it.code >= 32 || it == '\n' || it == '\t' }
