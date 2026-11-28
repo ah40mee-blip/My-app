@@ -252,7 +252,7 @@ class MainActivity : AppCompatActivity() {
     }
     private fun stopDots() { dotsJob?.let { handler.removeCallbacks(it) } }
     private fun isServerUp(): Boolean {
-        return try { val c = java.net.URL("http://$ip:8080").openConnection() as java.net.HttpURLConnection; c.connectTimeout = 800; c.readTimeout = 800; c.responseCode == 200 } catch (e: Exception) { false }
+        return try { val c = java.net.URL("http://$ip:8080").openConnection() as java.net.HttpURLConnection; c.connectTimeout = 800; c.readTimeout = 800; c.instanceFollowRedirects = false; val code = c.responseCode; code in 200..499 } catch (e: Exception) { false }
     }
     private fun onEnterPanel() {
         fadeTo(connectingView, listOf(searchView))
@@ -281,13 +281,13 @@ class MainActivity : AppCompatActivity() {
     private fun waitForServerThenEnjoy() {
         Thread {
             var up = false
-            for (t in 0 until 30) {
+            for (t in 0 until 180) {  // 90 ثانية - عشان الريستارت بعد التثبيت
                 if (isServerUp()) { up = true; break }
                 Thread.sleep(500)
             }
             handler.post {
                 barAnim?.cancel(); stopDots()
-                if (!up) { Toast.makeText(this, "السيرفر مش قايم على $ip:8080 - جرب تاني أو اتأكد ان الرسيفر شغال", Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
+                if (!up) { Toast.makeText(this, "السيرفر مش قايم على $ip:8080 بعد 90 ثانية - الرسيفر ممكن يكون لسه بيعمل ريستارت، استنى دقيقة وجرب تاني", Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
                 fadeTo(enjoyView, listOf(connectingView)); showEnjoy()
             }
         }.start()

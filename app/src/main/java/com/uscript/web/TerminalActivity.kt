@@ -92,7 +92,7 @@ class TerminalActivity : AppCompatActivity() {
         history.add(0, cmd); histIdx = -1
         append("\n# " + cmd + "\n")
         Thread {
-            try { sockOut?.write((cmd + "\n").toByteArray()); sockOut?.flush() } catch (e: Exception) { append("\n[Not connected]\n") }
+            try { sockOut?.write((cmd + "\r\n").toByteArray(Charsets.UTF_8)); sockOut?.flush() } catch (e: Exception) { append("\n[Not connected]\n") }
         }.start()
         input.setText("")
     }
@@ -170,29 +170,64 @@ class TerminalActivity : AppCompatActivity() {
                     Thread.sleep(800)
                     // drain banner
                     try { while (sockIn!!.available() > 0) sockIn!!.read() } catch (e: Exception) {}
-                    sockOut!!.write((u + "\r\n").toByteArray()); sockOut!!.flush(); Thread.sleep(800)
+                    sockOut!!.write((u + "\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(800)
                     try { while (sockIn!!.available() > 0) sockIn!!.read() } catch (e: Exception) {}
-                    if (p.isNotEmpty()) { sockOut!!.write((p + "\r\n").toByteArray()); sockOut!!.flush(); Thread.sleep(800) }
+                    if (p.isNotEmpty()) { sockOut!!.write((p + "\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(800) }
+                    // عطل الألوان من المصدر: السكريبت يشوف TERM=dumb فيبعت نص نضيف من غير ANSI
+                    try { sockOut!!.write(("export TERM=dumb; export LANG=C.UTF-8; stty cols 80; clear\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(400) } catch (e: Exception) {}
                     ok = true; connected = true; break
                 } catch (e: Exception) { lastErr = e.message ?: ""; ok = false }
             }
             handler.post { statusView.text = if (ok) "● Connected $ip:23 root" else "● Failed: $lastErr" }
             if (!ok) { append("\n[Cannot connect to $ip:23 - check receiver and WiFi]\n"); return@Thread }
             startKeepAlive(); append("Connected.\nroot@enigma2:~# ")
-            // read loop - strip Telnet IAC
+            // قراءة: UTF-8 صح + شيل أكواد الألوان + Telnet IAC صح
+            // السبب 1: كان بيحول كل بايت لحرف لوحده - حرف ─ (3 بايت UTF-8) كان بيطلع 3 حروف ياباني ヤヤヤ
+            // السبب 2: أكواد الألوان [38;5;240m و [0m كانت بتتعرض زي ما هي من غير ما تتشال
+            val decoder = java.nio.charset.Charset.forName("UTF-8").newDecoder()
+            val byteBuf = java.nio.ByteBuffer.allocate(16384)
+            val charBuf = java.nio.CharBuffer.allocate(16384)
             val buf = ByteArray(4096)
+            val ansi = Regex("\u001B\[[0-9;?]*[a-zA-Z]|\u001B\][^\u0007]*\u0007|\u001B\([A-Z0-9]|\u001B[=>M78]")
             try {
                 while (true) {
                     val n = sockIn!!.read(buf)
                     if (n <= 0) break
-                    val out = StringBuilder()
+                    // Telnet IAC: رد على التفاوض + شيل أوامر Telnet من الداتا - مش i+=3 عمياني
+                    val clean = mutableListOf<Byte>()
                     var i = 0
                     while (i < n) {
                         val b = buf[i].toInt() and 0xFF
-                        if (b == 255) { i += 3; continue }
-                        out.append(buf[i].toInt().toChar()); i++
+                        if (b == 255) {
+                            if (i + 1 >= n) break
+                            val cmd = buf[i+1].toInt() and 0xFF
+                            if (cmd == 255) { clean.add(255.toByte()); i += 2; continue }
+                            if (cmd in listOf(251,252,253,254) && i + 2 < n) {
+                                val opt = buf[i+2].toInt() and 0xFF
+                                // ارفض كل التفاوض: DO/WILL -> DONT/WONT - عشان السيرفر ميستناش رد
+                                val resp = if (cmd == 251 || cmd == 252) 254 else 252
+                                try { sockOut?.write(byteArrayOf(255.toByte(), resp.toByte(), opt.toByte())); sockOut?.flush() } catch (e: Exception) {}
+                                i += 3; continue
+                            }
+                            if (cmd == 250) { // SB ... SE
+                                var j = i + 2; while (j + 1 < n && !(buf[j].toInt() and 0xFF == 255 && buf[j+1].toInt() and 0xFF == 240)) j++
+                                i = minOf(j + 2, n); continue
+                            }
+                            i += 2; continue
+                        }
+                        clean.add(buf[i]); i++
                     }
-                    if (out.isNotEmpty()) append(out.toString())
+                    if (clean.isEmpty()) continue
+                    byteBuf.clear(); byteBuf.put(clean.toByteArray()); byteBuf.flip()
+                    charBuf.clear()
+                    decoder.decode(byteBuf, charBuf, false)
+                    charBuf.flip()
+                    var text = charBuf.toString()
+                    text = ansi.replace(text, "")
+                    text = text.replace("\r\n", "\n").replace("\r", "\n")
+                    // شيل أي بايت تحكم متبقي غير \n و \t
+                    text = text.filter { it.code >= 32 || it == '\n' || it == '\t' }
+                    if (text.isNotEmpty()) append(text)
                 }
             } catch (e: Exception) {
                 append("\n[Disconnected - reconnecting...]\n")
@@ -210,7 +245,7 @@ class TerminalActivity : AppCompatActivity() {
         keepAliveJob?.interrupt()
         keepAliveJob = Thread {
             while (!Thread.currentThread().isInterrupted) {
-                try { Thread.sleep(30000); sockOut?.write(byteArrayOf(0)); sockOut?.flush() } catch (e: Exception) { break }
+                try { Thread.sleep(30000); sockOut?.write(byteArrayOf(255.toByte(), 241.toByte())); sockOut?.flush() } catch (e: Exception) { break }  // IAC NOP - مش NUL
             }
         }
         keepAliveJob?.start()
