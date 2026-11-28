@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
         }
         // ===== 2) شاشة البحث =====
         searchView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }.also { sv ->
-            sv.addView(logoView(false))
+            sv.addView(logoView(true))  // نفس حجم الشاشة الأولى بالظبط 260dp
             btnSearch = glassBtn("🔍  بحث عن الجهاز") { startSearch() }
             sv.addView(btnSearch)
             // النتايج من غير المربع الزجاجي الكبير - كارت النتيجة بس على الخلفية
@@ -251,16 +251,21 @@ class MainActivity : AppCompatActivity() {
         handler.post(dotsJob!!)
     }
     private fun stopDots() { dotsJob?.let { handler.removeCallbacks(it) } }
+    private fun isServerUp(): Boolean {
+        return try { val c = java.net.URL("http://$ip:8080").openConnection() as java.net.HttpURLConnection; c.connectTimeout = 800; c.readTimeout = 800; c.responseCode == 200 } catch (e: Exception) { false }
+    }
     private fun onEnterPanel() {
         fadeTo(connectingView, listOf(searchView))
         startBarAnim(); startDots()
-        // يزرع السكريبت + يشغله + يشغل سيرفر الويب
         Thread {
+            // مسار سريع: السيرفر شغال أصلًا؟ ادخل على طول من غير إعادة زرع - ده اللي كان بيأخر الدخول
+            if (isServerUp()) { handler.post { stopDots(); waitForServerThenEnjoy() }; return@Thread }
             val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
             val (ok, err) = ScriptInstaller.installWithError(this, ip, pw) { _ -> }
             handler.post {
                 stopDots(); connectingText.text = "Connecting"
                 if (!ok) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
+                startDots()
                 waitForServerThenEnjoy()
             }
         }.start()
@@ -276,11 +281,15 @@ class MainActivity : AppCompatActivity() {
     private fun waitForServerThenEnjoy() {
         Thread {
             var up = false
-            for (t in 0 until 120) {
-                try { val c = java.net.URL("http://$ip:8080").openConnection() as java.net.HttpURLConnection; c.connectTimeout = 800; c.readTimeout = 800; if (c.responseCode == 200) { up = true; break } } catch (e: Exception) {}
+            for (t in 0 until 30) {
+                if (isServerUp()) { up = true; break }
                 Thread.sleep(500)
             }
-            handler.post { barAnim?.cancel(); stopDots(); fadeTo(enjoyView, listOf(connectingView)); showEnjoy() }
+            handler.post {
+                barAnim?.cancel(); stopDots()
+                if (!up) { Toast.makeText(this, "السيرفر مش قايم على $ip:8080 - جرب تاني أو اتأكد ان الرسيفر شغال", Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
+                fadeTo(enjoyView, listOf(connectingView)); showEnjoy()
+            }
         }.start()
     }
     private fun showEnjoy() {
