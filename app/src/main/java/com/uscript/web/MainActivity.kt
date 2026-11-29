@@ -51,13 +51,14 @@ class MainActivity : AppCompatActivity() {
     // كل الزراير بنفس الستايل: FrameLayout (خلفية سودا لامعة + لمعة زجاج فوق) جواه Button
     // الدوسة بمساحة الزرار بالظبط - مفيش padding بره الزرار، والضغطة بتدي لمعان زجاج (لمعة بتقوى وقت الدوسة)
     private fun glassBtn(text: String, onClick: () -> Unit): View {
-        val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) }; clipToOutline = true }
+        // ارتفاع ثابت 56dp - عشان الزرار ميتمددش ويغطي على نتايج البحث زي الصورة
+        val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }; clipToOutline = true }
         val bg = View(this).apply { background = glassBox(); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
         // لمعة زجاجية من فوق - نص الزرار اللي فوق أبيض شفاف
         val shine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadius = dp(100).toFloat() }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(28)).apply { gravity = Gravity.TOP } }
         // ظل أسود متوهج تحت الزرار
         val shadow = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(100).toFloat(); setColor(Color.parseColor("#66000000")) }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(8)).apply { gravity = Gravity.BOTTOM } }
-        val btn = Button(this).apply { this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = null; setPadding(dp(12), dp(18), dp(12), dp(18)); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT) }
+        val btn = Button(this).apply { this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = null; setPadding(dp(12), dp(18), dp(12), dp(18)); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
         // الدوسة: لمعان زجاج - اللمعة بتقوى وتخفت
         wrap.setOnTouchListener { _, ev ->
             when (ev.action) {

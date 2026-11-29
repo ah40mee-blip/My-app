@@ -37,24 +37,21 @@ class TerminalActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun glassBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#2A2A2A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(1), Color.parseColor("#80FFFFFF")) }
     // زرار جلوسي اسود - بيلمع عند الدوس عليه
-    private fun glossyBtn(text: String, weight: Float = 1f, onClick: () -> Unit): Button {
-        return Button(this).apply {
-            this.text = text; textSize = 13f; setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight).apply { leftMargin = dp(4); rightMargin = dp(4) }
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(1), Color.parseColor("#E8E8E8")) }
-            setPadding(dp(8), dp(12), dp(8), dp(12))
-            setOnTouchListener { v, e ->
-                when (e.action) {
-                    android.view.MotionEvent.ACTION_DOWN -> { v.alpha = 0.6f; v.scaleX = 0.97f; v.scaleY = 0.97f }
-                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { v.alpha = 1f; v.scaleX = 1f; v.scaleY = 1f; if (e.action == android.view.MotionEvent.ACTION_UP) onClick() }
-                }
-                true
-            }
-        }
+    // نفس ستايل MainActivity: أسود لامع، حواف دائرية كاملة، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج - الدوسة بمساحة الزرار بالظبط
+    private fun glossyBtn(text: String, weight: Float = 1f, onClick: () -> Unit): View {
+        val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, dp(48), weight).apply { leftMargin = dp(4); rightMargin = dp(4) }; clipToOutline = true }
+        val bg = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
+        val shine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadius = dp(100).toFloat() }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(24)).apply { gravity = Gravity.TOP } }
+        val shadow = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(100).toFloat(); setColor(Color.parseColor("#66000000")) }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(8)).apply { gravity = Gravity.BOTTOM } }
+        val btn = Button(this).apply { this.text = text; textSize = 13f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = null; setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
+        wrap.setOnTouchListener { _, e -> when (e.action) { android.view.MotionEvent.ACTION_DOWN -> { shine.alpha = 1f; bg.alpha = 0.7f; true }; android.view.MotionEvent.ACTION_UP -> { shine.alpha = 0.7f; bg.alpha = 1f; onClick(); true }; android.view.MotionEvent.ACTION_CANCEL -> { shine.alpha = 0.7f; bg.alpha = 1f; true }; else -> false } }
+        btn.isClickable = false; btn.isFocusable = false
+        wrap.addView(shadow); wrap.addView(bg); wrap.addView(shine); wrap.addView(btn)
+        return wrap
     }
-    private fun glossyBtnFixed(text: String, widthDp: Int, onClick: () -> Unit): Button {
+    private fun glossyBtnFixed(text: String, widthDp: Int, onClick: () -> Unit): View {
         val b = glossyBtn(text, 0f, onClick)
-        b.layoutParams = LinearLayout.LayoutParams(dp(widthDp), LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(4); rightMargin = dp(4) }
+        b.layoutParams = LinearLayout.LayoutParams(dp(widthDp), dp(48)).apply { leftMargin = dp(4); rightMargin = dp(4) }
         return b
     }
     private fun append(text: String) {
