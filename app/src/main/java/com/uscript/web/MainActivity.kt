@@ -196,6 +196,8 @@ class MainActivity : AppCompatActivity() {
         }
         // ===== 2) شاشة البحث =====
         searchView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }.also { sv ->
+            // مسافة من فوق توازن حامل اللوجو السفلي - اللوجو والزراير ينزلوا لمستوى لوجو الشاشة الأولى
+            sv.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
             searchLogo = logoView(true, hideSubtitle = true); sv.addView(searchLogo)  // شاشة البحث: U-Panel بس، من غير Control Ur Enigma
             btnSearch = glassBtn("🔍  Search for Device") { startSearch() }
             sv.addView(btnSearch)
@@ -270,6 +272,8 @@ class MainActivity : AppCompatActivity() {
         }
         // ===== 4) Enjoy: لوجو Fade In وبعدين مربع زجاجي كبير =====
         enjoyView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); visibility = View.GONE }.also { ev ->
+            // مسافة من فوق توازن حامل اللوجو السفلي - اللوجو ينزل لمستوى لوجو الشاشة الأولى
+            ev.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
             logoForFade = logoView(true, hideSubtitle = true, fire = true)  // Enjoy: اللوجو فقط - من غير Control Ur Enigma
             ev.addView(logoForFade)
             ev.addView(enigmaLogoBottom())  // لوجو Enigma2 في التلت الأخير تحت - بنفس مقاس الشاشة الأولى
@@ -536,7 +540,7 @@ class MainActivity : AppCompatActivity() {
             fun star(): TextView = TextView(this).apply { text = "★"; textSize = 22f; setTextColor(Color.parseColor("#FFD700")); gravity = Gravity.CENTER; setShadowLayer(dp(3).toFloat(), 0f, dp(2).toFloat(), Color.parseColor("#AA000000")); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12); rightMargin = dp(12) } }
             val enjoyText = TextView(this).apply { text = "Enjoy Ur Premium Experience"; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
             enjoyBox.addView(star()); enjoyBox.addView(enjoyText); enjoyBox.addView(star())
-            enjoyView.addView(enjoyBox, 1)  // قبل حامل لوجو Enigma2 - اللوجو يفضل تحت خالص
+            enjoyView.addView(enjoyBox, 2)  // بعد المسافة واللوجو وقبل حامل لوجو Enigma2 - اللوجو السفلي يفضل مكانه
             handler.postDelayed({
                 val outE = AlphaAnimation(1f, 0f).apply { duration = 600 }; enjoyView.startAnimation(outE); enjoyView.visibility = View.GONE
                 fadeInView(webView)
