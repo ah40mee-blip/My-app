@@ -144,7 +144,8 @@ class TerminalActivity : AppCompatActivity() {
         // ===== صف زراير الاكشن - بمسافات بينهم =====
         val rowActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val btnUp = glossyBtn("↑") { if (history.isNotEmpty()) { histIdx = (histIdx + 1).coerceAtMost(history.size - 1); input.setText(history[histIdx]) } }
-        val btnSaved = glossyBtn("📂 SAVED COMMANDS") { if (savedBoxOuter.visibility == View.VISIBLE) savedBoxOuter.visibility = View.GONE else savedBoxOuter.visibility = View.VISIBLE }
+        var savedBoxOuterRef: View? = null
+        val btnSaved = glossyBtn("📂 SAVED COMMANDS") { val v = savedBoxOuterRef; if (v != null) { if (v.visibility == View.VISIBLE) v.visibility = View.GONE else v.visibility = View.VISIBLE } }
         val btnStar = glossyBtn("⭐ SAVE") { val c = input.text.toString(); if (c.isBlank()) return@glossyBtn; val nameIn = EditText(this@TerminalActivity).apply { hint = "Command name" }; android.app.AlertDialog.Builder(this@TerminalActivity).setTitle("Save command").setView(nameIn).setPositiveButton("Save") { _, _ -> val l = loadSaved(); l.add((if (nameIn.text.isBlank()) c else nameIn.text.toString()) to c); saveSaved(l); refreshSaved() }.setNegativeButton("Cancel", null).show() }
         val btnCtrlC = glossyBtn("CTRL+C") { Thread { try { sockOut?.write(byteArrayOf(3)); sockOut?.flush() } catch (e: Exception) {} }.start() }
         rowActions.addView(btnUp); rowActions.addView(btnStar); rowActions.addView(btnSaved); rowActions.addView(btnCtrlC)
@@ -155,6 +156,7 @@ class TerminalActivity : AppCompatActivity() {
         // ===== الأوامر المتخزنة في مربع لوحده - مش سايحة على بعضها =====
         val savedBoxOuter = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = glassBg(); setPadding(dp(10), dp(10), dp(10), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) } }
         savedBoxOuter.addView(savedTitle); savedBoxOuter.addView(savedScroll)
+        savedBoxOuterRef = savedBoxOuter
         root.addView(statusView); root.addView(rowTop); root.addView(scroll); root.addView(inputBox); root.addView(savedBoxOuter)
         setContentView(root)
         refreshSaved()
