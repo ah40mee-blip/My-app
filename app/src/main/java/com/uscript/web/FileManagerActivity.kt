@@ -99,92 +99,60 @@ class FileManagerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ip = intent.getStringExtra("ip") ?: getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("ip", "") ?: ""
-        // أول مسار للموبايل = جذر الداخلية مش Download
         mobPath = Environment.getExternalStorageDirectory().absolutePath
-
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(8), dp(8), dp(8), dp(8)) }
-        val header = TextView(this).apply { text = "U-Panel  •  File Manager"; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+        val scroll = ScrollView(this).apply { addView(root) }
+        // ===== العنوان: U-Panel Filemanager =====
+        val header = TextView(this).apply { text = "U-Panel Filemanager"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
         root.addView(header)
-
-        // ===== الصف اللي فوق: الرسيفر =====
-        val topRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-        val recvHeader = TextView(this).apply { text = "RECEIVER  •  HDD / FLASH"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; background = glossyBg(); setPadding(dp(8), dp(10), dp(8), dp(10)) }
-        val recvRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val btnHDD = Button(this).apply { text = "HDD"; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { recvRoot = "HDD"; recvPath = "/media/hdd/"; refreshReceiver() } }
-        val btnFlash = Button(this).apply { text = "FLASH  ( / )"; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { recvRoot = "FLASH"; recvPath = "/"; refreshReceiver() } }
-        recvRoots.addView(btnHDD); recvRoots.addView(btnFlash)
+        fun pillBtn(txt: String, onClick: () -> Unit): Button = Button(this).apply { text = txt; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() } }
+        // ===== صف الرسيفر: Enigma HDD | Enigma Flash =====
+        val recvRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
+        recvRoots.addView(pillBtn("Enigma HDD") { recvRoot = "HDD"; recvPath = "/media/hdd/"; refreshReceiver() })
+        recvRoots.addView(pillBtn("Enigma Flash") { recvRoot = "FLASH"; recvPath = "/"; refreshReceiver() })
+        root.addView(recvRoots)
+        // ===== مربع فولدرات الرسيفر =====
         recvPathView = TextView(this).apply { text = recvPath; textSize = 11f; setTextColor(Color.parseColor("#AAAAAA")); gravity = Gravity.CENTER }
-        val recvBack = Button(this).apply { text = "⬆ Back"; textSize = 13f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(6), dp(8), dp(6)); setOnClickListener { recvPath = recvPath.trimEnd('/').substringBeforeLast("/", "/") + "/"; if (recvPath.isEmpty()) recvPath = "/"; refreshReceiver() } }
-        // قايمة الفولدرات = مربع واحد - الصفوف جواه من غير شكل زراير
         recvList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#1A1A1A"), Color.parseColor("#0A0A0A"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#333333")) }; setPadding(dp(6), dp(6), dp(6), dp(6)) }
-        val recvScroll = ScrollView(this).apply { addView(recvList); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-        topRow.addView(recvHeader); topRow.addView(recvRoots); topRow.addView(recvPathView); topRow.addView(recvBack); topRow.addView(recvScroll)
-        root.addView(topRow)
-
-        // ===== النص: سهمين بالعرض + مسح =====
-        // مربع أسود جلوسي بعرض الشاشة فيه الأربع زراير
-        val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = glossyBg(); setPadding(dp(6), dp(8), dp(6), dp(8)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) } }
-        fun arrowBtn(txt: String, toReceiver: Boolean): Button {
-            val b = Button(this).apply { text = txt; textSize = 20f; setTextColor(Color.WHITE); background = glossyBg(); layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) } }
-            b.setOnClickListener { if (toReceiver) copyMobToRecv(false) else copyRecvToMob(false) }
-            b.setOnLongClickListener { if (toReceiver) copyMobToRecv(true) else copyRecvToMob(true); true }
-            return b
-        }
-        // ⬆ = موبايل -> رسيفر (من تحت لفوق) | ⬇ = رسيفر -> موبايل (من فوق لتحت)
-        val btnUp = arrowBtn("⬆", true)
-        val btnDown = arrowBtn("⬇", false)
-        val btnDel = Button(this).apply {
-            text = "\uD83D\uDDD1\uFE0F"; textSize = 20f; setTextColor(Color.WHITE)
-            background = glossyBg()
-            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }
-            setOnClickListener { deleteSelected() }
-        }
-        // زرار نسخ مسار ملفات الرسيفر - مكان الكتابة اللي كانت على يمين المسح
-        val btnCopyPath = Button(this).apply {
-            text = "\uD83D\uDCCB Path"; textSize = 12f; setTextColor(Color.WHITE); background = glossyBg()
-            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }
-            setOnClickListener {
-                val paths = if (selectedRecv.isNotEmpty()) selectedRecv.toList() else listOf(recvPath)
-                val text = paths.joinToString("\n")
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("recv_path", text))
-                Toast.makeText(this@FileManagerActivity, "تم نسخ المسار - الصقه في التيرمينال", Toast.LENGTH_SHORT).show()
-            }
-        }
-        // الباث على الشمال جنب السهم: [Path] [⬆] [⬇] [🗑]
+        val recvScroll = ScrollView(this).apply { addView(recvList); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)) }
+        root.addView(recvPathView); root.addView(recvScroll)
+        // ===== Back الرسيفر - بعرض الشاشة =====
+        val recvBack = Button(this).apply { text = "Back"; textSize = 15f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) }; setOnClickListener { recvPath = recvPath.trimEnd('/').substringBeforeLast("/", "/") + "/"; if (recvPath.isEmpty()) recvPath = "/"; refreshReceiver() } }
+        root.addView(recvBack)
+        // ===== الشريط الوسط: [Path] [⬆] [⬇] [🗑] في مربع أسود جلوسي بعرض الشاشة =====
+        val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = glossyBg(); setPadding(dp(6), dp(8), dp(6), dp(8)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
+        fun midBtn(txt: String, onClick: () -> Unit, onLong: (() -> Unit)? = null): Button = Button(this).apply { text = txt; textSize = 16f; setTextColor(Color.WHITE); background = glossyBg(); layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() }; if (onLong != null) setOnLongClickListener { onLong(); true } }
+        val btnCopyPath = midBtn("Path") { val paths = if (selectedRecv.isNotEmpty()) selectedRecv.toList() else listOf(recvPath); val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager; cm.setPrimaryClip(ClipData.newPlainText("recv_path", paths.joinToString("\n"))); Toast.makeText(this, "تم نسخ المسار - الصقه في التيرمينال", Toast.LENGTH_SHORT).show() }
+        val btnUp = midBtn("⬆", { copyMobToRecv(false) }, { copyMobToRecv(true) })
+        val btnDown = midBtn("⬇", { copyRecvToMob(false) }, { copyRecvToMob(true) })
+        val btnDel = midBtn("🗑️") { deleteSelected() }
         mid.addView(btnCopyPath); mid.addView(btnUp); mid.addView(btnDown); mid.addView(btnDel)
         root.addView(mid)
-
-        // ===== الصف اللي تحت: الموبايل - الداخلية + الخارجية =====
-        val bottomRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-        val mobHeader = TextView(this).apply { text = "MOBILE  •  Internal + SD Card"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; background = glossyBg(); setPadding(dp(8), dp(10), dp(8), dp(10)) }
-        val mobRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        // زرار لكل ذاكرة موجودة فعلا: الداخلية + كل SD
-        for ((label, path) in mobileRoots()) {
-            val b = Button(this).apply { text = label; setTextColor(Color.WHITE); background = glossyCard(); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { mobRoot = label; mobPath = path; refreshMobile() } }
-            mobRoots.addView(b)
-        }
+        // ===== Back الموبايل - بعرض الشاشة =====
+        val mobBack = Button(this).apply { text = "Back"; textSize = 15f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }; setOnClickListener { val p = File(mobPath).parent; if (p != null) { mobPath = p; refreshMobile() } } }
+        root.addView(mobBack)
+        // ===== مربع فولدرات الموبايل =====
         mobPathView = TextView(this).apply { text = mobPath; textSize = 11f; setTextColor(Color.parseColor("#AAAAAA")); gravity = Gravity.CENTER }
-        val mobBack = Button(this).apply { text = "⬆ Back"; textSize = 13f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(6), dp(8), dp(6)); setOnClickListener { mobPath = File(mobPath).parent ?: mobPath; refreshMobile() } }
         mobList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#1A1A1A"), Color.parseColor("#0A0A0A"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#333333")) }; setPadding(dp(6), dp(6), dp(6), dp(6)) }
-        val mobScroll = ScrollView(this).apply { addView(mobList); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-        bottomRow.addView(mobHeader); bottomRow.addView(mobRoots); bottomRow.addView(mobPathView); bottomRow.addView(mobBack); bottomRow.addView(mobScroll)
-        root.addView(bottomRow)
-
-        // ===== بار النقل =====
-        progressBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = glossyCard(); setPadding(dp(10), dp(10), dp(10), dp(10)); visibility = android.view.View.GONE }
-        progressText = TextView(this).apply { text = "Transferring... 0%"; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }
-        progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(22)) }
+        val mobScroll = ScrollView(this).apply { addView(mobList); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)) }
+        root.addView(mobPathView); root.addView(mobScroll)
+        // ===== صف الموبايل: Mobile Internal | Mobile SD =====
+        val mobRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) } }
+        mobRoots.addView(pillBtn("Mobile Internal") { val r = mobileRoots().firstOrNull { it.first == "INTERNAL" }; if (r != null) { mobRoot = r.first; mobPath = r.second; refreshMobile() } })
+        mobRoots.addView(pillBtn("Mobile SD") { val r = mobileRoots().firstOrNull { it.first == "SD CARD" } ?: mobileRoots().firstOrNull { it.second != Environment.getExternalStorageDirectory().absolutePath }; if (r != null) { mobRoot = r.first; mobPath = r.second; refreshMobile() } else Toast.makeText(this, "مفيش SD Card", Toast.LENGTH_SHORT).show() })
+        root.addView(mobRoots)
+        // ===== صف أخير: Terminal | Close =====
+        val lastRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        lastRow.addView(pillBtn("Terminal") { startActivity(Intent(this, TerminalActivity::class.java).putExtra("ip", ip)) })
+        lastRow.addView(pillBtn("Close") { finish() })
+        root.addView(lastRow)
+        // ===== شريط النقل =====
+        progressBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        progressText = TextView(this).apply { text = ""; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }
+        progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(20)) }
         progressBox.addView(progressText); progressBox.addView(progressBar)
         root.addView(progressBox)
-
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val btnTerm = Button(this).apply { text = "Terminal"; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyBg(); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { val i = Intent(this@FileManagerActivity, TerminalActivity::class.java); i.putExtra("ip", ip); startActivity(i) } }
-        val btnClose = Button(this).apply { text = "✕ Close"; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyBg(); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { finish() } }
-        bottom.addView(btnTerm); bottom.addView(btnClose)
-        root.addView(bottom)
-
-        setContentView(root)
+        setContentView(scroll)
         refreshReceiver(); refreshMobile()
     }
 
