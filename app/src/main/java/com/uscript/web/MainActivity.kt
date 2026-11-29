@@ -222,9 +222,19 @@ class MainActivity : AppCompatActivity() {
             val barWave = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#FFFF2E9A"), Color.parseColor("#FF87CEEB"), Color.parseColor("#FF2563EB"), Color.parseColor("#00FF2E9A"))); alpha = 0.55f; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
             barBg.addView(barFill); barBg.addView(barWave); barBg.addView(barShine)
             barWave.post { barWaveAnim = android.animation.ValueAnimator.ofFloat(-dp(320).toFloat(), dp(320).toFloat()).apply { duration = 1800; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.RESTART; addUpdateListener { barWave.translationX = it.animatedValue as Float }; start() } }
-            phraseText = TextView(this).apply { textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) } }
-            box.addView(connectingText); box.addView(barBg); box.addView(phraseText)
-            cv.addView(box)
+            // الجمل بره المستطيل الشفاف: كبيرة عريضة في التلت الأول من الشاشة فوق
+            phraseText = TextView(this).apply { textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE; setShadowLayer(dp(14).toFloat(), 0f, 0f, Color.parseColor("#AAFF2E9A")); setPadding(dp(16), 0, dp(16), 0) }
+            // توهج ضوئي خفيف ورا الجملة - بتمويجة فوشيا/لبني
+            val phraseGlow = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = dp(220).toFloat(); setColors(intArrayOf(Color.parseColor("#55FF2E9A"), Color.parseColor("#2287CEEB"), Color.parseColor("#00000000"))) }; alpha = 0.6f; layoutParams = FrameLayout.LayoutParams(dp(340), dp(180)).apply { gravity = Gravity.CENTER } }
+            // خط لامع تحت الجملة - مزيج فوشيا/لبني/أزرق
+            val phraseLine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#FFFF2E9A"), Color.parseColor("#FF87CEEB"), Color.parseColor("#FF2563EB"), Color.parseColor("#00FF2E9A"))).apply { cornerRadius = dp(2).toFloat() }; layoutParams = LinearLayout.LayoutParams(dp(180), dp(3)).apply { gravity = Gravity.CENTER; topMargin = dp(14) } }
+            val phraseCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER } }
+            phraseCol.addView(phraseText); phraseCol.addView(phraseLine)
+            val phraseWrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { gravity = Gravity.CENTER } }
+            phraseWrap.addView(phraseGlow); phraseWrap.addView(phraseCol)
+            val bottomSpacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 2f) }
+            box.addView(connectingText); box.addView(barBg)
+            cv.addView(phraseWrap); cv.addView(box); cv.addView(bottomSpacer)
         }
         // ===== 4) Enjoy: لوجو Fade In وبعدين مربع زجاجي كبير =====
         enjoyView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); visibility = View.GONE }.also { ev ->
@@ -427,12 +437,20 @@ class MainActivity : AppCompatActivity() {
         if (!phrasesActive) { phraseText.visibility = View.GONE; return }
         phraseText.text = connectPhrases[phraseIdx % connectPhrases.size]
         phraseText.visibility = View.VISIBLE
-        phraseText.startAnimation(android.view.animation.AlphaAnimation(0f, 1f).apply { duration = 800 })
+        val fadeIn = android.view.animation.AnimationSet(true).apply {
+            addAnimation(android.view.animation.AlphaAnimation(0f, 1f).apply { duration = 1600 })
+            addAnimation(android.view.animation.ScaleAnimation(0.94f, 1f, 0.94f, 1f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f).apply { duration = 1600 })
+        }
+        phraseText.startAnimation(fadeIn)
         handler.postDelayed({
             if (!phrasesActive) return@postDelayed
-            phraseText.startAnimation(android.view.animation.AlphaAnimation(1f, 0f).apply { duration = 800 })
-            handler.postDelayed({ phraseIdx++; cyclePhrase() }, 800)
-        }, 2600)
+            val fadeOut = android.view.animation.AnimationSet(true).apply {
+                addAnimation(android.view.animation.AlphaAnimation(1f, 0f).apply { duration = 1600 })
+                addAnimation(android.view.animation.ScaleAnimation(1f, 0.97f, 1f, 0.97f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f).apply { duration = 1600 })
+            }
+            phraseText.startAnimation(fadeOut)
+            handler.postDelayed({ phraseIdx++; cyclePhrase() }, 1600)
+        }, 4200)
     }
     private fun startBarAnim() {
         barAnim?.cancel()
