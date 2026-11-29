@@ -41,24 +41,24 @@ class TerminalActivity : AppCompatActivity() {
     // ستايل موحد - طبقة واحدة مش زرارين فوق بعض:
     // الخلفية طبقة واحدة أسود لامع كبسولة، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة) - فمفيش قوس تاني جوه الزرار
     // الظل اتشال كـ View منفصل - بقى elevation عشان ميعملش حافة تانية تحت الزرار
-    private fun glossyBtn(text: String, weight: Float = 1f, onClick: () -> Unit): View {
-        val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, dp(56), weight).apply { leftMargin = dp(4); rightMargin = dp(4) }; clipToOutline = true; elevation = dp(9).toFloat() }
+    private fun glossyBtn(text: String, weight: Float = 1f, bigSymbol: Boolean = false, onClick: () -> Unit): View {
+        val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, dp(44), weight).apply { leftMargin = dp(4); rightMargin = dp(4) }; clipToOutline = true; elevation = dp(9).toFloat() }
         wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
         // لمعة زجاج من فوق بس: حواف دائرية فوق، ومربعة تحت - عشان متعملش قوس تاني جوه الزرار
         val shine = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#CCFFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), 0f, 0f, 0f, 0f) }
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(28)).apply { gravity = Gravity.TOP }
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(20)).apply { gravity = Gravity.TOP }
         }
-        val btn = Button(this).apply { this.text = text; textSize = 13f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = null; setPadding(dp(4), dp(12), dp(4), dp(12)); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT); setShadowLayer(dp(3).toFloat(), dp(1).toFloat(), dp(2).toFloat(), Color.parseColor("#AA000000")) }
+        val btn = Button(this).apply { this.text = text; textSize = if (bigSymbol) 20f else 11f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = null; setPadding(dp(4), dp(6), dp(4), dp(6)); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT); setShadowLayer(dp(3).toFloat(), dp(1).toFloat(), dp(2).toFloat(), Color.parseColor("#AA000000")) }
         wrap.setOnTouchListener { _, e -> when (e.action) { android.view.MotionEvent.ACTION_DOWN -> { shine.alpha = 1f; wrap.alpha = 0.8f; true }; android.view.MotionEvent.ACTION_UP -> { shine.alpha = 0.7f; wrap.alpha = 1f; onClick(); true }; android.view.MotionEvent.ACTION_CANCEL -> { shine.alpha = 0.7f; wrap.alpha = 1f; true }; else -> false } }
         btn.isClickable = false; btn.isFocusable = false
         val bottomEdge = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#00000000"), Color.parseColor("#88000000"))).apply { cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat()) }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(14)).apply { gravity = Gravity.BOTTOM } }
         wrap.addView(shine); wrap.addView(bottomEdge); wrap.addView(btn)
         return wrap
     }
-    private fun glossyBtnFixed(text: String, widthDp: Int, onClick: () -> Unit): View {
-        val b = glossyBtn(text, 0f, onClick)
-        b.layoutParams = LinearLayout.LayoutParams(dp(widthDp), dp(48)).apply { leftMargin = dp(4); rightMargin = dp(4) }
+    private fun glossyBtnFixed(text: String, widthDp: Int, bigSymbol: Boolean = false, onClick: () -> Unit): View {
+        val b = glossyBtn(text, 0f, bigSymbol, onClick)
+        b.layoutParams = LinearLayout.LayoutParams(dp(widthDp), dp(44)).apply { leftMargin = dp(4); rightMargin = dp(4) }
         return b
     }
 
@@ -246,9 +246,9 @@ class TerminalActivity : AppCompatActivity() {
         for ((idx, item) in list.withIndex()) {
             val card = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = glassBg(); setPadding(dp(10), dp(10), dp(10), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10); bottomMargin = dp(2) } }
             val name = TextView(this).apply { text = item.first + "\n" + item.second; textSize = 12f; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-            val play = glossyBtnFixed("▶", 52) { sendCmd(item.second) }
-            val edit = glossyBtnFixed("✏️", 52) { editSaved(idx, item) }
-            val del = glossyBtnFixed("🗑️", 52) { val l = loadSaved(); l.removeAt(idx); saveSaved(l); refreshSaved() }
+            val play = glossyBtnFixed("▶", 52, true) { sendCmd(item.second) }
+            val edit = glossyBtnFixed("✏️", 52, true) { editSaved(idx, item) }
+            val del = glossyBtnFixed("🗑️", 52, true) { val l = loadSaved(); l.removeAt(idx); saveSaved(l); refreshSaved() }
             card.addView(name); card.addView(play); card.addView(edit); card.addView(del)
             savedBox.addView(card)
         }
@@ -276,8 +276,8 @@ class TerminalActivity : AppCompatActivity() {
         val rowTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val btnClear = glossyBtn("CLEAR") { termClear() }
         val btnReconnect = glossyBtn("RECONNECT") { connect() }
-        val btnFiles = glossyBtn("📁 FILES") { val i = android.content.Intent(this@TerminalActivity, FileManagerActivity::class.java); i.putExtra("ip", ip); startActivity(i) }
-        val btnColor = glossyBtn("🎨") { val v = themeScrollRef; if (v != null) { v.visibility = if (v.visibility == View.VISIBLE) View.GONE else View.VISIBLE } }
+        val btnFiles = glossyBtn("📁 FILES", 1f, true) { val i = android.content.Intent(this@TerminalActivity, FileManagerActivity::class.java); i.putExtra("ip", ip); startActivity(i) }
+        val btnColor = glossyBtn("🎨", 1f, true) { val v = themeScrollRef; if (v != null) { v.visibility = if (v.visibility == View.VISIBLE) View.GONE else View.VISIBLE } }
         rowTop.addView(btnClear); rowTop.addView(btnReconnect); rowTop.addView(btnFiles); rowTop.addView(btnColor)
         // ===== قسم الادخال منظم: مربع جلوسي واحد يلم الكتابة + SEND + الزراير - بمسافات مش لازقين =====
         val inputBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = glassBg(); setPadding(dp(10), dp(10), dp(10), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10); bottomMargin = dp(10) } }
@@ -291,23 +291,35 @@ class TerminalActivity : AppCompatActivity() {
         rowInput.addView(input); rowInput.addView(btnSend)
         // ===== صف زراير الاكشن - بمسافات بينهم =====
         val rowActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val btnUp = glossyBtn("↑") { if (history.isNotEmpty()) { histIdx = (histIdx + 1).coerceAtMost(history.size - 1); input.setText(history[histIdx]) } }
+        val btnUp = glossyBtn("↑", 1f, true) { if (history.isNotEmpty()) { histIdx = (histIdx + 1).coerceAtMost(history.size - 1); input.setText(history[histIdx]) } }
         var savedBoxOuterRef: View? = null
-        val btnSaved = glossyBtn("</> Snippets") { val v = savedBoxOuterRef; if (v != null) { if (v.visibility == View.VISIBLE) v.visibility = View.GONE else v.visibility = View.VISIBLE } }
-        val btnStar = glossyBtn("⭐ SAVE") { val c = input.text.toString(); if (c.isBlank()) return@glossyBtn; val nameIn = EditText(this@TerminalActivity).apply { hint = "Command name" }; android.app.AlertDialog.Builder(this@TerminalActivity).setTitle("Save command").setView(nameIn).setPositiveButton("Save") { _, _ -> val l = loadSaved(); l.add((if (nameIn.text.isBlank()) c else nameIn.text.toString()) to c); saveSaved(l); refreshSaved() }.setNegativeButton("Cancel", null).show() }
+        val btnSaved = glossyBtn("</> Snippets", 1f, true) { val v = savedBoxOuterRef; if (v != null) { if (v.visibility == View.VISIBLE) v.visibility = View.GONE else v.visibility = View.VISIBLE } }
+        val btnStar = glossyBtn("⭐ SAVE", 1f, true) { val c = input.text.toString(); if (c.isBlank()) return@glossyBtn; val nameIn = EditText(this@TerminalActivity).apply { hint = "Command name" }; android.app.AlertDialog.Builder(this@TerminalActivity).setTitle("Save command").setView(nameIn).setPositiveButton("Save") { _, _ -> val l = loadSaved(); l.add((if (nameIn.text.isBlank()) c else nameIn.text.toString()) to c); saveSaved(l); refreshSaved() }.setNegativeButton("Cancel", null).show() }
         val btnCtrlC = glossyBtn("CTRL+C") { Thread { try { sockOut?.write(byteArrayOf(3)); sockOut?.flush() } catch (e: Exception) {} }.start() }
         rowActions.addView(btnUp); rowActions.addView(btnStar); rowActions.addView(btnSaved); rowActions.addView(btnCtrlC)
-        val savedTitle = TextView(this).apply { text = "Snippets"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(2), dp(2), dp(8)) }
+        val savedTitle = TextView(this).apply { text = "Snippets"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(2), dp(2), dp(8)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
+        // زرار ADD: أضف أي أمر للقايمة ويتحفظ - الاسم + الأمر، ولو فيه أمر مكتوب في صندوق الكتابة يتحط جاهز
+        val btnAddSnippet = glossyBtnFixed("➕ ADD", 100, true) {
+            val nameIn = EditText(this@TerminalActivity).apply { hint = "Command name" }
+            val cmdIn = EditText(this@TerminalActivity).apply { hint = "Command"; setText(input.text.toString()) }
+            val col = LinearLayout(this@TerminalActivity).apply { orientation = LinearLayout.VERTICAL; addView(nameIn); addView(cmdIn) }
+            android.app.AlertDialog.Builder(this@TerminalActivity).setTitle("Add snippet").setView(col).setPositiveButton("Save") { _, _ ->
+                val cmd = cmdIn.text.toString().trim(); if (cmd.isBlank()) { Toast.makeText(this@TerminalActivity, "اكتب الأمر الأول", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
+                val l = loadSaved(); l.add((if (nameIn.text.toString().isBlank()) cmd else nameIn.text.toString()) to cmd); saveSaved(l); refreshSaved()
+            }.setNegativeButton("Cancel", null).show()
+        }
         savedBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(4), dp(2), dp(4)) }
         val savedScroll = ScrollView(this).apply { addView(savedBox); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(180)) }
         inputBox.addView(rowInput); inputBox.addView(rowActions)
         // ===== الأوامر المتخزنة في مربع لوحده - مش سايحة على بعضها =====
         val savedBoxOuter = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = glassBg(); setPadding(dp(10), dp(10), dp(10), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) } }
-        savedBoxOuter.addView(savedTitle); savedBoxOuter.addView(savedScroll)
+        val savedHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
+        savedHeader.addView(savedTitle); savedHeader.addView(btnAddSnippet)
+        savedBoxOuter.addView(savedHeader); savedBoxOuter.addView(savedScroll)
         savedBoxOuterRef = savedBoxOuter
         // صف ألوان الشاشة: دوس على أي لون - الشاشة تتغير والفونت يتغير للون المناسب ليها
         val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6); bottomMargin = dp(6) } }
-        val themeLabel = TextView(this).apply { text = "Screen: "; textSize = 12f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL; setSingleLine(true); setPadding(dp(2), 0, dp(4), 0); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
+        val themeLabel = TextView(this).apply { text = ""; textSize = 12f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL; setSingleLine(true); setPadding(dp(2), 0, dp(4), 0); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
         themeRow.addView(themeLabel)
         for (t in termThemes) {
             val dot = View(this).apply {
@@ -320,10 +332,10 @@ class TerminalActivity : AppCompatActivity() {
         // صف أسهم التيرمينال الحقيقي: الأسهم + ESC + TAB - عشان قوايم السكريبت التفاعلية
         val rowArrows = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         fun sendBytes(vararg bs: Byte) { Thread { try { sockOut?.write(bs); sockOut?.flush() } catch (e: Exception) {} }.start() }
-        val btnLeft = glossyBtn("←") { sendBytes(27.toByte(), 91.toByte(), 68.toByte()) }
-        val btnUp2 = glossyBtn("↑") { sendBytes(27.toByte(), 91.toByte(), 65.toByte()) }
-        val btnDown2 = glossyBtn("↓") { sendBytes(27.toByte(), 91.toByte(), 66.toByte()) }
-        val btnRight = glossyBtn("→") { sendBytes(27.toByte(), 91.toByte(), 67.toByte()) }
+        val btnLeft = glossyBtn("←", 1f, true) { sendBytes(27.toByte(), 91.toByte(), 68.toByte()) }
+        val btnUp2 = glossyBtn("↑", 1f, true) { sendBytes(27.toByte(), 91.toByte(), 65.toByte()) }
+        val btnDown2 = glossyBtn("↓", 1f, true) { sendBytes(27.toByte(), 91.toByte(), 66.toByte()) }
+        val btnRight = glossyBtn("→", 1f, true) { sendBytes(27.toByte(), 91.toByte(), 67.toByte()) }
         val btnEsc = glossyBtn("ESC") { sendBytes(27.toByte()) }
         val btnTab = glossyBtn("TAB") { sendBytes(9.toByte()) }
         rowArrows.addView(btnLeft); rowArrows.addView(btnUp2); rowArrows.addView(btnDown2); rowArrows.addView(btnRight); rowArrows.addView(btnEsc); rowArrows.addView(btnTab)
@@ -365,7 +377,7 @@ class TerminalActivity : AppCompatActivity() {
                     try { while (sockIn!!.available() > 0) sockIn!!.read() } catch (e: Exception) {}
                     if (p.isNotEmpty()) { sockOut!!.write((p + "\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(800) }
                     // عطل الألوان من المصدر: السكريبت يشوف TERM=dumb فيبعت نص نضيف من غير ANSI
-                    try { sockOut!!.write(("export TERM=xterm-256color; export LANG=C.UTF-8; stty cols 80 rows 40; clear\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(400) } catch (e: Exception) {}
+                    try { sockOut!!.write(("export TERM=xterm-256color; export LANG=C.UTF-8; stty cols 80 rows 40; clear\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(600); while (sockIn!!.available() > 0) sockIn!!.read(); sockOut!!.write(("clear\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(300); while (sockIn!!.available() > 0) sockIn!!.read() } catch (e: Exception) {}
                     ok = true; connected = true; break
                 } catch (e: Exception) { lastErr = e.message ?: ""; ok = false }
             }
