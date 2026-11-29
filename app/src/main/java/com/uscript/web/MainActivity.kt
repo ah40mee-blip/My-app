@@ -202,8 +202,8 @@ class MainActivity : AppCompatActivity() {
         }
         // ===== 2) شاشة البحث =====
         searchView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }.also { sv ->
-            // مسافة قياسية ثابتة فوق اللوجو: قمته على 20% من الشاشة زي باقي الشاشات بالظبط
-            sv.addView(topSpacer())
+            // الشاشة دي بس: مسافة فوق أصغر (8%) - اللوجو والكارت يترفعوا لفوق وميغطوش على لوجو Enigma2
+            sv.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ((resources.displayMetrics.heightPixels * 0.08).toInt() - dp(16)).coerceAtLeast(0)) })
             searchLogo = logoView(true, hideSubtitle = true); sv.addView(searchLogo)  // شاشة البحث: U-Panel بس، من غير Control Ur Enigma
             btnSearch = glassBtn("🔍  Search for Device") { startSearch() }
             sv.addView(btnSearch)
@@ -235,7 +235,8 @@ class MainActivity : AppCompatActivity() {
             sv.addView(startLabel)
             threeBtns.tag = startLabel
             sv.addView(threeBtns)
-            sv.addView(enigmaLogoBottom())  // لوجو Enigma2 في التلت الأخير تحت - بنفس مقاس الشاشة الأولى
+            val searchBottom = enigmaLogoBottom(); searchBottom.minimumHeight = dp(135)  // الشاشة دي بس: مساحة ثابتة للوجو السفلي - الكارت ميغطيش عليه
+            sv.addView(searchBottom)  // لوجو Enigma2 في التلت الأخير تحت - بنفس مقاس الشاشة الأولى
         }
         // ===== 3) شاشة Connecting: مستطيل زجاجي + connecting واضح + بار جلوسي اسود لامع =====
         connectingView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); visibility = View.GONE }.also { cv ->  // نفس الخلفية الموحدة - من غير خلفية خاصة
