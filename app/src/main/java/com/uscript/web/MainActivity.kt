@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity() {
         glassFrame.addView(circleHolder); glassFrame.addView(frameShine)
         wrap.addView(glassFrame)
         val t1 = TextView(this).apply { text = "U-Panel"; textSize = if (big) 46f else 34f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, 0); setShadowLayer(dp(8).toFloat(), 0f, dp(4).toFloat(), Color.parseColor("#AA000000")) }
-        val t2 = TextView(this).apply { text = "Control Ur Enigma"; textSize = if (big) 19f else 15f; setTextColor(Color.parseColor("#CCCCCC")); gravity = Gravity.CENTER }
+        val t2 = TextView(this).apply { text = "Control Ur Enigma"; textSize = if (big) 27f else 20f; setTextColor(Color.parseColor("#CCCCCC")); gravity = Gravity.CENTER }
         if (hideSubtitle) t2.visibility = View.GONE
         wrap.addView(t1); wrap.addView(t2)
         if (staged) { splashT1 = t1; splashT2 = t2; t1.visibility = View.INVISIBLE; t2.visibility = View.INVISIBLE }
@@ -147,11 +147,18 @@ class MainActivity : AppCompatActivity() {
         // ===== 2) شاشة البحث =====
         searchView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }.also { sv ->
             sv.addView(logoView(true, hideSubtitle = true))  // شاشة الاختيارات: U-Panel بس، من غير Control Ur Enigma
-            btnSearch = flatBtn("🔍  Search for Device") { startSearch() }
+            btnSearch = glassBtn("🔍  Search for Device") { startSearch() }
             sv.addView(btnSearch)
             // النتايج من غير المربع الزجاجي الكبير - كارت النتيجة بس على الخلفية
             resultsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            resultsScroll = ScrollView(this).apply { addView(resultsBox); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }; visibility = View.GONE }
+            // نتيجة البحث في مستطيل زجاجي - مش نتايج سايبة على الخلفية
+            resultsScroll = ScrollView(this).apply {
+                addView(resultsBox)
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#44FFFFFF")) }
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+                visibility = View.GONE
+            }
             sv.addView(resultsScroll)
             btnConnect = glassBtn("Connect to Enigma 2 device") { onConnectPressed() }.apply { visibility = View.GONE }
             sv.addView(btnConnect)
@@ -165,6 +172,10 @@ class MainActivity : AppCompatActivity() {
             val b2 = glassBtn("Share Files with Ur Device") { openFileManager() }
             val b3 = glassBtn("Enter Terminal") { openTerminal() }
             threeBtns.addView(b1); threeBtns.addView(b2); threeBtns.addView(b3)
+            // فوق الكارت: Start Ur Enigma Experience - يظهر مع الكارت لما تختار جهاز
+            val startLabel = TextView(this).apply { text = "Start Ur Enigma Experience"; textSize = 20f; setTextColor(Color.parseColor("#FFFFFF")); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE }
+            sv.addView(startLabel)
+            threeBtns.tag = startLabel
             sv.addView(threeBtns)
         }
         // ===== 3) شاشة Connecting: مستطيل زجاجي + connecting واضح + بار جلوسي اسود لامع =====
@@ -191,14 +202,14 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
         // شاشة البداية على 3 مراحل Fade In ورا بعض:
         // المرحلة 1: U-Panel - المرحلة 2: Control Ur Enigma - المرحلة 3: كارت By Eng Ahmed Abdel Moaty
-        handler.postDelayed({ splashT1.visibility = View.VISIBLE; val a1 = AlphaAnimation(0f, 1f).apply { duration = 1000 }; splashT1.startAnimation(a1) }, 300)
-        handler.postDelayed({ splashT2.visibility = View.VISIBLE; val a2 = AlphaAnimation(0f, 1f).apply { duration = 1000 }; splashT2.startAnimation(a2) }, 1300)
-        handler.postDelayed({ splashCredit.visibility = View.VISIBLE; val a3 = AlphaAnimation(0f, 1f).apply { duration = 1000 }; splashCredit.startAnimation(a3) }, 2300)
+        handler.postDelayed({ splashT1.visibility = View.VISIBLE; val a1 = AlphaAnimation(0f, 1f).apply { duration = 1400 }; splashT1.startAnimation(a1) }, 400)
+        handler.postDelayed({ splashT2.visibility = View.VISIBLE; val a2 = AlphaAnimation(0f, 1f).apply { duration = 1400 }; splashT2.startAnimation(a2) }, 1800)
+        handler.postDelayed({ splashCredit.visibility = View.VISIBLE; val a3 = AlphaAnimation(0f, 1f).apply { duration = 1400 }; splashCredit.startAnimation(a3) }, 3200)
         // بعد الـ 3 مراحل - شاشة البحث
-        handler.postDelayed({ fadeTo(searchView, listOf(splashView)) }, 3800)
+        handler.postDelayed({ fadeTo(searchView, listOf(splashView)) }, 4800)
     }
     private fun startSearch() {
-        (btnSearch as? Button)?.text = "🔍  Searching..."
+        (btnSearch as? FrameLayout)?.let { fl -> (fl.getChildAt(3) as? Button)?.text = "🔍  Searching..." }
         btnSearch.isEnabled = false
         resultsBox.removeAllViews()
         resultsScroll.visibility = View.VISIBLE
@@ -219,7 +230,7 @@ class MainActivity : AppCompatActivity() {
             }
             jobs.forEach { it.join(10000) }
             handler.post {
-                (btnSearch as? Button)?.text = "✅  Search Done"; btnSearch.isEnabled = true
+                (btnSearch as? FrameLayout)?.let { fl -> (fl.getChildAt(3) as? Button)?.text = "✅  Search Done" }; btnSearch.isEnabled = true
                 if (found.isEmpty()) { Toast.makeText(this, "لم يتم العثور على رسيفر Enigma2 - اتأكد ان الرسيفر شغال وعلى نفس الواي فاي", Toast.LENGTH_LONG).show(); return@post }
                 for ((host, label) in found.sortedBy { it.first }) addResult(host, label)
             }
@@ -279,6 +290,7 @@ class MainActivity : AppCompatActivity() {
             btnConnect.visibility = View.GONE
             // المربعات في نص الشاشة: مسافة فوقيها عشان تطلع لفوق مش تحت أوي
             threeBtns.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(40) }
+            (threeBtns.tag as? TextView)?.let { it.visibility = View.VISIBLE; fadeInView(it) }
             fadeInView(threeBtns)
             Toast.makeText(this, "Connected to $ip", Toast.LENGTH_SHORT).show()
         }
@@ -369,23 +381,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun showEnjoy() {
-        // اللوجو Fade In وبعدين يختفي
-        val fadeIn = AlphaAnimation(0f, 1f).apply { duration = 1800 }
-        logoForFade.startAnimation(fadeIn)
+        // اتشالت الشاشة الثابتة (اللوجو) اللي قبل Enjoy - Enjoy يظهر على طول من غير لوجو ثابت
+        logoForFade.visibility = View.GONE
+        // Enjoy في مستطيل زجاجي لامع (مش جلوسي أسود) - كبير وواضح
+        val enjoyBox = TextView(this).apply { text = "Enjoy Ur Premium Experience"; textSize = 32f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#66FFFFFF"), Color.parseColor("#18FFFFFF"))).apply { cornerRadius = dp(24).toFloat(); setStroke(dp(2), Color.parseColor("#BBFFFFFF")) }; setPadding(dp(24), dp(36), dp(24), dp(36)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(20); rightMargin = dp(20) } }
+        enjoyView.addView(enjoyBox)
         handler.postDelayed({
-            val fadeOut = AlphaAnimation(1f, 0f).apply { duration = 1800 }
-            logoForFade.startAnimation(fadeOut)
-            handler.postDelayed({
-                logoForFade.visibility = View.GONE
-                // مربع زجاجي كبير Enjoy
-                val enjoyBox = TextView(this).apply { text = "Enjoy Ur Premium Experience"; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glassBox(); setPadding(dp(20), dp(28), dp(20), dp(28)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(20); rightMargin = dp(20) } }
-                enjoyView.addView(enjoyBox)
-                handler.postDelayed({
-                    val outE = AlphaAnimation(1f, 0f).apply { duration = 1000 }; enjoyView.startAnimation(outE); enjoyView.visibility = View.GONE
-                    fadeInView(webView)
-                    webView.loadUrl("http://$ip:$panelPort/?t=" + System.currentTimeMillis())
-                }, 2500)
-            }, 2500)
-        }, 800)
+            val outE = AlphaAnimation(1f, 0f).apply { duration = 1000 }; enjoyView.startAnimation(outE); enjoyView.visibility = View.GONE
+            fadeInView(webView)
+            webView.loadUrl("http://$ip:$panelPort/?t=" + System.currentTimeMillis())
+        }, 2500)
     }
 }
