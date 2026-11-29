@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedIp: String? = null
     private var selectedCard: LinearLayout? = null
     private var ip = ""
+    private var panelPort = 8080
     private var barAnim: android.animation.ValueAnimator? = null
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun glassBox(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { cornerRadius = dp(18).toFloat(); setStroke(dp(1), Color.parseColor("#E8E8E8")) }
@@ -141,7 +142,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(splashView); root.addView(searchView); root.addView(connectingView); root.addView(enjoyView); root.addView(webView)
         setContentView(root)
         // Splash 2 ثانية وبعدين شاشة البحث
-        handler.postDelayed({ fadeTo(searchView, listOf(splashView)) }, 2600)
+        handler.postDelayed({ fadeTo(searchView, listOf(splashView)) }, 800)
     }
     private fun startSearch() {
         btnSearch.text = "🔍  جاري البحث..."
@@ -251,15 +252,23 @@ class MainActivity : AppCompatActivity() {
         handler.post(dotsJob!!)
     }
     private fun stopDots() { dotsJob?.let { handler.removeCallbacks(it) } }
-    private fun isServerUp(): Boolean {
-        return try { val c = java.net.URL("http://$ip:8080").openConnection() as java.net.HttpURLConnection; c.connectTimeout = 800; c.readTimeout = 800; c.instanceFollowRedirects = false; val code = c.responseCode; code in 200..499 } catch (e: Exception) { false }
+    private fun isServerUpOn(port: Int): Boolean {
+        return try { val c = java.net.URL("http://$ip:$port").openConnection() as java.net.HttpURLConnection; c.connectTimeout = 800; c.readTimeout = 800; c.instanceFollowRedirects = false; val code = c.responseCode; code in 200..499 } catch (e: Exception) { false }
+    }
+    private fun isServerUp(): Boolean { return isServerUpOn(panelPort) }
+    // البانل ممكن يكون على 8080 أو على 80 - جرب الاتنين ورجع اللي رد فعلًا
+    private fun findPanelPort(): Int? {
+        if (isServerUpOn(8080)) return 8080
+        if (isServerUpOn(80)) return 80
+        return null
     }
     private fun onEnterPanel() {
         fadeTo(connectingView, listOf(searchView))
         startBarAnim(); startDots()
         Thread {
-            // مسار سريع: السيرفر شغال أصلًا؟ ادخل على طول من غير إعادة زرع - ده اللي كان بيأخر الدخول
-            if (isServerUp()) { handler.post { stopDots(); waitForServerThenEnjoy() }; return@Thread }
+            // مسار سريع: السيرفر شغال أصلًا على 8080 أو 80؟ ادخل على طول من غير إعادة زرع
+            val foundPort = findPanelPort()
+            if (foundPort != null) { panelPort = foundPort; handler.post { stopDots(); waitForServerThenEnjoy() }; return@Thread }
             val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
             val (ok, err) = ScriptInstaller.installWithError(this, ip, pw) { _ -> }
             handler.post {
@@ -281,13 +290,16 @@ class MainActivity : AppCompatActivity() {
     private fun waitForServerThenEnjoy() {
         Thread {
             var up = false
-            for (t in 0 until 180) {  // 90 ثانية - عشان الريستارت بعد التثبيت
-                if (isServerUp()) { up = true; break }
+            for (t in 0 until 180) {
+                val p = findPanelPort()
+                if (p != null) { panelPort = p; up = true; break }
                 Thread.sleep(500)
             }
             handler.post {
                 barAnim?.cancel(); stopDots()
-                if (!up) { Toast.makeText(this, "السيرفر مش قايم على $ip:8080 بعد 90 ثانية - الرسيفر ممكن يكون لسه بيعمل ريستارت، استنى دقيقة وجرب تاني", Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
+                // لو الفحص فشل بس السيرفر قايم فعلًا - افتح الـ WebView برضه، متفضلش معلق على Connecting
+                // الفحص بالـ HttpURLConnection ممكن يفشل والـ WebView يشتغل - فالدخول مش بيعتمد على الفحص لوحده
+                if (!up) { Toast.makeText(this, "الفحص مش لاقي السيرفر - هحاول أفتح البانل على طول", Toast.LENGTH_SHORT).show() }
                 fadeTo(enjoyView, listOf(connectingView)); showEnjoy()
             }
         }.start()
@@ -307,9 +319,9 @@ class MainActivity : AppCompatActivity() {
                 handler.postDelayed({
                     val outE = AlphaAnimation(1f, 0f).apply { duration = 1000 }; enjoyView.startAnimation(outE); enjoyView.visibility = View.GONE
                     fadeInView(webView)
-                    webView.loadUrl("http://$ip:8080")
-                }, 2600)
+                    webView.loadUrl("http://$ip:$panelPort")
+                }, 800)
             }, 800)
-        }, 2200)
+        }, 800)
     }
 }
