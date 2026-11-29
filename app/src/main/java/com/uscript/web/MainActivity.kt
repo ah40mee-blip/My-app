@@ -39,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var connectingText: TextView
     private lateinit var barFill: View
     private lateinit var logoForFade: LinearLayout
+    private lateinit var splashT1: TextView
+    private lateinit var splashT2: TextView
+    private lateinit var splashCredit: TextView
     private var selectedIp: String? = null
     private var selectedCard: LinearLayout? = null
     private var ip = ""
@@ -48,6 +51,16 @@ class MainActivity : AppCompatActivity() {
     // ستايل كل الزراير: أسود لامع glossy black، مستطيل بحواف دائرية كاملة (كبسولة)، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج
     private fun glassBox(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
     private fun glassSelected(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#8A8A8A"), Color.parseColor("#2A2A2A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), Color.parseColor("#000000")) }
+    // زرار البحث بس: مسطح من غير جلوسي ولا لمعة - لون ثابت غامق، كبسولة، حدود سودا
+    private fun flatBtn(text: String, onClick: () -> Unit): Button {
+        return Button(this).apply {
+            this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(Color.parseColor("#1A1A1A")); cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
+            setPadding(dp(12), dp(18), dp(12), dp(18))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
+            setOnClickListener { onClick() }
+        }
+    }
     // كل الزراير بنفس الستايل - طبقة واحدة مش زرارين فوق بعض:
     // الخلفية طبقة واحدة أسود لامع كبسولة، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة)
     private fun glassBtn(text: String, onClick: () -> Unit): View {
@@ -70,7 +83,7 @@ class MainActivity : AppCompatActivity() {
         wrap.addView(shine); wrap.addView(btn)
         return wrap
     }
-    private fun logoView(big: Boolean = true): LinearLayout {
+    private fun logoView(big: Boolean = true, staged: Boolean = false, hideSubtitle: Boolean = false): LinearLayout {
         val size = if (big) dp(260) else dp(200)
         val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         val circle = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(size, size) }
@@ -105,7 +118,9 @@ class MainActivity : AppCompatActivity() {
         wrap.addView(glassFrame)
         val t1 = TextView(this).apply { text = "U-Panel"; textSize = if (big) 46f else 34f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, 0); setShadowLayer(dp(8).toFloat(), 0f, dp(4).toFloat(), Color.parseColor("#AA000000")) }
         val t2 = TextView(this).apply { text = "Control Ur Enigma"; textSize = if (big) 19f else 15f; setTextColor(Color.parseColor("#CCCCCC")); gravity = Gravity.CENTER }
+        if (hideSubtitle) t2.visibility = View.GONE
         wrap.addView(t1); wrap.addView(t2)
+        if (staged) { splashT1 = t1; splashT2 = t2; t1.visibility = View.INVISIBLE; t2.visibility = View.INVISIBLE }
         return wrap
     }
     // أنيميشن بطيئة عشان المؤثرات تتحس
@@ -123,15 +138,16 @@ class MainActivity : AppCompatActivity() {
         // ===== 1) Splash: أول شاشة =====
         splashView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(16), dp(16), dp(16), dp(16)) }.also { splash ->
             val center = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-            center.addView(logoView(true)); splash.addView(center)
+            center.addView(logoView(true, staged = true)); splash.addView(center)
             // اسمك: مربع زجاجي فقط - مش زرار: مستطيل شفاف بحواف صغيرة، من غير كبسولة ولا لمعة زرار
             val credit = TextView(this).apply { text = "By Eng Ahmed Abdel Moaty"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), Color.parseColor("#44FFFFFF")) }; setPadding(dp(12), dp(14), dp(12), dp(14)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
+            splashCredit = credit; credit.visibility = View.INVISIBLE
             splash.addView(credit)
         }
         // ===== 2) شاشة البحث =====
         searchView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }.also { sv ->
-            sv.addView(logoView(true))  // نفس حجم الشاشة الأولى بالظبط 260dp
-            btnSearch = glassBtn("🔍  بحث عن الجهاز") { startSearch() }
+            sv.addView(logoView(true, hideSubtitle = true))  // شاشة الاختيارات: U-Panel بس، من غير Control Ur Enigma
+            btnSearch = flatBtn("🔍  Search for Device") { startSearch() }
             sv.addView(btnSearch)
             // النتايج من غير المربع الزجاجي الكبير - كارت النتيجة بس على الخلفية
             resultsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -139,7 +155,12 @@ class MainActivity : AppCompatActivity() {
             sv.addView(resultsScroll)
             btnConnect = glassBtn("Connect to Enigma 2 device") { onConnectPressed() }.apply { visibility = View.GONE }
             sv.addView(btnConnect)
-            threeBtns = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+            // الـ 3 اختيارات في كارت زجاجي واحد - مش زراير منفصلة على الخلفية
+            threeBtns = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; visibility = View.GONE
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#44FFFFFF")) }
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+            }
             val b1 = glassBtn("Enter U-Panel") { onEnterPanel() }
             val b2 = glassBtn("Share Files with Ur Device") { openFileManager() }
             val b3 = glassBtn("Enter Terminal") { openTerminal() }
@@ -168,11 +189,16 @@ class MainActivity : AppCompatActivity() {
         webView = WebView(this).apply { visibility = View.GONE; settings.javaScriptEnabled = true; settings.domStorageEnabled = true; webViewClient = WebViewClient() }
         root.addView(splashView); root.addView(searchView); root.addView(connectingView); root.addView(enjoyView); root.addView(webView)
         setContentView(root)
-        // Splash 2 ثانية وبعدين شاشة البحث
-        handler.postDelayed({ fadeTo(searchView, listOf(splashView)) }, 3000)
+        // شاشة البداية على 3 مراحل Fade In ورا بعض:
+        // المرحلة 1: U-Panel - المرحلة 2: Control Ur Enigma - المرحلة 3: كارت By Eng Ahmed Abdel Moaty
+        handler.postDelayed({ splashT1.visibility = View.VISIBLE; val a1 = AlphaAnimation(0f, 1f).apply { duration = 1000 }; splashT1.startAnimation(a1) }, 300)
+        handler.postDelayed({ splashT2.visibility = View.VISIBLE; val a2 = AlphaAnimation(0f, 1f).apply { duration = 1000 }; splashT2.startAnimation(a2) }, 1300)
+        handler.postDelayed({ splashCredit.visibility = View.VISIBLE; val a3 = AlphaAnimation(0f, 1f).apply { duration = 1000 }; splashCredit.startAnimation(a3) }, 2300)
+        // بعد الـ 3 مراحل - شاشة البحث
+        handler.postDelayed({ fadeTo(searchView, listOf(splashView)) }, 3800)
     }
     private fun startSearch() {
-        (btnSearch as? FrameLayout)?.let { fl -> (fl.getChildAt(3) as? Button)?.text = "🔍  جاري البحث..." }
+        (btnSearch as? Button)?.text = "🔍  Searching..."
         btnSearch.isEnabled = false
         resultsBox.removeAllViews()
         resultsScroll.visibility = View.VISIBLE
@@ -193,7 +219,7 @@ class MainActivity : AppCompatActivity() {
             }
             jobs.forEach { it.join(10000) }
             handler.post {
-                (btnSearch as? FrameLayout)?.let { fl -> (fl.getChildAt(3) as? Button)?.text = "🔍  بحث عن الجهاز" }; btnSearch.isEnabled = true
+                (btnSearch as? Button)?.text = "✅  Search Done"; btnSearch.isEnabled = true
                 if (found.isEmpty()) { Toast.makeText(this, "لم يتم العثور على رسيفر Enigma2 - اتأكد ان الرسيفر شغال وعلى نفس الواي فاي", Toast.LENGTH_LONG).show(); return@post }
                 for ((host, label) in found.sortedBy { it.first }) addResult(host, label)
             }
