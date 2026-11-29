@@ -182,10 +182,16 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         root = FrameLayout(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#000000"), Color.parseColor("#1A0A22"), Color.parseColor("#000000"), Color.parseColor("#0A1428"), Color.parseColor("#000000"))) }
+        // معايرة قياسية: قمة لوجو U-Panel على ارتفاع 20% من الشاشة في كل الشاشات - نفس الرقم مش وزن
+        val logoTopPx = (resources.displayMetrics.heightPixels * 0.20).toInt()
+        fun topSpacer(): View = View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (logoTopPx - dp(16)).coerceAtLeast(0)) }  // ناقص بادينج الشاشة (16) عشان القمة تطلع 20% بالظبط
         // ===== 1) Splash: أول شاشة =====
         splashView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); setPadding(dp(16), dp(16), dp(16), dp(16)) }.also { splash ->
-            val center = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-            splashLogo = logoView(true, staged = true, fire = true); center.addView(splashLogo); splash.addView(center)
+            splashLogo = logoView(true, staged = true, fire = true)
+            splash.addView(topSpacer())
+            splash.addView(splashLogo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            // مسافة مرنة تحت اللوجو تدفع لوجو Enigma2 ومربع by Eng لتحت زي ما هما
+            splash.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
             // اسمك: مربع زجاجي فقط - مش زرار: مستطيل شفاف بحواف صغيرة، من غير كبسولة ولا لمعة زرار
             val credit = TextView(this).apply { text = "By Eng Ahmed Abdel Moaty"; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#12FFFFFF"), Color.parseColor("#05FFFFFF"))).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), Color.parseColor("#66FFFFFF")) }; setPadding(dp(10), dp(6), dp(10), dp(6)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
             splashCredit = credit  // By Eng ظاهرة من الأول مع باقي الشاشة
@@ -196,8 +202,8 @@ class MainActivity : AppCompatActivity() {
         }
         // ===== 2) شاشة البحث =====
         searchView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }.also { sv ->
-            // مسافة من فوق توازن حامل اللوجو السفلي - اللوجو والزراير ينزلوا لمستوى لوجو الشاشة الأولى
-            sv.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
+            // مسافة قياسية ثابتة فوق اللوجو: قمته على 20% من الشاشة زي باقي الشاشات بالظبط
+            sv.addView(topSpacer())
             searchLogo = logoView(true, hideSubtitle = true); sv.addView(searchLogo)  // شاشة البحث: U-Panel بس، من غير Control Ur Enigma
             btnSearch = glassBtn("🔍  Search for Device") { startSearch() }
             sv.addView(btnSearch)
@@ -272,8 +278,8 @@ class MainActivity : AppCompatActivity() {
         }
         // ===== 4) Enjoy: لوجو Fade In وبعدين مربع زجاجي كبير =====
         enjoyView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); visibility = View.GONE }.also { ev ->
-            // مسافة من فوق توازن حامل اللوجو السفلي - اللوجو ينزل لمستوى لوجو الشاشة الأولى
-            ev.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
+            // مسافة قياسية ثابتة فوق اللوجو: قمته على 20% من الشاشة زي باقي الشاشات بالظبط
+            ev.addView(topSpacer())
             logoForFade = logoView(true, hideSubtitle = true, fire = true)  // Enjoy: اللوجو فقط - من غير Control Ur Enigma
             ev.addView(logoForFade)
             ev.addView(enigmaLogoBottom())  // لوجو Enigma2 في التلت الأخير تحت - بنفس مقاس الشاشة الأولى
