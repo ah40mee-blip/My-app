@@ -85,7 +85,7 @@ class FileManagerActivity : AppCompatActivity() {
 
     // أيقونة الفولدر من غير دايرة/زرار حواليها - مجرد 📁
     private fun folderIcon(): TextView = TextView(this).apply {
-        text = "\uD83D\uDCC1"; textSize = 28f; gravity = Gravity.CENTER
+        text = "\uD83D\uDCC1"; textSize = 30f; gravity = Gravity.CENTER
         layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
     }
 
@@ -103,9 +103,9 @@ class FileManagerActivity : AppCompatActivity() {
         mobPath = Environment.getExternalStorageDirectory().absolutePath
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(8), dp(8), dp(8), dp(8)) }
         // ===== العنوان: U-Panel Filemanager =====
-        val header = TextView(this).apply { text = "U-Panel Filemanager"; ; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
+        val header = TextView(this).apply { text = "U-Panel Filemanager"; ; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setPadding(dp(8), dp(8), dp(8), dp(8)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
         root.addView(header)
-        fun pillBtn(txt: String, onClick: () -> Unit): Button = Button(this).apply { text = txt; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() } }
+        fun pillBtn(txt: String, onClick: () -> Unit): Button = Button(this).apply { text = txt; textSize = 13f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(6), dp(8), dp(6)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() } }
         // ===== صف الرسيفر: Enigma HDD | Enigma Flash =====
         val recvRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
         recvRoots.addView(pillBtn("Enigma HDD") { recvRoot = "HDD"; recvPath = "/media/hdd/"; refreshReceiver() })
@@ -117,19 +117,19 @@ class FileManagerActivity : AppCompatActivity() {
         val recvScroll = ScrollView(this).apply { addView(recvList); isFillViewport = true; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
         root.addView(recvPathView); root.addView(recvScroll)
         // ===== Back الرسيفر - بعرض الشاشة =====
-        val recvBack = Button(this).apply { text = "Back"; textSize = 15f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) }; setOnClickListener { recvPath = recvPath.trimEnd('/').substringBeforeLast("/", "/") + "/"; if (recvPath.isEmpty()) recvPath = "/"; refreshReceiver() } }
+        val recvBack = Button(this).apply { text = "Back"; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(6), dp(8), dp(6)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) }; setOnClickListener { recvPath = recvPath.trimEnd('/').substringBeforeLast("/", "/") + "/"; if (recvPath.isEmpty()) recvPath = "/"; refreshReceiver() } }
         root.addView(recvBack)
         // ===== الشريط الوسط: [Path] [⬆] [⬇] [🗑] في مربع أسود جلوسي بعرض الشاشة =====
         val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = glossyBg(); setPadding(dp(6), dp(8), dp(6), dp(8)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
-        fun midBtn(txt: String, onClick: () -> Unit, onLong: (() -> Unit)? = null): Button = Button(this).apply { text = txt; textSize = 16f; setTextColor(Color.WHITE); background = glossyBg(); layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() }; if (onLong != null) setOnLongClickListener { onLong(); true } }
-        val btnCopyPath = midBtn("Path", onClick = { val paths = if (selectedRecv.isNotEmpty()) selectedRecv.toList() else listOf(recvPath); val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager; cm.setPrimaryClip(ClipData.newPlainText("recv_path", paths.joinToString("\n"))); Toast.makeText(this, "تم نسخ المسار - الصقه في التيرمينال", Toast.LENGTH_SHORT).show() })
-        val btnUp = midBtn("⬆", { copyMobToRecv(false) }, { copyMobToRecv(true) })
-        val btnDown = midBtn("⬇", { copyRecvToMob(false) }, { copyRecvToMob(true) })
-        val btnDel = midBtn("🗑️", onClick = { deleteSelected() })
+        fun midBtn(txt: String, color: Int = Color.WHITE, onClick: () -> Unit, onLong: (() -> Unit)? = null): Button = Button(this).apply { text = txt; textSize = 19f; setTextColor(color); typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), Color.parseColor("#AA000000")); layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() }; if (onLong != null) setOnLongClickListener { onLong(); true } }
+        val btnCopyPath = midBtn("Path", Color.WHITE, onClick = { val paths = if (selectedRecv.isNotEmpty()) selectedRecv.toList() else listOf(recvPath); val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager; cm.setPrimaryClip(ClipData.newPlainText("recv_path", paths.joinToString("\n"))); Toast.makeText(this, "تم نسخ المسار - الصقه في التيرمينال", Toast.LENGTH_SHORT).show() })
+        val btnUp = midBtn("⬆", Color.parseColor("#4CAF50"), { copyMobToRecv(false) }, { copyMobToRecv(true) })
+        val btnDown = midBtn("⬇", Color.parseColor("#FF9800"), { copyRecvToMob(false) }, { copyRecvToMob(true) })
+        val btnDel = midBtn("🗑️", Color.parseColor("#FF5252"), onClick = { deleteSelected() })
         mid.addView(btnCopyPath); mid.addView(btnUp); mid.addView(btnDown); mid.addView(btnDel)
         root.addView(mid)
         // ===== Back الموبايل - بعرض الشاشة =====
-        val mobBack = Button(this).apply { text = "Back"; textSize = 15f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }; setOnClickListener { val p = File(mobPath).parent; if (p != null) { mobPath = p; refreshMobile() } } }
+        val mobBack = Button(this).apply { text = "Back"; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(6), dp(8), dp(6)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }; setOnClickListener { val p = File(mobPath).parent; if (p != null) { mobPath = p; refreshMobile() } } }
         root.addView(mobBack)
         // ===== مربع فولدرات الموبايل =====
         mobPathView = TextView(this).apply { text = mobPath; textSize = 11f; setTextColor(Color.parseColor("#AAAAAA")); gravity = Gravity.CENTER }
@@ -211,20 +211,16 @@ class FileManagerActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(0); leftMargin = dp(0); rightMargin = dp(0) }
                 isClickable = true; isFocusable = true
             }
-            val icon = if (item.isDir) folderIcon() else TextView(this).apply { text = "\uD83D\uDCC4"; textSize = 26f; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)) }
+            val icon = if (item.isDir) folderIcon() else TextView(this).apply { text = "\uD83D\uDCC4"; textSize = 28f; gravity = Gravity.CENTER; setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), Color.parseColor("#88000000")); layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)) }
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
             val nameTv = TextView(this).apply { text = item.name; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD }
             val sizeTv = TextView(this).apply { text = if (item.isDir) "Folder" else "${item.size / 1024} KB"; textSize = 11f; setTextColor(Color.parseColor("#AAAAAA")) }
             col.addView(nameTv); col.addView(sizeTv)
-            // دايرة الاختيار الكبيرة - اللي جمب الفولدر قبل اختياره: ○ كبيرة، وبعد الاختيار ✓ جوه نفس الدايرة
+            // الاختيار = علامة صح خضرا بس - من غير دايرة - واللي مش متعلم عليه مفيش حاجة جمبه
             val check = TextView(this).apply {
-                text = if (isSel) "✓" else "○"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    if (isSel) { setColor(Color.parseColor("#3A3A3A")); setStroke(dp(2), Color.parseColor("#FFFFFF")) }
-                    else { setColor(Color.parseColor("#1A1A1A")); setStroke(dp(2), Color.parseColor("#888888")) }
-                }
-                layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply { leftMargin = dp(6); rightMargin = dp(6) }
+                text = if (isSel) "✓" else ""; textSize = 28f; setTextColor(Color.parseColor("#4CAF50")); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), Color.parseColor("#AA000000"))
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(4); rightMargin = dp(4) }
             }
             card.addView(icon); card.addView(col); card.addView(check)
             card.setOnClickListener {
