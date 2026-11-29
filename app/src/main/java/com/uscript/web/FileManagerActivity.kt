@@ -23,6 +23,26 @@ import java.io.FileOutputStream
 import java.util.Vector
 
 class FileManagerActivity : AppCompatActivity() {
+    // ===== لمسة ألوان النيون - الفايل مانجر + التيرمينال بس (مش الشاشة الرئيسية) =====
+    // اللون بيتحفظ في SharedPreferences وبيتطبق كإضاءة نيون ورا الزراير واللوجو
+    private fun neonColor(): Int { return try { getSharedPreferences("upanel", MODE_PRIVATE).getInt("neon_color", android.graphics.Color.parseColor("#FF2EA6")) } catch (e: Exception) { android.graphics.Color.parseColor("#FF2EA6") } }
+    private val NEON_COLORS = listOf("#FF2EA6", "#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#7C4DFF", "#FF4081", "#FFFFFF")
+    // قايمة اختيار اللون - ناديها من أي مكان هتقولي عليه بعد كده (زرار / منيو / ضغطة مطولة)
+    fun showNeonPicker() {
+        val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER; setPadding(dp(12), dp(16), dp(12), dp(16)) }
+        for (hex in NEON_COLORS) {
+            val c = android.graphics.Color.parseColor(hex)
+            val dot = android.view.View(this).apply {
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(5), 0, dp(5), 0) }
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(c); setStroke(dp(3), if (c == neonColor()) android.graphics.Color.WHITE else android.graphics.Color.parseColor("#666666")) }
+                setOnClickListener { getSharedPreferences("upanel", MODE_PRIVATE).edit().putInt("neon_color", c).apply(); recreate() }
+            }
+            row.addView(dot)
+        }
+        android.app.AlertDialog.Builder(this).setTitle("Neon Color - الفايل مانجر والتيرمينال بس").setView(row).setNegativeButton("Close", null).show()
+    }
+    private fun neonGlow(v: android.view.View) { if (v is android.widget.TextView) v.setShadowLayer(28f, 0f, 0f, neonColor()) }
+
     private var ip = ""
     private var recvPath = "/media/hdd/"
     private var mobPath = Environment.getExternalStorageDirectory().absolutePath
@@ -46,8 +66,8 @@ class FileManagerActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun pw(): String = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
     // نفس ستايل MainActivity: أسود لامع، حواف دائرية كاملة، لمعة زجاج من فوق (في الزراير)، حدود أسود رفيع
-    private fun glossyBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
-    private fun glossyCard(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
+    private fun glossyBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
+    private fun glossyCard(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
 
     // ===== ذاكرة الموبايل: الداخلية + الخارجية كلها =====
     private fun mobileRoots(): List<Pair<String,String>> {
@@ -101,20 +121,20 @@ class FileManagerActivity : AppCompatActivity() {
         ip = intent.getStringExtra("ip") ?: getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("ip", "") ?: ""
         mobPath = Environment.getExternalStorageDirectory().absolutePath
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(8), dp(8), dp(8), dp(8)) }
-        val scroll = ScrollView(this).apply { addView(root) }
         // ===== العنوان: U-Panel Filemanager =====
-        val header = TextView(this).apply { text = "U-Panel Filemanager"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
+        val header = TextView(this).apply { text = "U-Panel Filemanager"; setOnLongClickListener { showNeonPicker(); true }; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
         root.addView(header)
         fun pillBtn(txt: String, onClick: () -> Unit): Button = Button(this).apply { text = txt; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() } }
         // ===== صف الرسيفر: Enigma HDD | Enigma Flash =====
-        val recvRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
+        neonGlow(header)
+    val recvRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
         recvRoots.addView(pillBtn("Enigma HDD") { recvRoot = "HDD"; recvPath = "/media/hdd/"; refreshReceiver() })
         recvRoots.addView(pillBtn("Enigma Flash") { recvRoot = "FLASH"; recvPath = "/"; refreshReceiver() })
         root.addView(recvRoots)
         // ===== مربع فولدرات الرسيفر =====
         recvPathView = TextView(this).apply { text = recvPath; textSize = 11f; setTextColor(Color.parseColor("#AAAAAA")); gravity = Gravity.CENTER }
         recvList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#1A1A1A"), Color.parseColor("#0A0A0A"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#333333")) }; setPadding(dp(6), dp(6), dp(6), dp(6)) }
-        val recvScroll = ScrollView(this).apply { addView(recvList); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)) }
+        val recvScroll = ScrollView(this).apply { addView(recvList); isFillViewport = true; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
         root.addView(recvPathView); root.addView(recvScroll)
         // ===== Back الرسيفر - بعرض الشاشة =====
         val recvBack = Button(this).apply { text = "Back"; textSize = 15f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) }; setOnClickListener { recvPath = recvPath.trimEnd('/').substringBeforeLast("/", "/") + "/"; if (recvPath.isEmpty()) recvPath = "/"; refreshReceiver() } }
@@ -134,7 +154,7 @@ class FileManagerActivity : AppCompatActivity() {
         // ===== مربع فولدرات الموبايل =====
         mobPathView = TextView(this).apply { text = mobPath; textSize = 11f; setTextColor(Color.parseColor("#AAAAAA")); gravity = Gravity.CENTER }
         mobList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#1A1A1A"), Color.parseColor("#0A0A0A"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#333333")) }; setPadding(dp(6), dp(6), dp(6), dp(6)) }
-        val mobScroll = ScrollView(this).apply { addView(mobList); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)) }
+        val mobScroll = ScrollView(this).apply { addView(mobList); isFillViewport = true; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
         root.addView(mobPathView); root.addView(mobScroll)
         // ===== صف الموبايل: Mobile Internal | Mobile SD =====
         val mobRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(8) } }
@@ -152,7 +172,7 @@ class FileManagerActivity : AppCompatActivity() {
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(20)) }
         progressBox.addView(progressText); progressBox.addView(progressBar)
         root.addView(progressBox)
-        setContentView(scroll)
+        setContentView(root)
         refreshReceiver(); refreshMobile()
     }
 
@@ -209,13 +229,23 @@ class FileManagerActivity : AppCompatActivity() {
                 background = if (isSel) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#1A1A1A"))).apply { cornerRadius = dp(14).toFloat() } else GradientDrawable().apply { setColor(Color.TRANSPARENT) }
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(0); leftMargin = dp(0); rightMargin = dp(0) }
+                isClickable = true; isFocusable = true
             }
             val icon = if (item.isDir) folderIcon() else TextView(this).apply { text = "\uD83D\uDCC4"; textSize = 26f; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)) }
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
             val nameTv = TextView(this).apply { text = item.name; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD }
             val sizeTv = TextView(this).apply { text = if (item.isDir) "Folder" else "${item.size / 1024} KB"; textSize = 11f; setTextColor(Color.parseColor("#AAAAAA")) }
             col.addView(nameTv); col.addView(sizeTv)
-            val check = TextView(this).apply { text = if (isSel) "✓" else "○"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)) }
+            // دايرة الاختيار الكبيرة - اللي جمب الفولدر قبل اختياره: ○ كبيرة، وبعد الاختيار ✓ جوه نفس الدايرة
+            val check = TextView(this).apply {
+                text = if (isSel) "✓" else "○"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    if (isSel) { setColor(Color.parseColor("#3A3A3A")); setStroke(dp(2), Color.parseColor("#FFFFFF")) }
+                    else { setColor(Color.parseColor("#1A1A1A")); setStroke(dp(2), Color.parseColor("#888888")) }
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply { leftMargin = dp(6); rightMargin = dp(6) }
+            }
             card.addView(icon); card.addView(col); card.addView(check)
             card.setOnClickListener {
                 // لو فيه حاجة متعلم عليها already -> الدوسة العادية تختار/تلغي مش تفتح

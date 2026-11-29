@@ -18,6 +18,24 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class TerminalActivity : AppCompatActivity() {
+    // ===== لمسة ألوان النيون - التيرمينال والفايل مانجر بس (مش الشاشة الرئيسية) =====
+    private fun neonColor(): Int { return try { getSharedPreferences("upanel", MODE_PRIVATE).getInt("neon_color", android.graphics.Color.parseColor("#FF2EA6")) } catch (e: Exception) { android.graphics.Color.parseColor("#FF2EA6") } }
+    private val NEON_COLORS = listOf("#FF2EA6", "#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#7C4DFF", "#FF4081", "#FFFFFF")
+    fun showNeonPicker() {
+        val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER; setPadding(dp(12), dp(16), dp(12), dp(16)) }
+        for (hex in NEON_COLORS) {
+            val c = android.graphics.Color.parseColor(hex)
+            val dot = android.view.View(this).apply {
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(5), 0, dp(5), 0) }
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(c); setStroke(dp(3), if (c == neonColor()) android.graphics.Color.WHITE else android.graphics.Color.parseColor("#666666")) }
+                setOnClickListener { getSharedPreferences("upanel", MODE_PRIVATE).edit().putInt("neon_color", c).apply(); recreate() }
+            }
+            row.addView(dot)
+        }
+        android.app.AlertDialog.Builder(this).setTitle("Neon Color - التيرمينال والفايل مانجر بس").setView(row).setNegativeButton("Close", null).show()
+    }
+    private fun neonGlow(v: android.view.View) { if (v is android.widget.TextView) v.setShadowLayer(28f, 0f, 0f, neonColor()) }
+
     private lateinit var prefs: SharedPreferences
     private lateinit var outView: TextView
     private lateinit var scroll: ScrollView
@@ -42,7 +60,7 @@ class TerminalActivity : AppCompatActivity() {
     // الظل اتشال كـ View منفصل - بقى elevation عشان ميعملش حافة تانية تحت الزرار
     private fun glossyBtn(text: String, weight: Float = 1f, onClick: () -> Unit): View {
         val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, dp(48), weight).apply { leftMargin = dp(4); rightMargin = dp(4) }; clipToOutline = true; elevation = dp(6).toFloat() }
-        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
+        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
         // لمعة زجاج من فوق بس: حواف دائرية فوق، ومربعة تحت - عشان متعملش قوس تاني جوه الزرار
         val shine = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), 0f, 0f, 0f, 0f) }
@@ -59,14 +77,134 @@ class TerminalActivity : AppCompatActivity() {
         b.layoutParams = LinearLayout.LayoutParams(dp(widthDp), dp(48)).apply { leftMargin = dp(4); rightMargin = dp(4) }
         return b
     }
+
+    // ===== تيرمينال حقيقي: مخزن سطور + مفسر ANSI (ألوان + حركة كرسر + مسح) =====
+    private data class TermCell(var ch: Char = ' ', var fg: Int = -1) // fg=-1 يعني اللون الافتراضي بتاع الثيم
+    private val termCols = 80
+    private val termLines = mutableListOf<MutableList<TermCell>>() // سطور الشاشة
+    private var termCx = 0; private var termCy = 0
+    private var termFg = -1 // لون الكتابة الحالي (-1 = افتراضي)
+    private var termBold = false
+    private var termPending = "" // باقي تسلسل ESC اتقطع بين قرايتين
+    private var termBg = Color.BLACK; private var termDefaultFg = Color.WHITE
+    // ألوان ANSI الـ 16
+    private fun ansiColor(n: Int): Int = when (n) {
+        0 -> Color.parseColor("#000000"); 1 -> Color.parseColor("#CC0000"); 2 -> Color.parseColor("#00AA00"); 3 -> Color.parseColor("#CCCC00")
+        4 -> Color.parseColor("#0000CC"); 5 -> Color.parseColor("#CC00CC"); 6 -> Color.parseColor("#00AAAA"); 7 -> Color.parseColor("#CCCCCC")
+        8 -> Color.parseColor("#555555"); 9 -> Color.parseColor("#FF5555"); 10 -> Color.parseColor("#55FF55"); 11 -> Color.parseColor("#FFFF55")
+        12 -> Color.parseColor("#5555FF"); 13 -> Color.parseColor("#FF55FF"); 14 -> Color.parseColor("#55FFFF"); 15 -> Color.WHITE
+        else -> termDefaultFg
+    }
+    private fun termLine(y: Int): MutableList<TermCell> { while (termLines.size <= y) termLines.add(MutableList(termCols) { TermCell() }); return termLines[y] }
+    private fun termPut(ch: Char) {
+        if (ch == '\n') { termCy++; termCx = 0; return }
+        if (ch == '\r') { termCx = 0; return }
+        if (ch == '\b') { if (termCx > 0) termCx--; return }
+        if (ch == '\t') { repeat(4) { termPut(' ') }; return }
+        if (ch.code < 32) return
+        val line = termLine(termCy)
+        if (termCx >= termCols) { termCy++; termCx = 0 }
+        val l2 = termLine(termCy); if (termCx < l2.size) l2[termCx] = TermCell(ch, if (termBold && termFg in 0..7) termFg + 8 else termFg)
+        termCx++
+    }
+    // يفك تسلسلات ANSI وينفذها: ألوان [..m - حركة كرسر [..H/A/B/C/D - مسح [2J / [K
+    private fun termFeed(input: String) {
+        var s = termPending + input; termPending = ""
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            if (c == 27.toChar()) {
+                if (i + 1 >= s.length) { termPending = s.substring(i); break }
+                if (s[i+1] != '[') { i += 2; continue } // ESC غير CSI - تجاهله
+                var j = i + 2
+                while (j < s.length && !(s[j] in 'A'..'Z' || s[j] in 'a'..'z')) j++
+                if (j >= s.length) { termPending = s.substring(i); break } // اتقطع - استناه
+                val params = s.substring(i + 2, j); val cmd = s[j]
+                val nums = if (params.isEmpty()) listOf(0) else params.split(';').map { it.toIntOrNull() ?: 0 }
+                when (cmd) {
+                    'm' -> { // ألوان
+                        var k = 0
+                        if (nums.isEmpty() || (nums.size == 1 && nums[0] == 0)) { termFg = -1; termBold = false }
+                        while (k < nums.size) {
+                            val n = nums[k]
+                            when (n) {
+                                0 -> { termFg = -1; termBold = false }
+                                1 -> termBold = true
+                                22 -> termBold = false
+                                30,31,32,33,34,35,36,37 -> termFg = n - 30
+                                39 -> termFg = -1
+                                90,91,92,93,94,95,96,97 -> termFg = n - 90 + 8
+                                38 -> { // 256 لون: 38;5;N
+                                    if (k + 2 < nums.size && nums[k+1] == 5) { termFg = -2 - nums[k+2]; k += 2 }
+                                }
+                            }
+                            k++
+                        }
+                    }
+                    'H', 'f' -> { val r = (if (nums.size > 0) nums[0] else 1) - 1; val col = (if (nums.size > 1) nums[1] else 1) - 1; termCy = r.coerceAtLeast(0); termCx = col.coerceIn(0, termCols - 1) }
+                    'A' -> termCy = (termCy - (if (nums[0] == 0) 1 else nums[0])).coerceAtLeast(0)
+                    'B' -> termCy += if (nums[0] == 0) 1 else nums[0]
+                    'C' -> termCx = (termCx + (if (nums[0] == 0) 1 else nums[0])).coerceAtMost(termCols - 1)
+                    'D' -> termCx = (termCx - (if (nums[0] == 0) 1 else nums[0])).coerceAtLeast(0)
+                    'G' -> termCx = ((if (nums[0] == 0) 1 else nums[0]) - 1).coerceIn(0, termCols - 1)
+                    'J' -> { if (nums[0] == 2 || nums[0] == 3) { termLines.clear(); termCx = 0; termCy = 0 } }
+                    'K' -> { val line = termLine(termCy); for (x in termCx until line.size) line[x] = TermCell() }
+                }
+                i = j + 1
+            } else { termPut(c); i++ }
+        }
+    }
+    private fun termRender() {
+        val sp = android.text.SpannableStringBuilder()
+        for (line in termLines) {
+            var runStart = sp.length; var runFg = -3
+            for (cell in line) {
+                val fg = when { cell.fg == -1 -> termDefaultFg; cell.fg >= 0 -> ansiColor(cell.fg); cell.fg <= -2 -> ansi256Color(-2 - cell.fg); else -> termDefaultFg }
+                if (fg != runFg) { if (sp.length > runStart) sp.setSpan(android.text.style.ForegroundColorSpan(runFg.let { if (it == -3) termDefaultFg else it }), runStart, sp.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE); runStart = sp.length; runFg = fg }
+                sp.append(cell.ch)
+            }
+            if (sp.length > runStart) sp.setSpan(android.text.style.ForegroundColorSpan(if (runFg == -3) termDefaultFg else runFg), runStart, sp.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sp.append('\n')
+        }
+        outView.text = sp
+        outView.setBackgroundColor(termBg)
+    }
+    private fun ansi256Color(n: Int): Int {
+        if (n < 16) return ansiColor(n)
+        if (n in 16..231) { val v = n - 16; val r = v / 36; val g = (v % 36) / 6; val b = v % 6; fun lv(x: Int) = if (x == 0) 0 else 55 + x * 40; return Color.rgb(lv(r), lv(g), lv(b)) }
+        val g = 8 + (n - 232) * 10; return Color.rgb(g, g, g)
+    }
+    // ===== ثيمات ألوان الشاشة: كل لون شاشة ليه لون فونت مناسب ليه =====
+    private data class TermTheme(val name: String, val bg: Int, val fg: Int)
+    private val termThemes = listOf(
+        TermTheme("Black", Color.BLACK, Color.WHITE),
+        TermTheme("Navy", Color.parseColor("#000033"), Color.parseColor("#FFFFFF")),
+        TermTheme("Dark Green", Color.parseColor("#003300"), Color.parseColor("#AAFFAA")),
+        TermTheme("Maroon", Color.parseColor("#330000"), Color.parseColor("#FFDDDD")),
+        TermTheme("Purple", Color.parseColor("#220033"), Color.parseColor("#FFCCFF")),
+        TermTheme("Teal", Color.parseColor("#003333"), Color.parseColor("#CCFFFF")),
+        TermTheme("Gray", Color.parseColor("#333333"), Color.parseColor("#FFFFFF")),
+        TermTheme("White", Color.parseColor("#FFFFFF"), Color.parseColor("#000000")),
+        TermTheme("Light Gray", Color.parseColor("#DDDDDD"), Color.parseColor("#000000")),
+        TermTheme("Beige", Color.parseColor("#F5E6CC"), Color.parseColor("#331900"))
+    )
+    private fun applyTermTheme(t: TermTheme) {
+        termBg = t.bg; termDefaultFg = t.fg
+        prefs.edit().putInt("term_bg", t.bg).putInt("term_fg", t.fg).apply()
+        termRender()
+        input.setTextColor(t.fg); input.setHintTextColor(if (t.bg == Color.WHITE || t.bg == Color.parseColor("#DDDDDD") || t.bg == Color.parseColor("#F5E6CC")) Color.GRAY else Color.parseColor("#888888"))
+    }
     private fun append(text: String) {
         handler.post {
-            sb.append(text)
-            if (sb.length > 30000) sb.delete(0, sb.length - 30000)
-            outView.text = sb.toString()
+            termFeed(text)
+            // حافظ على آخر 1000 سطر بس عشان الشاشة متتقلش
+            while (termLines.size > 1000) termLines.removeAt(0)
+            if (termLines.size > 0 && termCy >= termLines.size) termCy = termLines.size - 1
+            termRender()
             scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
         }
     }
+    private fun termClear() { termLines.clear(); termCx = 0; termCy = 0; termFg = -1; termBold = false; termRender() }
     private fun savedKey(): String = "saved_cmds"
     private fun loadSaved(): MutableList<Pair<String,String>> {
         val raw = prefs.getString(savedKey(), "") ?: ""
@@ -125,11 +263,15 @@ class TerminalActivity : AppCompatActivity() {
         ip = intent.getStringExtra("ip") ?: prefs.getString("ip", "") ?: ""
         val prefill = intent.getStringExtra("filePath") ?: intent.getStringExtra("initialCommand") ?: ""
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK); setPadding(dp(12), dp(12), dp(12), dp(12)) }
-        statusView = TextView(this).apply { text = "● Connecting $ip:23 root"; textSize = 13f; setTextColor(Color.parseColor("#4ADE80")) }
-        outView = TextView(this).apply { text = "Connecting...\n"; textSize = 13f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.MONOSPACE }
+        statusView = TextView(this).apply { text = "● Connecting $ip:23 root"; setOnLongClickListener { showNeonPicker(); true }; textSize = 13f; setTextColor(Color.parseColor("#4ADE80")) }
+       
+        neonGlow(statusView)
+        // تحميل ثيم الشاشة المحفوظ: لون شاشة + لون فونت مناسب ليه
+        termBg = prefs.getInt("term_bg", Color.BLACK); termDefaultFg = prefs.getInt("term_fg", Color.WHITE)
+        outView = TextView(this).apply { text = "Connecting...\n"; textSize = 13f; setTextColor(termDefaultFg); typeface = android.graphics.Typeface.MONOSPACE; setBackgroundColor(termBg); setPadding(dp(10), dp(10), dp(10), dp(10)); setOnLongClickListener { showNeonPicker(); true } }
         scroll = ScrollView(this).apply { addView(outView); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
         val rowTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val btnClear = glossyBtn("CLEAR") { sb.clear(); outView.text = "" }
+        val btnClear = glossyBtn("CLEAR") { termClear() }
         val btnReconnect = glossyBtn("RECONNECT") { connect() }
         val btnFiles = glossyBtn("📁 FILES") { val i = android.content.Intent(this@TerminalActivity, FileManagerActivity::class.java); i.putExtra("ip", ip); startActivity(i) }
         rowTop.addView(btnClear); rowTop.addView(btnReconnect); rowTop.addView(btnFiles)
@@ -159,7 +301,29 @@ class TerminalActivity : AppCompatActivity() {
         val savedBoxOuter = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = glassBg(); setPadding(dp(10), dp(10), dp(10), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) } }
         savedBoxOuter.addView(savedTitle); savedBoxOuter.addView(savedScroll)
         savedBoxOuterRef = savedBoxOuter
-        root.addView(statusView); root.addView(rowTop); root.addView(scroll); root.addView(inputBox); root.addView(savedBoxOuter)
+        // صف ألوان الشاشة: دوس على أي لون - الشاشة تتغير والفونت يتغير للون المناسب ليها
+        val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6); bottomMargin = dp(6) } }
+        val themeLabel = TextView(this).apply { text = "Screen: "; textSize = 12f; setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL }
+        themeRow.addView(themeLabel)
+        for (t in termThemes) {
+            val dot = View(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(t.bg); setStroke(dp(2), if (t.bg == termBg) Color.parseColor("#FFFFFF") else Color.parseColor("#888888")) }
+                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply { leftMargin = dp(4); rightMargin = dp(4) }
+                setOnClickListener { applyTermTheme(t); for (i2 in 1 until themeRow.childCount) { val v = themeRow.getChildAt(i2); val th = termThemes[i2 - 1]; v.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(th.bg); setStroke(dp(2), if (th.bg == termBg) Color.parseColor("#FFFFFF") else Color.parseColor("#888888")) } } }
+            }
+            themeRow.addView(dot)
+        }
+        // صف أسهم التيرمينال الحقيقي: الأسهم + ESC + TAB - عشان قوايم السكريبت التفاعلية
+        val rowArrows = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        fun sendBytes(vararg bs: Byte) { Thread { try { sockOut?.write(bs); sockOut?.flush() } catch (e: Exception) {} }.start() }
+        val btnLeft = glossyBtn("←") { sendBytes(27.toByte(), 91.toByte(), 68.toByte()) }
+        val btnUp2 = glossyBtn("↑") { sendBytes(27.toByte(), 91.toByte(), 65.toByte()) }
+        val btnDown2 = glossyBtn("↓") { sendBytes(27.toByte(), 91.toByte(), 66.toByte()) }
+        val btnRight = glossyBtn("→") { sendBytes(27.toByte(), 91.toByte(), 67.toByte()) }
+        val btnEsc = glossyBtn("ESC") { sendBytes(27.toByte()) }
+        val btnTab = glossyBtn("TAB") { sendBytes(9.toByte()) }
+        rowArrows.addView(btnLeft); rowArrows.addView(btnUp2); rowArrows.addView(btnDown2); rowArrows.addView(btnRight); rowArrows.addView(btnEsc); rowArrows.addView(btnTab)
+        root.addView(statusView); root.addView(rowTop); root.addView(themeRow); root.addView(rowArrows); root.addView(scroll); root.addView(inputBox); root.addView(savedBoxOuter)
         setContentView(root)
         refreshSaved()
         connect()
@@ -183,7 +347,7 @@ class TerminalActivity : AppCompatActivity() {
                     try { while (sockIn!!.available() > 0) sockIn!!.read() } catch (e: Exception) {}
                     if (p.isNotEmpty()) { sockOut!!.write((p + "\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(800) }
                     // عطل الألوان من المصدر: السكريبت يشوف TERM=dumb فيبعت نص نضيف من غير ANSI
-                    try { sockOut!!.write(("export TERM=dumb; export LANG=C.UTF-8; stty cols 80; clear\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(400) } catch (e: Exception) {}
+                    try { sockOut!!.write(("export TERM=xterm-256color; export LANG=C.UTF-8; stty cols 80 rows 40; clear\r\n").toByteArray(Charsets.UTF_8)); sockOut!!.flush(); Thread.sleep(400) } catch (e: Exception) {}
                     ok = true; connected = true; break
                 } catch (e: Exception) { lastErr = e.message ?: ""; ok = false }
             }
@@ -233,10 +397,7 @@ class TerminalActivity : AppCompatActivity() {
                     decoder.decode(byteBuf, charBuf, false)
                     charBuf.flip()
                     var text = charBuf.toString()
-                    text = stripAnsi(text)
-                    text = text.replace("\r\n", "\n").replace("\r", "\n")
-                    // شيل أي بايت تحكم متبقي غير \n و \t
-                    text = text.filter { it.code >= 32 || it == '\n' || it == '\t' }
+                    // مش بنمسح ANSI ولا بنفلتر ESC - المحرك هو اللي بيفسر الألوان وأوامر الشاشة
                     if (text.isNotEmpty()) append(text)
                 }
             } catch (e: Exception) {
