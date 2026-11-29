@@ -272,22 +272,38 @@ class MainActivity : AppCompatActivity() {
         if (isUPanelOn(80)) return 80
         return null
     }
+    // ===== منطق زرار Enter U-Panel =====
+    // 1) لو سيرفر U-Panel شغال على 8080 -> ادخل على طول، من غير زرع ولا SSH
+    // 2) لو مش شغال -> ازرع السكريبت في الرسيفر (SSH) وشغله
+    // 3) اعمل ريستارت لسيرفر الويب بس (مش للرسيفر) - اقتل القديم وشغل الجديد
+    // 4) استنى 8080 يقوم (فحص كل 300ms) وادخل على http://IP:8080
+    // مفيش reboot للرسيفر في أي خطوة - الريستارت للسيرفر بس
     private fun onEnterPanel() {
         fadeTo(connectingView, listOf(searchView))
         startBarAnim(); startDots()
         Thread {
-            // مسار سريع: السيرفر شغال أصلًا على 8080 أو 80؟ ادخل على طول من غير إعادة زرع
-            val foundPort = findPanelPort()
-            if (foundPort != null) { panelPort = foundPort; handler.post { stopDots(); waitForServerThenEnjoy() }; return@Thread }
+            // خطوة 1: شغال أصلًا؟ ادخل على طول
+            if (isUPanelOn(8080)) { panelPort = 8080; handler.post { stopDots(); openPanel() }; return@Thread }
+            // خطوة 2+3: ازرع + شغل + ريستارت سيرفر الويب
             val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
-            val (ok, err) = ScriptInstaller.installWithError(this, ip, pw) { _ -> }
+            val (ok, err) = ScriptInstaller.ensurePanel(this, ip, pw)
             handler.post {
-                stopDots(); connectingText.text = "Connecting"
+                stopDots()
                 if (!ok) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
-                startDots()
-                waitForServerThenEnjoy()
+                // خطوة 4: استنى 8080 يقوم بسرعة (كل 300ms، أقصى 15 ثانية) وادخل
+                Thread {
+                    var up = false
+                    for (t in 0 until 50) { if (isUPanelOn(8080)) { up = true; break }; Thread.sleep(300) }
+                    handler.post { if (up) openPanel() else { panelPort = 8080; openPanel() } }
+                }.start()
             }
         }.start()
+    }
+    // افتح البانل على طول: http://IP:8080 - من غير Enjoy طويل
+    private fun openPanel() {
+        barAnim?.cancel(); stopDots()
+        panelPort = 8080
+        fadeTo(enjoyView, listOf(connectingView)); showEnjoy()
     }
     private fun startBarAnim() {
         barAnim?.cancel()
@@ -296,23 +312,6 @@ class MainActivity : AppCompatActivity() {
             addUpdateListener { barFill.translationX = (it.animatedValue as Float) * dp(220) }
             start()
         }
-    }
-    private fun waitForServerThenEnjoy() {
-        Thread {
-            var up = false
-            for (t in 0 until 180) {
-                val p = findPanelPort()
-                if (p != null) { panelPort = p; up = true; break }
-                Thread.sleep(500)
-            }
-            handler.post {
-                barAnim?.cancel(); stopDots()
-                // لو الفحص فشل بس السيرفر قايم فعلًا - افتح الـ WebView برضه، متفضلش معلق على Connecting
-                // الفحص بالـ HttpURLConnection ممكن يفشل والـ WebView يشتغل - فالدخول مش بيعتمد على الفحص لوحده
-                if (!up) { panelPort = 8080; Toast.makeText(this, "U-Panel مش شغال على 8080 - هحاول أفتح 8080 على طول، لو فتح OpenWebif يبقى سيرفر U-Panel مش قايم", Toast.LENGTH_LONG).show() }
-                fadeTo(enjoyView, listOf(connectingView)); showEnjoy()
-            }
-        }.start()
     }
     private fun showEnjoy() {
         // اللوجو Fade In وبعدين يختفي
