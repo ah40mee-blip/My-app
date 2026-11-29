@@ -252,14 +252,24 @@ class MainActivity : AppCompatActivity() {
         handler.post(dotsJob!!)
     }
     private fun stopDots() { dotsJob?.let { handler.removeCallbacks(it) } }
-    private fun isServerUpOn(port: Int): Boolean {
-        return try { val c = java.net.URL("http://$ip:$port").openConnection() as java.net.HttpURLConnection; c.connectTimeout = 800; c.readTimeout = 800; c.instanceFollowRedirects = false; val code = c.responseCode; code in 200..499 } catch (e: Exception) { false }
+    // فحص حقيقي: هل البورت ده بيخدم U-Panel ولا حاجة تانية؟
+    // بورت 80 بيخدم OpenWebif (زي الصورة) - بيرد 200 بس مش U-Panel، فمينفعش نعتبره بانل
+    private fun isUPanelOn(port: Int): Boolean {
+        return try {
+            val c = java.net.URL("http://$ip:$port").openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 1500; c.readTimeout = 1500; c.instanceFollowRedirects = true
+            if (c.responseCode !in 200..499) return false
+            val body = try { c.inputStream.bufferedReader().use { it.readText().take(8192) } } catch (e: Exception) { "" }
+            // لازم الصفحة نفسها تقول إنها U-Panel - مش أي صفحة بترد 200
+            body.contains("U-Panel", true) || body.contains("U-Script", true) || body.contains("U Panel", true) || body.contains("upanel", true) || body.contains("U-Panel Control", true)
+        } catch (e: Exception) { false }
     }
-    private fun isServerUp(): Boolean { return isServerUpOn(panelPort) }
-    // البانل ممكن يكون على 8080 أو على 80 - جرب الاتنين ورجع اللي رد فعلًا
+    private fun isServerUpOn(port: Int): Boolean { return isUPanelOn(port) }
+    private fun isServerUp(): Boolean { return isUPanelOn(panelPort) }
+    // U-Panel أصلًا على 8080 - 80 ده OpenWebif، ميتفتحش إلا لو هو نفسه بيخدم U-Panel
     private fun findPanelPort(): Int? {
-        if (isServerUpOn(8080)) return 8080
-        if (isServerUpOn(80)) return 80
+        if (isUPanelOn(8080)) return 8080
+        if (isUPanelOn(80)) return 80
         return null
     }
     private fun onEnterPanel() {
@@ -299,7 +309,7 @@ class MainActivity : AppCompatActivity() {
                 barAnim?.cancel(); stopDots()
                 // لو الفحص فشل بس السيرفر قايم فعلًا - افتح الـ WebView برضه، متفضلش معلق على Connecting
                 // الفحص بالـ HttpURLConnection ممكن يفشل والـ WebView يشتغل - فالدخول مش بيعتمد على الفحص لوحده
-                if (!up) { Toast.makeText(this, "الفحص مش لاقي السيرفر - هحاول أفتح البانل على طول", Toast.LENGTH_SHORT).show() }
+                if (!up) { panelPort = 8080; Toast.makeText(this, "U-Panel مش شغال على 8080 - هحاول أفتح 8080 على طول، لو فتح OpenWebif يبقى سيرفر U-Panel مش قايم", Toast.LENGTH_LONG).show() }
                 fadeTo(enjoyView, listOf(connectingView)); showEnjoy()
             }
         }.start()
