@@ -19,8 +19,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 class TerminalActivity : AppCompatActivity() {
     // ===== لمسة ألوان النيون - التيرمينال والفايل مانجر بس (مش الشاشة الرئيسية) =====
-    private fun neonColor(): Int { return try { getSharedPreferences("upanel", MODE_PRIVATE).getInt("neon_color", android.graphics.Color.parseColor("#FF2EA6")) } catch (e: Exception) { android.graphics.Color.parseColor("#FF2EA6") } }
-    private val NEON_COLORS = listOf("#FF2EA6", "#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#7C4DFF", "#FF4081", "#FFFFFF")
+    private fun neonColor(): Int { return try { getSharedPreferences("upanel", MODE_PRIVATE).getInt("neon_color", android.graphics.Color.parseColor("#C0C0C0")) } catch (e: Exception) { android.graphics.Color.parseColor("#FF2EA6") } }
+    private val NEON_COLORS = listOf("#C0C0C0", "#FF2EA6", "#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#7C4DFF", "#FF4081", "#FFFFFF")
     fun showNeonPicker() {
         val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER; setPadding(dp(12), dp(16), dp(12), dp(16)) }
         for (hex in NEON_COLORS) {
@@ -171,7 +171,16 @@ class TerminalActivity : AppCompatActivity() {
     }
     private fun ansi256Color(n: Int): Int {
         if (n < 16) return ansiColor(n)
-        if (n in 16..231) { val v = n - 16; val r = v / 36; val g = (v % 36) / 6; val b = v % 6; fun lv(x: Int) = if (x == 0) 0 else 55 + x * 40; return Color.rgb(lv(r), lv(g), lv(b)) }
+        if (n in 16..231) {
+            val v = n - 16
+            val r = v / 36
+            val g = (v % 36) / 6
+            val b = v % 6
+            val lr = if (r == 0) 0 else 55 + r * 40
+            val lg = if (g == 0) 0 else 55 + g * 40
+            val lb = if (b == 0) 0 else 55 + b * 40
+            return Color.rgb(lr, lg, lb)
+        }
         val g = 8 + (n - 232) * 10; return Color.rgb(g, g, g)
     }
     // ===== ثيمات ألوان الشاشة: كل لون شاشة ليه لون فونت مناسب ليه =====
