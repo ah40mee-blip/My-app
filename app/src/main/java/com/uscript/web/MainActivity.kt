@@ -30,6 +30,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var splashView: View
     private lateinit var searchView: LinearLayout
     private lateinit var connectingView: LinearLayout
+    private lateinit var phraseText: TextView
+    private var phrasesActive = false
+    private var phraseIdx = 0
     private lateinit var enjoyView: LinearLayout
     private lateinit var webView: WebView
     private lateinit var btnSearch: View
@@ -96,7 +99,7 @@ class MainActivity : AppCompatActivity() {
             }.start()
         }.start()
     }
-    private fun logoView(big: Boolean = true, staged: Boolean = false, hideSubtitle: Boolean = false): LinearLayout {
+    private fun logoView(big: Boolean = true, staged: Boolean = false, hideSubtitle: Boolean = false, fire: Boolean = false): LinearLayout {
         val size = if (big) dp(200) else dp(160)
         val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         val circle = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(size, size) }
@@ -127,13 +130,16 @@ class MainActivity : AppCompatActivity() {
         val frameShine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#66FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { shape = GradientDrawable.OVAL }; layoutParams = FrameLayout.LayoutParams(size + dp(28), dp(40)).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL } }
         val circleHolder = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(size, size).apply { gravity = Gravity.CENTER } }
         circleHolder.addView(circle)
-        // توهج ناري خفيف على أطراف اللوجو - بتمويجة فوشيا/لبني/أزرق، هادي وبيتكرر
-        val fireGlow = View(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = (size + dp(28)).toFloat(); setColors(intArrayOf(Color.parseColor("#00FFFFFF"), Color.parseColor("#55FF2E9A"), Color.parseColor("#3387CEEB"), Color.parseColor("#00000000"))) }
-            layoutParams = FrameLayout.LayoutParams(size + dp(28), size + dp(28)); alpha = 0f
+        glassFrame.addView(circleHolder); glassFrame.addView(frameShine)
+        // التوهج الناري: في أول شاشة وشاشة الترحيب بس - أغمق عشان الأسود في اللوجو يبان أكتر
+        if (fire) {
+            val fireGlow = View(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = (size + dp(28)).toFloat(); setColors(intArrayOf(Color.parseColor("#00FFFFFF"), Color.parseColor("#38B81E7A"), Color.parseColor("#1F5FA8"), Color.parseColor("#00000000"))) }
+                layoutParams = FrameLayout.LayoutParams(size + dp(28), size + dp(28)); alpha = 0f
+            }
+            glassFrame.addView(fireGlow)
+            fireGlow.post { android.animation.ObjectAnimator.ofFloat(fireGlow, "alpha", 0f, 0.45f, 0f).apply { duration = 1800; repeatCount = android.animation.ValueAnimator.INFINITE; startDelay = 500; start() } }
         }
-        glassFrame.addView(circleHolder); glassFrame.addView(frameShine); glassFrame.addView(fireGlow)
-        fireGlow.post { android.animation.ObjectAnimator.ofFloat(fireGlow, "alpha", 0f, 0.7f, 0f).apply { duration = 1800; repeatCount = android.animation.ValueAnimator.INFINITE; startDelay = 500; start() } }
         wrap.addView(glassFrame)
         val t1 = TextView(this).apply { text = "U-Panel"; textSize = if (big) 34f else 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, 0); setShadowLayer(dp(8).toFloat(), 0f, dp(4).toFloat(), Color.parseColor("#AA000000")) }
         // Control Ur Enigma جوه مستطيل زجاجي - مش سطر سايب على الخلفية
@@ -163,7 +169,7 @@ class MainActivity : AppCompatActivity() {
         // ===== 1) Splash: أول شاشة =====
         splashView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); setPadding(dp(16), dp(16), dp(16), dp(16)) }.also { splash ->
             val center = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
-            splashLogo = logoView(true, staged = true); center.addView(splashLogo); splash.addView(center)
+            splashLogo = logoView(true, staged = true, fire = true); center.addView(splashLogo); splash.addView(center)
             // اسمك: مربع زجاجي فقط - مش زرار: مستطيل شفاف بحواف صغيرة، من غير كبسولة ولا لمعة زرار
             val credit = TextView(this).apply { text = "By Eng Ahmed Abdel Moaty"; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#12FFFFFF"), Color.parseColor("#05FFFFFF"))).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), Color.parseColor("#66FFFFFF")) }; setPadding(dp(12), dp(14), dp(12), dp(14)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
             splashCredit = credit  // By Eng ظاهرة من الأول مع باقي الشاشة
@@ -216,12 +222,13 @@ class MainActivity : AppCompatActivity() {
             val barWave = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#FFFF2E9A"), Color.parseColor("#FF87CEEB"), Color.parseColor("#FF2563EB"), Color.parseColor("#00FF2E9A"))); alpha = 0.55f; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
             barBg.addView(barFill); barBg.addView(barWave); barBg.addView(barShine)
             barWave.post { barWaveAnim = android.animation.ValueAnimator.ofFloat(-dp(320).toFloat(), dp(320).toFloat()).apply { duration = 1800; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.RESTART; addUpdateListener { barWave.translationX = it.animatedValue as Float }; start() } }
-            box.addView(connectingText); box.addView(barBg)
+            phraseText = TextView(this).apply { textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) } }
+            box.addView(connectingText); box.addView(barBg); box.addView(phraseText)
             cv.addView(box)
         }
         // ===== 4) Enjoy: لوجو Fade In وبعدين مربع زجاجي كبير =====
         enjoyView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); visibility = View.GONE }.also { ev ->
-            logoForFade = logoView(true, hideSubtitle = true)  // Enjoy: اللوجو فقط - من غير Control Ur Enigma
+            logoForFade = logoView(true, hideSubtitle = true, fire = true)  // Enjoy: اللوجو فقط - من غير Control Ur Enigma
             ev.addView(logoForFade)
         }
         // ===== WebView البانل =====
@@ -233,9 +240,10 @@ class MainActivity : AppCompatActivity() {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = dp(260).toFloat(); setColors(intArrayOf(color, Color.parseColor("#00000000"))) }
             layoutParams = FrameLayout.LayoutParams(dp(w), dp(h)).apply { gravity = grav; leftMargin = dp(lm); topMargin = dp(tm) }
         }
-        waveLayer.addView(glow(Color.parseColor("#55FF2E9A"), 420, 420, Gravity.TOP or Gravity.END, 0, -60))
-        waveLayer.addView(glow(Color.parseColor("#4487CEEB"), 460, 460, Gravity.CENTER_VERTICAL or Gravity.START, -120, 0))
-        waveLayer.addView(glow(Color.parseColor("#442563EB"), 480, 480, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, 0))
+        waveLayer.addView(glow(Color.parseColor("#66FF2E9A"), 420, 420, Gravity.TOP or Gravity.END, 0, -60))
+        waveLayer.addView(glow(Color.parseColor("#5587CEEB"), 460, 460, Gravity.CENTER_VERTICAL or Gravity.START, -120, 0))
+        waveLayer.addView(glow(Color.parseColor("#552563EB"), 480, 480, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, 0))
+        waveLayer.addView(glow(Color.parseColor("#2EFF6A00"), 400, 400, Gravity.BOTTOM or Gravity.START, -100, 60))  // لمسة نارية رخامية: توهج برتقالي خفيف تحت شمال
         root.addView(waveLayer, 0)
         setContentView(root)
         // الشاشة كلها ظاهرة مرة واحدة - بعد 3 ثواني تدخل على شاشة البحث لوحدها من غير دوس
@@ -385,13 +393,13 @@ class MainActivity : AppCompatActivity() {
     private fun onEnterPanel() {
         // موسيقى البانل مش هتشتغل هنا - هتشتغل من openPanel عشان تظبط على أنيميشن الترحيب بالظبط
         fadeTo(connectingView, listOf(searchView))
-        startBarAnim(); startDots()
+        startBarAnim(); startDots(); startPhrases()
         connectingText.text = "Restarting Server..."
         Thread {
             val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
             val (ok, err) = ScriptInstaller.restartServer(this, ip, pw)
             handler.post {
-                stopDots(); connectingText.text = "Connecting"
+                stopDots(); phrasesActive = false; connectingText.text = "Connecting"
                 if (!ok) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
                 // امسح كاش الـ WebView عشان يقرا السيرفر الجديد مش القديم
                 try { webView.clearCache(true); webView.clearHistory(); android.webkit.CookieManager.getInstance().removeAllCookies(null); android.webkit.CookieManager.getInstance().flush() } catch (e: Exception) {}
@@ -406,9 +414,25 @@ class MainActivity : AppCompatActivity() {
     // افتح البانل على طول: http://IP:8080 - من غير Enjoy طويل
     private fun openPanel() {
         // مفيش موسيقى للبانل - اكتفينا بموسيقى الانترو بس
-        barAnim?.cancel(); barWaveAnim?.cancel(); stopDots()
+        barAnim?.cancel(); barWaveAnim?.cancel(); stopDots(); phrasesActive = false
         panelPort = 8080
         fadeTo(enjoyView, listOf(connectingView)); showEnjoy()
+    }
+    // جمل Connecting: جملة ورا جملة في نفس المكان - fade in ثم fade out
+    private val connectPhrases = listOf("Control Ur Enigma with U-Panel", "Live Ur Enigma life with Intelligence")
+    private fun startPhrases() {
+        phrasesActive = true; phraseIdx = 0; cyclePhrase()
+    }
+    private fun cyclePhrase() {
+        if (!phrasesActive) { phraseText.visibility = View.GONE; return }
+        phraseText.text = connectPhrases[phraseIdx % connectPhrases.size]
+        phraseText.visibility = View.VISIBLE
+        phraseText.startAnimation(android.view.animation.AlphaAnimation(0f, 1f).apply { duration = 800 })
+        handler.postDelayed({
+            if (!phrasesActive) return@postDelayed
+            phraseText.startAnimation(android.view.animation.AlphaAnimation(1f, 0f).apply { duration = 800 })
+            handler.postDelayed({ phraseIdx++; cyclePhrase() }, 800)
+        }, 2600)
     }
     private fun startBarAnim() {
         barAnim?.cancel()
