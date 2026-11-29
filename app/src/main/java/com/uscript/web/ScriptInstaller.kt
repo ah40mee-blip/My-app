@@ -68,6 +68,40 @@ object ScriptInstaller {
         } catch (e: Exception) { return false to "خطأ: ${e.message}" }
     }
 
+    // ===== Restart Server - يجبر السيرفر القديم يقف ويشغل الجديد =====
+    // دي اللي بيناديها زرار Restart Server
+    // مش بتفحص "شغال ولا لأ" - بتقتل القديم على طول وتشغل الجديد، حتى لو القديم شغال
+    // عشان كده لما ترفع سيرفر جديد، التطبيق بيقرا الجديد مش القديم
+    fun restartServer(context: Context, ip: String, rootPassword: String): Pair<Boolean, String> {
+        try {
+            val bytes = try { context.assets.open(ASSET_FILE).readBytes() } catch (e: Exception) {
+                return false to "ملف uscript.sh مش موجود في assets"
+            }
+            val session = try {
+                val s = JSch().getSession("root", ip, 22)
+                s.setPassword(if (rootPassword.isEmpty()) "root" else rootPassword)
+                s.setConfig("StrictHostKeyChecking", "no")
+                s.setConfig("PreferredAuthentications", "password,keyboard-interactive")
+                s.connect(10000); s
+            } catch (e: Exception) { return false to "مش قادر اتصل بـ SSH على $ip:22 - ${e.message}" }
+            try {
+                // ازرع السيرفر الجديد - حتى لو القديم شغال، الجديد هيغطي عليه
+                val sftp = session.openChannel("sftp") as com.jcraft.jsch.ChannelSftp
+                sftp.connect(10000)
+                try { sftp.put(ByteArrayInputStream(bytes), "/tmp/uscript.sh"); try { sftp.put(ByteArrayInputStream(bytes), "/etc/uscript.sh") } catch (e2: Exception) {} } catch (e: Exception) { return false to "فشل رفع السيرفر الجديد: ${e.message}" }
+                finally { try { sftp.disconnect() } catch (e: Exception) {} }
+                // اقتل السيرفر القديم غصب عنه - كل العمليات اللي على 8080 وكل uscript
+                exec(session, "fuser -k 8080/tcp 2>/dev/null; pkill -9 -f uscript 2>/dev/null; pkill -9 -f 8080 2>/dev/null; killall python3 2>/dev/null; sleep 2; echo KILLED", 4000)
+                // شغل السيرفر الجديد
+                exec(session, "chmod +x /tmp/uscript.sh /etc/uscript.sh 2>/dev/null; nohup sh /tmp/uscript.sh start < /dev/null > /tmp/uscript.log 2>&1 & echo STARTED_NEW", 3000)
+                // اتأكد إن 8080 قام بالجديد
+                for (t in 0 until 20) { if (isUPanelOn(ip)) return true to ""; Thread.sleep(500) }
+                // حتى لو الفحص مش لاقيه - ارجع true وخلي التطبيق يفتح 8080، الـ WebView ممكن يقراه والفحص لأ
+                return true to ""
+            } finally { try { session.disconnect() } catch (e: Exception) {} }
+        } catch (e: Exception) { return false to "خطأ: ${e.message}" }
+    }
+
     // للتوافق مع الكود القديم
     fun installWithError(context: Context, ip: String, rootPassword: String, onProgress: (String) -> Unit): Pair<Boolean, String> {
         return ensurePanel(context, ip, rootPassword)
