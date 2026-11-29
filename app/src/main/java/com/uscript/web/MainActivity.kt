@@ -181,7 +181,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        root = FrameLayout(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#000000"), Color.parseColor("#1A0A22"), Color.parseColor("#000000"), Color.parseColor("#0A1428"), Color.parseColor("#000000"))) }
+        root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#000000")) }  // أسود صافي - هو اللون الغالب
         // معايرة قياسية: قمة لوجو U-Panel على ارتفاع 20% من الشاشة في كل الشاشات - نفس الرقم مش وزن
         val logoTopPx = (resources.displayMetrics.heightPixels * 0.20).toInt()
         fun topSpacer(): View = View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (logoTopPx - dp(16)).coerceAtLeast(0)) }  // ناقص بادينج الشاشة (16) عشان القمة تطلع 20% بالظبط
@@ -238,7 +238,7 @@ class MainActivity : AppCompatActivity() {
             sv.addView(enigmaLogoBottom())  // لوجو Enigma2 في التلت الأخير تحت - بنفس مقاس الشاشة الأولى
         }
         // ===== 3) شاشة Connecting: مستطيل زجاجي + connecting واضح + بار جلوسي اسود لامع =====
-        connectingView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = GradientDrawable().apply { gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = dp(560).toFloat(); setColors(intArrayOf(Color.parseColor("#40204D"), Color.parseColor("#1A1030"), Color.parseColor("#00000000"))) }; visibility = View.GONE }.also { cv ->
+        connectingView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); visibility = View.GONE }  // نفس الخلفية الموحدة - من غير خلفية خاصة.also { cv ->
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#1AFFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(24).toFloat(); setStroke(dp(1), Color.parseColor("#88FFFFFF")) }; setPadding(dp(20), dp(22), dp(20), dp(22)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(32); rightMargin = dp(32) } }
             connectingText = TextView(this).apply { text = "Connecting"; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD }
             // بار زجاجي أسود - كبسولة بيضاوية زي الصورة: حواف لامعة + لمعة زجاج من فوق
@@ -287,16 +287,25 @@ class MainActivity : AppCompatActivity() {
         // ===== WebView البانل =====
         webView = WebView(this).apply { visibility = View.GONE; settings.javaScriptEnabled = true; settings.domStorageEnabled = true; webViewClient = WebViewClient() }
         root.addView(splashView); root.addView(searchView); root.addView(connectingView); root.addView(enjoyView); root.addView(webView)
-        // طبقة التمويجة: بقع ضوئية ناعمة ورا كل الشاشات - بتفضل ثابتة من البداية للترحيب
+        // الخلفية الموحدة لكل الشاشات: شريط تمويجة هادي ماشي بالعرض - فوشيا × لبني × أزرق - ورا كل العناصر
         val waveLayer = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
-        fun glow(color: Int, w: Int, h: Int, grav: Int, lm: Int, tm: Int): View = View(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = dp(260).toFloat(); setColors(intArrayOf(color, Color.parseColor("#00000000"))) }
-            layoutParams = FrameLayout.LayoutParams(dp(w), dp(h)).apply { gravity = grav; leftMargin = dp(lm); topMargin = dp(tm) }
+        val waveBand = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(420)).apply { gravity = Gravity.CENTER_VERTICAL } }
+        // ألوان التمويجة: فوشيا - لبني - أزرق، بشفافية خفيفة (4D) - انعكاس هادي مش واخد العين
+        val waveColors = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#4DFF2E9A"), Color.parseColor("#4D87CEEB"), Color.parseColor("#4D2563EB"), Color.parseColor("#002563EB")))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
-        waveLayer.addView(glow(Color.parseColor("#66FF2E9A"), 420, 420, Gravity.TOP or Gravity.END, 0, -60))
-        waveLayer.addView(glow(Color.parseColor("#5587CEEB"), 460, 460, Gravity.CENTER_VERTICAL or Gravity.START, -120, 0))
-        waveLayer.addView(glow(Color.parseColor("#552563EB"), 480, 480, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, 0))
-        waveLayer.addView(glow(Color.parseColor("#2EFF6A00"), 400, 400, Gravity.BOTTOM or Gravity.START, -100, 60))  // لمسة نارية رخامية: توهج برتقالي خفيف تحت شمال
+        // تليين حواف الشريط من فوق وتحت - عشان يبان انعكاس ناعم مش خط حاد
+        val fadeTop = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FF000000"), Color.parseColor("#00000000")))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(150)).apply { gravity = Gravity.TOP }
+        }
+        val fadeBottom = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#00000000"), Color.parseColor("#FF000000")))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(150)).apply { gravity = Gravity.BOTTOM }
+        }
+        waveBand.addView(waveColors); waveBand.addView(fadeTop); waveBand.addView(fadeBottom)
+        waveLayer.addView(waveBand)
         root.addView(waveLayer, 0)
         setContentView(root)
         // الشاشة كلها ظاهرة مرة واحدة - بعد 3 ثواني تدخل على شاشة البحث لوحدها من غير دوس
