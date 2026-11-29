@@ -15,7 +15,7 @@
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.53 - U-PANEL"
+_SCRIPT_VERSION="V 6.54 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -869,7 +869,7 @@ def _web_theme_css():
     _lc2 = _mix(_c2, "#ffffff", 0.25)
     _dc1 = _mix(_c1, "#000000", 0.25)
     _tcol = "#ffffff" if _dark else _fg
-    _css = "<style>body{background:%s;color:%s}h1{color:%s}.sec{color:%s}.small{color:%s}" % (_bg, _fg, _fg, _c2, _small)
+    _css = "<style>body{background:#000;color:%s}h1{color:%s}.sec{color:%s}.small{color:%s}" % (_fg, _fg, _c2, _small)
     # BLACK GLOSSY for ALL buttons: the theme gradient used to repaint every
     # button/card purple here and beat PREMIUM_CSS (this CSS comes later) - that
     # is why the menus stayed purple while the dock / remote / Live TV buttons
@@ -2765,9 +2765,12 @@ def _kbd_open():
             try: _sp.run(["modprobe", "uinput"], timeout=10)
             except Exception: pass
             _fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
-        _fc.ioctl(_fd, 0x40045564, _st.pack("i", 1))
+        # uinput quirk: UI_SET_EVBIT / UI_SET_KEYBIT take the bit number as
+        # the ioctl arg VALUE itself, not a pointer - pass plain ints, never
+        # packed bytes (bytes pass a pointer -> EINVAL -> dead keyboard).
+        _fc.ioctl(_fd, 0x40045564, 1)
         for _c in sorted(set(_KBD_KEYCODES.values())):
-            _fc.ioctl(_fd, 0x40045565, _st.pack("i", _c))
+            _fc.ioctl(_fd, 0x40045565, _c)
         _dev = _st.pack("80s", b"U-Panel-Keyboard") + _st.pack("HHHH", 3, 0x1234, 0x5678, 1) + _st.pack("i", 0) + b"\x00" * (64 * 4 * 4)
         os.write(_fd, _dev)
         _fc.ioctl(_fd, 0x5501)
@@ -4491,7 +4494,7 @@ class H(BaseHTTPRequestHandler):
                    ".c-red::before,.c-green::before,.c-yellow::before,.c-blue::before{background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent)}"
                    ".c-shot{background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "99;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 0 22px " + _glow + ";font-size:17px;padding:15px 3px}"
                    ".shotprev{margin-top:8px;text-align:center}.shotprev a{display:block;text-decoration:none}.shotprev img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#000;display:block}.shotprev span{display:block;margin-top:4px;font-size:11px;letter-spacing:2px;color:" + _c2 + ";font-weight:bold}"
-                   "</style>") + "<style>.kbd-display{min-height:52px;padding:12px;margin-bottom:8px;background:#000;border:1px solid rgba(255,255,255,.25);border-radius:12px;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:6px 2px 10px;line-height:1.6}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:13px 2px;font-size:19px}</style>"
+                   "</style>") + "<style>.kbd-display{min-height:52px;padding:12px;margin-bottom:8px;background:#000;border:1px solid rgba(255,255,255,.25);border-radius:12px;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:6px 2px 10px;line-height:1.6}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:11px 2px;font-size:19px}.kbgrid .rgrid{margin-top:3px !important;gap:4px !important}</style>"
             body = "<h1>Receiver Keyboard</h1>" + css + "<div class='remotebox' style='margin-top:8px'>"
             body += "<div id='kbdecho' class='kbd-display' dir='auto'></div>"
             body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا - الحروف بتتكتب على الرسيفر. للعربي لازم لغة كيبورد الرسيفر تكون عربي.</div>"
@@ -4526,7 +4529,7 @@ class H(BaseHTTPRequestHandler):
             body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr;margin-top:7px'><button type='button' class='rbtn kkey rckey' data-rc='398' style='color:#ef5350'>RED</button><button type='button' class='rbtn kkey rckey' data-rc='399' style='color:#66bb6a'>GREEN</button><button type='button' class='rbtn kkey rckey' data-rc='400' style='color:#ffee58'>YELLOW</button><button type='button' class='rbtn kkey rckey' data-rc='401' style='color:#42a5f5'>BLUE</button></div>"
             body += "<div class='rgrid' style='grid-template-columns:1fr;margin-top:7px'><button type='button' class='rbtn kkey' data-k='__CLEAR__'>مسح الشاشة</button></div>"
             body += "</div>"
-            body += "<script>var KBCAPS=false,KBLAY='en';function setLay(l){KBLAY=l;['en','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===l?'block':'none');});['btn-en','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+l);});}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;if(KBLAY==='en'&&KBCAPS&&/^[a-z]$/.test(ch))ch=ch.toUpperCase();fetch('/keyboard/key?k='+encodeURIComponent(ch)).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.id==='btn-shift'){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});</script>"
+            body += "<script>var KBCAPS=false,KBLAY='en';function setLay(l){KBLAY=l;['en','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===l?'block':'none');});['btn-en','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+l);});}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;if(KBLAY==='en'&&KBCAPS&&/^[a-z]$/.test(ch))ch=ch.toUpperCase();fetch('/keyboard/key?k='+encodeURIComponent(ch)).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.id==='btn-shift'){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});fetch('/keyboard/status').then(function(r){return r.json();}).then(function(j){var s=document.getElementById('kbdstat');if(s){s.textContent=j.ready?'الكيبورد جاهز - افتح مربع نص على التليفزيون واكتب.':'الكيبورد مش جاهز - /dev/uinput مش موجود على الرسيفر.';}}).catch(function(){});</script>"
             body += "<a href='/'>Back to Panel</a>"
             self.send_html(body); return
         if u.path == "/keyboard/key":
@@ -4547,6 +4550,10 @@ class H(BaseHTTPRequestHandler):
             import json as _jk2
             _b2 = _jk2.dumps({"ok": _rok}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b2))); self.end_headers(); self.wfile.write(_b2); return
+        if u.path == "/keyboard/status":
+            import json as _jk3
+            _b3 = _jk3.dumps({"uinput": os.path.exists("/dev/uinput"), "ready": _kbd_open()}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b3))); self.end_headers(); self.wfile.write(_b3); return
 
         if u.path == "/screenshot":
             body = "<h1>Screenshot</h1><img src='/screenshot.png' style='width:100%;border-radius:12px;background:#000' alt='Receiver screen'><a href='/screenshot'>Take new screenshot</a><a href='/remote'>Back to remote</a><p style='color:#ccc'>Uses OpenWebif grab, or the grab tool if OpenWebif is not there.</p>"
