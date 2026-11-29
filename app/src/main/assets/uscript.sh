@@ -15,7 +15,7 @@
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.54 - U-PANEL"
+_SCRIPT_VERSION="V 6.55 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -4498,6 +4498,7 @@ class H(BaseHTTPRequestHandler):
             body = "<h1>Receiver Keyboard</h1>" + css + "<div class='remotebox' style='margin-top:8px'>"
             body += "<div id='kbdecho' class='kbd-display' dir='auto'></div>"
             body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا - الحروف بتتكتب على الرسيفر. للعربي لازم لغة كيبورد الرسيفر تكون عربي.</div>"
+            body += "<div id='kbdver' class='kbd-note'>السيرفر اللي شغال دلوقتي: " + html.escape(os.environ.get("U_PANEL_VERSION", "?")) + " - لو لقيت رقم اقل من V6.55 دوس <a href='/restart-server'>إعادة تشغيل السيرفر</a> واستنى 6 ثواني واعمل ريفريش.</div>"
             body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr'><button type='button' class='rbtn laybtn c-ok' id='btn-en' data-lay='en'>EN</button><button type='button' class='rbtn laybtn' id='btn-ar' data-lay='ar'>عربي</button><button type='button' class='rbtn laybtn' id='btn-num' data-lay='num'>123</button></div>"
             body += "<div id='kb-en' class='kbgrid'>"
             for _row in ["qwertyuiop", "asdfghjkl", "zxcvbnm"]:
@@ -4552,7 +4553,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b2))); self.end_headers(); self.wfile.write(_b2); return
         if u.path == "/keyboard/status":
             import json as _jk3
-            _b3 = _jk3.dumps({"uinput": os.path.exists("/dev/uinput"), "ready": _kbd_open()}).encode()
+            _b3 = _jk3.dumps({"uinput": os.path.exists("/dev/uinput"), "ready": _kbd_open(), "version": os.environ.get("U_PANEL_VERSION", "?")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b3))); self.end_headers(); self.wfile.write(_b3); return
 
         if u.path == "/screenshot":
