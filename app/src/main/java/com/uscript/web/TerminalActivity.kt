@@ -37,16 +37,21 @@ class TerminalActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun glassBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#2A2A2A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(1), Color.parseColor("#80FFFFFF")) }
     // زرار جلوسي اسود - بيلمع عند الدوس عليه
-    // نفس ستايل MainActivity: أسود لامع، حواف دائرية كاملة، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج - الدوسة بمساحة الزرار بالظبط
+    // ستايل موحد - طبقة واحدة مش زرارين فوق بعض:
+    // الخلفية طبقة واحدة أسود لامع كبسولة، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة) - فمفيش قوس تاني جوه الزرار
+    // الظل اتشال كـ View منفصل - بقى elevation عشان ميعملش حافة تانية تحت الزرار
     private fun glossyBtn(text: String, weight: Float = 1f, onClick: () -> Unit): View {
-        val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, dp(48), weight).apply { leftMargin = dp(4); rightMargin = dp(4) }; clipToOutline = true }
-        val bg = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
-        val shine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadius = dp(100).toFloat() }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(24)).apply { gravity = Gravity.TOP } }
-        val shadow = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(100).toFloat(); setColor(Color.parseColor("#66000000")) }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(8)).apply { gravity = Gravity.BOTTOM } }
+        val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, dp(48), weight).apply { leftMargin = dp(4); rightMargin = dp(4) }; clipToOutline = true; elevation = dp(6).toFloat() }
+        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
+        // لمعة زجاج من فوق بس: حواف دائرية فوق، ومربعة تحت - عشان متعملش قوس تاني جوه الزرار
+        val shine = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), 0f, 0f, 0f, 0f) }
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(24)).apply { gravity = Gravity.TOP }
+        }
         val btn = Button(this).apply { this.text = text; textSize = 13f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = null; setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
-        wrap.setOnTouchListener { _, e -> when (e.action) { android.view.MotionEvent.ACTION_DOWN -> { shine.alpha = 1f; bg.alpha = 0.7f; true }; android.view.MotionEvent.ACTION_UP -> { shine.alpha = 0.7f; bg.alpha = 1f; onClick(); true }; android.view.MotionEvent.ACTION_CANCEL -> { shine.alpha = 0.7f; bg.alpha = 1f; true }; else -> false } }
+        wrap.setOnTouchListener { _, e -> when (e.action) { android.view.MotionEvent.ACTION_DOWN -> { shine.alpha = 1f; wrap.alpha = 0.8f; true }; android.view.MotionEvent.ACTION_UP -> { shine.alpha = 0.7f; wrap.alpha = 1f; onClick(); true }; android.view.MotionEvent.ACTION_CANCEL -> { shine.alpha = 0.7f; wrap.alpha = 1f; true }; else -> false } }
         btn.isClickable = false; btn.isFocusable = false
-        wrap.addView(shadow); wrap.addView(bg); wrap.addView(shine); wrap.addView(btn)
+        wrap.addView(shine); wrap.addView(btn)
         return wrap
     }
     private fun glossyBtnFixed(text: String, widthDp: Int, onClick: () -> Unit): View {
@@ -142,11 +147,11 @@ class TerminalActivity : AppCompatActivity() {
         val rowActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val btnUp = glossyBtn("↑") { if (history.isNotEmpty()) { histIdx = (histIdx + 1).coerceAtMost(history.size - 1); input.setText(history[histIdx]) } }
         var savedBoxOuterRef: View? = null
-        val btnSaved = glossyBtn("📂 SAVED COMMANDS") { val v = savedBoxOuterRef; if (v != null) { if (v.visibility == View.VISIBLE) v.visibility = View.GONE else v.visibility = View.VISIBLE } }
+        val btnSaved = glossyBtn("</> Snippets") { val v = savedBoxOuterRef; if (v != null) { if (v.visibility == View.VISIBLE) v.visibility = View.GONE else v.visibility = View.VISIBLE } }
         val btnStar = glossyBtn("⭐ SAVE") { val c = input.text.toString(); if (c.isBlank()) return@glossyBtn; val nameIn = EditText(this@TerminalActivity).apply { hint = "Command name" }; android.app.AlertDialog.Builder(this@TerminalActivity).setTitle("Save command").setView(nameIn).setPositiveButton("Save") { _, _ -> val l = loadSaved(); l.add((if (nameIn.text.isBlank()) c else nameIn.text.toString()) to c); saveSaved(l); refreshSaved() }.setNegativeButton("Cancel", null).show() }
         val btnCtrlC = glossyBtn("CTRL+C") { Thread { try { sockOut?.write(byteArrayOf(3)); sockOut?.flush() } catch (e: Exception) {} }.start() }
         rowActions.addView(btnUp); rowActions.addView(btnStar); rowActions.addView(btnSaved); rowActions.addView(btnCtrlC)
-        val savedTitle = TextView(this).apply { text = "Saved Commands"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(2), dp(2), dp(8)) }
+        val savedTitle = TextView(this).apply { text = "Snippets"; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(2), dp(2), dp(2), dp(8)) }
         savedBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(4), dp(2), dp(4)) }
         val savedScroll = ScrollView(this).apply { addView(savedBox); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(180)) }
         inputBox.addView(rowInput); inputBox.addView(rowActions)
