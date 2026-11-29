@@ -10,12 +10,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.wifi.WifiManager
-import android.media.MediaPlayer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.ViewGroup
 import android.view.View
 import android.view.animation.AlphaAnimation
 import android.webkit.WebView
@@ -26,23 +24,6 @@ import java.net.InetSocketAddress
 import java.net.Socket
 
 class MainActivity : AppCompatActivity() {
-    // ===== لمسة ألوان النيون - كل شاشات التطبيق ماعدا البانل نفسها (الويب) =====
-    private fun neonColor(): Int { return try { getSharedPreferences("upanel", MODE_PRIVATE).getInt("neon_color", android.graphics.Color.parseColor("#C0C0C0")) } catch (e: Exception) { android.graphics.Color.parseColor("#C0C0C0") } }
-    private val NEON_COLORS = listOf("#C0C0C0", "#FF2EA6", "#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#7C4DFF", "#FF4081", "#FFFFFF")
-    fun showNeonPicker() {
-        val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER; setPadding(dp(12), dp(16), dp(12), dp(16)) }
-        for (hex in NEON_COLORS) {
-            val c = android.graphics.Color.parseColor(hex)
-            val dot = android.view.View(this).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(5), 0, dp(5), 0) }
-                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(c); setStroke(dp(3), if (c == neonColor()) android.graphics.Color.WHITE else android.graphics.Color.parseColor("#666666")) }
-                setOnClickListener { getSharedPreferences("upanel", MODE_PRIVATE).edit().putInt("neon_color", c).apply(); recreate() }
-            }
-            row.addView(dot)
-        }
-        android.app.AlertDialog.Builder(this).setTitle("Neon Color - كل الشاشات ماعدا البانل").setView(row).setNegativeButton("Close", null).show()
-    }
-    private fun neonGlow(v: android.view.View) { if (v is android.widget.TextView) v.setShadowLayer(28f, 0f, 0f, neonColor()) }
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var root: FrameLayout
@@ -63,7 +44,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var connectingText: TextView
     private lateinit var barFill: View
     private lateinit var logoForFade: LinearLayout
-    private var introPlayer: MediaPlayer? = null
     private lateinit var splashConnectBtn: android.view.View
     private lateinit var splashLogo: LinearLayout
     private lateinit var searchLogo: LinearLayout
@@ -77,13 +57,13 @@ class MainActivity : AppCompatActivity() {
     private var barAnim: android.animation.ValueAnimator? = null
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     // ستايل كل الزراير: أسود لامع glossy black، مستطيل بحواف دائرية كاملة (كبسولة)، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج
-    private fun glassBox(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
+    private fun glassBox(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
     private fun glassSelected(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#8A8A8A"), Color.parseColor("#2A2A2A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), Color.parseColor("#000000")) }
     // زرار البحث بس: مسطح من غير جلوسي ولا لمعة - لون ثابت غامق، كبسولة، حدود سودا
     private fun flatBtn(text: String, onClick: () -> Unit): Button {
         return Button(this).apply {
             this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setColor(Color.parseColor("#1A1A1A")); cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
+            background = GradientDrawable().apply { setColor(Color.parseColor("#1A1A1A")); cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
             setPadding(dp(12), dp(18), dp(12), dp(18))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
             setOnClickListener { onClick() }
@@ -93,7 +73,7 @@ class MainActivity : AppCompatActivity() {
     // الخلفية طبقة واحدة أسود لامع كبسولة، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة)
     private fun glassBtn(text: String, onClick: () -> Unit): View {
         val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }; clipToOutline = true; elevation = dp(6).toFloat() }
-        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
+        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
         val shine = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), 0f, 0f, 0f, 0f) }
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(28)).apply { gravity = Gravity.TOP }
@@ -112,21 +92,6 @@ class MainActivity : AppCompatActivity() {
         return wrap
     }
 
-    // بريق الفضة: لمعة بيضا فضية بتعدي على اللوجو من الشمال لليمين
-    private fun silverShine(target: View) {
-        val parent = target.parent as? ViewGroup ?: return
-        val shine = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FFFFFF"), Color.parseColor("#CCFFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadius = dp(16).toFloat() }
-            layoutParams = ViewGroup.LayoutParams(dp(90), target.height.coerceAtLeast(dp(100)))
-            alpha = 0f
-        }
-        parent.addView(shine)
-        shine.post {
-            shine.x = target.x - dp(100).toFloat(); shine.y = target.y
-            shine.alpha = 1f
-            shine.animate().translationX(target.x + target.width + dp(20).toFloat()).setDuration(1100).withEndAction { parent.removeView(shine) }.start()
-        }
-    }
     // أنيميشن الترحيب (مختلف عن بريق الفضة): نبضة تكبير ناعمة
     private fun welcomeAnim(target: View) {
         target.animate().scaleX(1.06f).scaleY(1.06f).setDuration(600).withEndAction {
@@ -142,17 +107,17 @@ class MainActivity : AppCompatActivity() {
         // ظل مجسم تحت الدايرة - إحساس 3D
         val shadow = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#55000000")) }; layoutParams = FrameLayout.LayoutParams(size - dp(10), dp(28)).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; bottomMargin = dp(-6) } }
         // الكرة الزجاجية: جرادينت كروي فاتح فوق - غامق تحت
-        val sphere = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"), Color.parseColor("#000000"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(2), neonColor()) }; layoutParams = FrameLayout.LayoutParams(size, size) }
+        val sphere = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"), Color.parseColor("#000000"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(size, size) }
         // انعكاس جانبي - شريط ضوئي عمودي على اليمين يدي عمق الكرة
         val sideLight = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FFFFFF"), Color.parseColor("#AAFFFFFF"), Color.parseColor("#00FFFFFF"))).apply { shape = GradientDrawable.OVAL }; layoutParams = FrameLayout.LayoutParams(size / 3, size - dp(60)).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; rightMargin = dp(18) } }
         // الدايرة الداخلية الغائرة - بيڤل 3D
-        val inner = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(2), neonColor()) }; layoutParams = FrameLayout.LayoutParams(size - dp(40), size - dp(40)).apply { gravity = Gravity.CENTER } }
+        val inner = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(size - dp(40), size - dp(40)).apply { gravity = Gravity.CENTER } }
         // لمعة زجاج كبيرة فوق - بيضاوي أبيض مائل
         val shine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#EEFFFFFF"), Color.parseColor("#55FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { shape = GradientDrawable.OVAL }; layoutParams = FrameLayout.LayoutParams(size - dp(90), (size - dp(90)) / 2).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; topMargin = dp(14) } }
         // نقطة لمعان صغيرة - بريق النقطة البيضا اللي بتبين انه زجاج حقيقي
         val sparkle = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#FFFFFF")) }; layoutParams = FrameLayout.LayoutParams(dp(14), dp(14)).apply { gravity = Gravity.TOP or Gravity.START; leftMargin = size / 4; topMargin = dp(38) } }
         // البيضاوي المجسم
-        val oval = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#4A4A4A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(2), neonColor()) }; layoutParams = FrameLayout.LayoutParams(size - dp(110), (size - dp(110)) * 2 / 3).apply { gravity = Gravity.CENTER; topMargin = dp(-18) } }
+        val oval = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#4A4A4A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(size - dp(110), (size - dp(110)) * 2 / 3).apply { gravity = Gravity.CENTER; topMargin = dp(-18) } }
         // U مجسم: ظل عميق + U أبيض فوقه
         val uShadow = TextView(this).apply { text = "U"; textSize = if (big) 112f else 82f; setTextColor(Color.parseColor("#AA000000")); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { topMargin = dp(6); leftMargin = dp(4) } }
         val u = TextView(this).apply { text = "U"; textSize = if (big) 110f else 80f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setShadowLayer(dp(10).toFloat(), 0f, dp(6).toFloat(), Color.parseColor("#AA000000")); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
@@ -168,9 +133,9 @@ class MainActivity : AppCompatActivity() {
         circleHolder.addView(circle)
         glassFrame.addView(circleHolder); glassFrame.addView(frameShine)
         wrap.addView(glassFrame)
-        val t1 = TextView(this).apply { text = "U-Panel"; setOnLongClickListener { showNeonPicker(); true }; textSize = if (big) 46f else 34f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, 0); setShadowLayer(dp(8).toFloat(), 0f, dp(4).toFloat(), Color.parseColor("#AA000000")) }
+        val t1 = TextView(this).apply { text = "U-Panel"; textSize = if (big) 46f else 34f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, 0); setShadowLayer(dp(8).toFloat(), 0f, dp(4).toFloat(), Color.parseColor("#AA000000")) }
         // Control Ur Enigma جوه مستطيل زجاجي - مش سطر سايب على الخلفية
-        val t2 = TextView(this).apply { text = "Control Ur Enigma"; textSize = if (big) 27f else 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#2EFFFFFF"), Color.parseColor("#0DFFFFFF"))).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(2), neonColor()) }; setPadding(dp(18), dp(10), dp(18), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
+        val t2 = TextView(this).apply { text = "Control Ur Enigma"; textSize = if (big) 27f else 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#2EFFFFFF"), Color.parseColor("#0DFFFFFF"))).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(1), Color.parseColor("#55FFFFFF")) }; setPadding(dp(18), dp(10), dp(18), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
         if (hideSubtitle) t2.visibility = View.GONE
         wrap.addView(t1); wrap.addView(t2)
         if (staged) { splashT1 = t1; splashT2 = t2; t1.visibility = View.INVISIBLE; t2.visibility = View.INVISIBLE }
@@ -190,16 +155,6 @@ class MainActivity : AppCompatActivity() {
         root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#050505")) }
         // ===== 1) Splash: أول شاشة =====
         splashView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(16), dp(16), dp(16), dp(16)) }.also { splash ->
-            // قايمة ألوان النيون - مربع جلوسي أسود عليه رمز الثيم - الركن اليمين فوق في الشاشة الأولى
-            val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
-            val themeBtn = TextView(this).apply {
-                text = "\uD83C\uDFA8"; textSize = 22f; gravity = Gravity.CENTER
-                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(2), neonColor()) }
-                setPadding(dp(10), dp(10), dp(10), dp(10))
-                layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
-                setOnClickListener { showNeonPicker() }
-            }
-            themeRow.addView(themeBtn); splash.addView(themeRow)
             val center = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
             splashLogo = logoView(true, staged = true); center.addView(splashLogo); splash.addView(center)
             // اسمك: مربع زجاجي فقط - مش زرار: مستطيل شفاف بحواف صغيرة، من غير كبسولة ولا لمعة زرار
@@ -208,7 +163,7 @@ class MainActivity : AppCompatActivity() {
             splash.addView(credit)
             // زرار Connect Ur Enigma - جلوسي + فريم زجاجي نيون - يظهر بعد By Eng Ahmed وتثبت الشاشة عليه
             val connectFrame = android.widget.FrameLayout(this).apply {
-                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
                 setPadding(dp(3), dp(3), dp(3), dp(3))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) }
                 visibility = View.INVISIBLE
@@ -217,7 +172,7 @@ class MainActivity : AppCompatActivity() {
                 text = "Connect Ur Enigma"; textSize = 18f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
                 background = glassBox(); setPadding(dp(16), dp(16), dp(16), dp(16))
                 layoutParams = android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT)
-                setOnClickListener { try { introPlayer?.stop(); introPlayer?.release() } catch (e: Exception) {}; introPlayer = null; fadeTo(searchView, listOf(splashView)) }
+                setOnClickListener { fadeTo(searchView, listOf(splashView)) }
             }
             connectFrame.addView(connectInner); splashConnectBtn = connectFrame; splash.addView(connectFrame)
         }
@@ -229,7 +184,7 @@ class MainActivity : AppCompatActivity() {
             // صندوق حالة البحث: Searching + بار متحرك - يبان وقت البحث بس
             searchStatusText = TextView(this).apply { text = "Searching"; textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD }
             searchBarFill = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(Color.parseColor("#AAAAAA")) }; layoutParams = FrameLayout.LayoutParams(dp(80), FrameLayout.LayoutParams.MATCH_PARENT) }
-            val searchBarBg = FrameLayout(this).apply { background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(Color.parseColor("#0A0A0A")); setStroke(dp(2), neonColor()) }; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(16)).apply { topMargin = dp(8) }; addView(searchBarFill) }
+            val searchBarBg = FrameLayout(this).apply { background = GradientDrawable().apply { cornerRadius = dp(8).toFloat(); setColor(Color.parseColor("#0A0A0A")); setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(16)).apply { topMargin = dp(8) }; addView(searchBarFill) }
             searchStatusBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
             searchStatusBox.addView(searchStatusText); searchStatusBox.addView(searchBarBg)
             sv.addView(searchStatusBox)
@@ -267,7 +222,7 @@ class MainActivity : AppCompatActivity() {
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = glassBox(); setPadding(dp(20), dp(20), dp(20), dp(20)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(20); rightMargin = dp(20) } }
             connectingText = TextView(this).apply { text = "Connecting"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD }
             // بار زجاجي أسود - كبسولة بيضاوية زي الصورة: حواف لامعة + لمعة زجاج من فوق
-            val barBg = FrameLayout(this).apply { background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.parseColor("#0A0A0A")); setStroke(dp(2), neonColor()) }; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)).apply { topMargin = dp(16) } }
+            val barBg = FrameLayout(this).apply { background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.parseColor("#0A0A0A")); setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)).apply { topMargin = dp(16) } }
             barFill = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(18).toFloat(); setStroke(dp(1), Color.parseColor("#CCCCCC")) }; layoutParams = FrameLayout.LayoutParams(dp(80), FrameLayout.LayoutParams.MATCH_PARENT) }
             // لمعة الزجاج على البار - شريط أبيض شفاف فوق
             val barShine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#66FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadius = dp(18).toFloat() }; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(14)).apply { gravity = Gravity.TOP } }
@@ -284,25 +239,20 @@ class MainActivity : AppCompatActivity() {
         webView = WebView(this).apply { visibility = View.GONE; settings.javaScriptEnabled = true; settings.domStorageEnabled = true; webViewClient = WebViewClient() }
         root.addView(splashView); root.addView(searchView); root.addView(connectingView); root.addView(enjoyView); root.addView(webView)
         setContentView(root)
-        // موسيقى الشاشة الأولى - تشتغل أول ما التطبيق يفتح
-        try { introPlayer = MediaPlayer.create(this, R.raw.intro).apply { setVolume(0.5f, 0.5f); start() } } catch (e: Exception) {}
         // شاشة البداية على 3 مراحل Fade In ورا بعض:
         // المرحلة 1: U-Panel - المرحلة 2: Control Ur Enigma - المرحلة 3: كارت By Eng Ahmed Abdel Moaty
         handler.postDelayed({ splashT1.visibility = View.VISIBLE; val a1 = AlphaAnimation(0f, 1f).apply { duration = 1400 }; splashT1.startAnimation(a1) }, 400)
         handler.postDelayed({ splashT2.visibility = View.VISIBLE; val a2 = AlphaAnimation(0f, 1f).apply { duration = 1400 }; splashT2.startAnimation(a2) }, 1800)
-        handler.postDelayed({ silverShine(splashLogo) }, 4200)
         handler.postDelayed({ splashCredit.visibility = View.VISIBLE; val a3 = AlphaAnimation(0f, 1f).apply { duration = 1400 }; splashCredit.startAnimation(a3) }, 3200)
         // بعد الـ 3 مراحل: الشاشة تثبت - مش دخول تلقائي للبحث - يظهر زرار Connect Ur Enigma
         handler.postDelayed({ splashConnectBtn.visibility = View.VISIBLE; val a4 = AlphaAnimation(0f, 1f).apply { duration = 1200 }; splashConnectBtn.startAnimation(a4) }, 4800)
     }
-    override fun onDestroy() { try { introPlayer?.stop(); introPlayer?.release() } catch (e: Exception) {}; super.onDestroy() }
     private fun startSearch() {
         (btnSearch as? FrameLayout)?.let { fl -> (fl.getChildAt(3) as? Button)?.text = "🔍  Searching..." }
         btnSearch.isEnabled = false
         resultsBox.removeAllViews()
         resultsScroll.visibility = View.GONE
         // وقت البحث: Searching + بار متحرك يدل على البحث
-        silverShine(searchLogo)
         searchStatusBox.visibility = View.VISIBLE
         searchStatusText.text = "Searching"
         searchBarFill.visibility = View.VISIBLE

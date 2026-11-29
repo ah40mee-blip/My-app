@@ -23,25 +23,6 @@ import java.io.FileOutputStream
 import java.util.Vector
 
 class FileManagerActivity : AppCompatActivity() {
-    // ===== لمسة ألوان النيون - الفايل مانجر + التيرمينال بس (مش الشاشة الرئيسية) =====
-    // اللون بيتحفظ في SharedPreferences وبيتطبق كإضاءة نيون ورا الزراير واللوجو
-    private fun neonColor(): Int { return try { getSharedPreferences("upanel", MODE_PRIVATE).getInt("neon_color", android.graphics.Color.parseColor("#FF2EA6")) } catch (e: Exception) { android.graphics.Color.parseColor("#FF2EA6") } }
-    private val NEON_COLORS = listOf("#FF2EA6", "#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#7C4DFF", "#FF4081", "#FFFFFF")
-    // قايمة اختيار اللون - ناديها من أي مكان هتقولي عليه بعد كده (زرار / منيو / ضغطة مطولة)
-    fun showNeonPicker() {
-        val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER; setPadding(dp(12), dp(16), dp(12), dp(16)) }
-        for (hex in NEON_COLORS) {
-            val c = android.graphics.Color.parseColor(hex)
-            val dot = android.view.View(this).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(5), 0, dp(5), 0) }
-                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(c); setStroke(dp(3), if (c == neonColor()) android.graphics.Color.WHITE else android.graphics.Color.parseColor("#666666")) }
-                setOnClickListener { getSharedPreferences("upanel", MODE_PRIVATE).edit().putInt("neon_color", c).apply(); recreate() }
-            }
-            row.addView(dot)
-        }
-        android.app.AlertDialog.Builder(this).setTitle("Neon Color - الفايل مانجر والتيرمينال بس").setView(row).setNegativeButton("Close", null).show()
-    }
-    private fun neonGlow(v: android.view.View) { if (v is android.widget.TextView) v.setShadowLayer(28f, 0f, 0f, neonColor()) }
 
     private var ip = ""
     private var recvPath = "/media/hdd/"
@@ -66,8 +47,8 @@ class FileManagerActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun pw(): String = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
     // نفس ستايل MainActivity: أسود لامع، حواف دائرية كاملة، لمعة زجاج من فوق (في الزراير)، حدود أسود رفيع
-    private fun glossyBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
-    private fun glossyCard(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
+    private fun glossyBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
+    private fun glossyCard(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
 
     // ===== ذاكرة الموبايل: الداخلية + الخارجية كلها =====
     private fun mobileRoots(): List<Pair<String,String>> {
@@ -122,12 +103,11 @@ class FileManagerActivity : AppCompatActivity() {
         mobPath = Environment.getExternalStorageDirectory().absolutePath
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#050505")); setPadding(dp(8), dp(8), dp(8), dp(8)) }
         // ===== العنوان: U-Panel Filemanager =====
-        val header = TextView(this).apply { text = "U-Panel Filemanager"; setOnLongClickListener { showNeonPicker(); true }; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
+        val header = TextView(this).apply { text = "U-Panel Filemanager"; ; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = glossyBg(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
         root.addView(header)
         fun pillBtn(txt: String, onClick: () -> Unit): Button = Button(this).apply { text = txt; textSize = 14f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = glossyCard(); setPadding(dp(8), dp(12), dp(8), dp(12)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }; setOnClickListener { onClick() } }
         // ===== صف الرسيفر: Enigma HDD | Enigma Flash =====
-        neonGlow(header)
-    val recvRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
+        val recvRoots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
         recvRoots.addView(pillBtn("Enigma HDD") { recvRoot = "HDD"; recvPath = "/media/hdd/"; refreshReceiver() })
         recvRoots.addView(pillBtn("Enigma Flash") { recvRoot = "FLASH"; recvPath = "/"; refreshReceiver() })
         root.addView(recvRoots)

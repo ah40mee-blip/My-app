@@ -18,23 +18,6 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class TerminalActivity : AppCompatActivity() {
-    // ===== لمسة ألوان النيون - التيرمينال والفايل مانجر بس (مش الشاشة الرئيسية) =====
-    private fun neonColor(): Int { return try { getSharedPreferences("upanel", MODE_PRIVATE).getInt("neon_color", android.graphics.Color.parseColor("#C0C0C0")) } catch (e: Exception) { android.graphics.Color.parseColor("#FF2EA6") } }
-    private val NEON_COLORS = listOf("#C0C0C0", "#FF2EA6", "#FF1744", "#FF6D00", "#FFD600", "#00E676", "#00E5FF", "#2979FF", "#7C4DFF", "#FF4081", "#FFFFFF")
-    fun showNeonPicker() {
-        val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER; setPadding(dp(12), dp(16), dp(12), dp(16)) }
-        for (hex in NEON_COLORS) {
-            val c = android.graphics.Color.parseColor(hex)
-            val dot = android.view.View(this).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(5), 0, dp(5), 0) }
-                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(c); setStroke(dp(3), if (c == neonColor()) android.graphics.Color.WHITE else android.graphics.Color.parseColor("#666666")) }
-                setOnClickListener { getSharedPreferences("upanel", MODE_PRIVATE).edit().putInt("neon_color", c).apply(); recreate() }
-            }
-            row.addView(dot)
-        }
-        android.app.AlertDialog.Builder(this).setTitle("Neon Color - التيرمينال والفايل مانجر بس").setView(row).setNegativeButton("Close", null).show()
-    }
-    private fun neonGlow(v: android.view.View) { if (v is android.widget.TextView) v.setShadowLayer(28f, 0f, 0f, neonColor()) }
 
     private lateinit var prefs: SharedPreferences
     private lateinit var outView: TextView
@@ -60,7 +43,7 @@ class TerminalActivity : AppCompatActivity() {
     // الظل اتشال كـ View منفصل - بقى elevation عشان ميعملش حافة تانية تحت الزرار
     private fun glossyBtn(text: String, weight: Float = 1f, onClick: () -> Unit): View {
         val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(0, dp(48), weight).apply { leftMargin = dp(4); rightMargin = dp(4) }; clipToOutline = true; elevation = dp(6).toFloat() }
-        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), neonColor()) }
+        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
         // لمعة زجاج من فوق بس: حواف دائرية فوق، ومربعة تحت - عشان متعملش قوس تاني جوه الزرار
         val shine = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), 0f, 0f, 0f, 0f) }
@@ -272,12 +255,10 @@ class TerminalActivity : AppCompatActivity() {
         ip = intent.getStringExtra("ip") ?: prefs.getString("ip", "") ?: ""
         val prefill = intent.getStringExtra("filePath") ?: intent.getStringExtra("initialCommand") ?: ""
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK); setPadding(dp(12), dp(12), dp(12), dp(12)) }
-        statusView = TextView(this).apply { text = "● Connecting $ip:23 root"; setOnLongClickListener { showNeonPicker(); true }; textSize = 13f; setTextColor(Color.parseColor("#4ADE80")) }
-       
-        neonGlow(statusView)
-        // تحميل ثيم الشاشة المحفوظ: لون شاشة + لون فونت مناسب ليه
+        statusView = TextView(this).apply { text = "● Connecting $ip:23 root"; ; textSize = 13f; setTextColor(Color.parseColor("#4ADE80")) }
+               // تحميل ثيم الشاشة المحفوظ: لون شاشة + لون فونت مناسب ليه
         termBg = prefs.getInt("term_bg", Color.BLACK); termDefaultFg = prefs.getInt("term_fg", Color.WHITE)
-        outView = TextView(this).apply { text = "Connecting...\n"; textSize = 13f; setTextColor(termDefaultFg); typeface = android.graphics.Typeface.MONOSPACE; setBackgroundColor(termBg); setPadding(dp(10), dp(10), dp(10), dp(10)); setOnLongClickListener { showNeonPicker(); true } }
+        outView = TextView(this).apply { text = "Connecting...\n"; textSize = 13f; setTextColor(termDefaultFg); typeface = android.graphics.Typeface.MONOSPACE; setBackgroundColor(termBg); setPadding(dp(10), dp(10), dp(10), dp(10));  }
         scroll = ScrollView(this).apply { addView(outView); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) }
         val rowTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val btnClear = glossyBtn("CLEAR") { termClear() }
