@@ -133,7 +133,7 @@ class FileManagerActivity : AppCompatActivity() {
         val btnDown = arrowBtn("⬇", false)
         val btnDel = Button(this).apply {
             text = "\uD83D\uDDD1\uFE0F"; textSize = 20f; setTextColor(Color.WHITE)
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")")) }
+            background = glossyBg()
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }
             setOnClickListener { deleteSelected() }
         }
