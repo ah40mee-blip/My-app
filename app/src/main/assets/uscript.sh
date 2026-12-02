@@ -14,6 +14,8 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.85 (2 Dec): Build With Basics AUTO now installs the user-supplied BASICS list (20 plugins, in user order) ONE BY ONE instead of all 45: AJPanel + Chromium + MyStreamer + LukaConnect + LukaTV + FootOnsat + ServerColoring-Fury + FurySkin + Aglare + Epg-Grabber + EmuInstaller + oscam-by-lenuxsat + SimplySports + customchannelselection + SubExtractorLite + novalerStore + ipaudiplus + novalerdownloader + SubsSupportPro + AutoSub. Plain SubsSupport NOT included - it is not in the 45 and has no installer.
+# V6.84 (2 Dec): (1) Remote Control Settings - actions now come from the receiver OWN stock keymap: only real actions are offered, each key is written into its real context(s), fake actions are skipped with a warning + Restart Enigma Only button on the saved page. (2) Build With Basics is now FULLY AUTOMATIC - one click runs Snapshot -> Packages -> ALL 45 plugins ONE BY ONE (verified) -> Khaled Ali channel -> BootLogo Auto, NO prompts, ends with Restart / Back to Panel. Restore is skipped in auto mode (needs a choice) - run Smart Restore separately.
 # V6.83 (2 Dec): FIX - Build With Basics + Remote Control Settings WebUI buttons did nothing: /basics + /remote-settings branches were DEAD CODE - the outer `if u.path in (...)` guard did not list them, so clicks fell through to the dashboard. Added both paths to the guard. No other change.
 # V6.82 (2 Dec): Remote Control Settings - NEW page /remote-settings + Terminal Main Menu 15 - ALL remote buttons, Short Press + Long Press per button - TWO profiles: Novaler (49 buttons, exact Novaler remote incl. Keyboard K / >| section) + Generic (standard Enigma2 remote) - auto-detect by /proc/stb/info/model, manual profile switch - saves to /etc/enigma2/upanel_remote.conf + keymap override /etc/enigma2/keymap.xml (backup .upanel-bak, Reset restores it) - NO auto reboot/restart, apply with manual Restart Enigma button
 # V6.81 (2 Dec): Build With Basics (Main Menu 2 + WebUI 2nd card) - Packages -> Plugins basket -> Khaled Ali channel -> BootLogo Auto -> optional Restore - ends with TWO buttons [1] Restart [2] Back to Panel, NO auto reboot/restart. BootLogo Auto BACK in Setup your Enigma + Ur Favourite Setup (Manual menu untouched). Panel Menu RENAMED to Expert Menu. Manual plugin install (WebUI) now uses basket selection like Setup (/plugins/select). Multiboot Manager gains Repair Slots + Bootmenu menu (Fix + Sync + Internal + Diagnose + All). No change to Backup/Restore logic.
@@ -43,7 +45,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.83 - U-PANEL"
+_SCRIPT_VERSION="V 6.85 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -2042,22 +2044,106 @@ def _remote_assignments_load():
     except Exception:
         pass
     return _a
+# V6.84: Remote actions come from the receiver's OWN stock keymap (/usr/share/enigma2/keymap.xml).
+# A friendly name that is not a real action on this image (e.g. showMenu) can never work, so the
+# writer only emits keys for actions that really exist, in the contexts where they really exist.
+_REMOTE_STOCK_CACHE = None
+REMOTE_LAST_SKIPPED = []
+_REMOTE_FRIENDLY = {
+ "mainMenu": ("Open Menu", "فتح القايمة", "Ouvrir le menu"),
+ "showEPG": ("Open EPG", "فتح دليل البرامج", "Ouvrir l'EPG"),
+ "showSingleEPG": ("Single EPG", "دليل قناة واحدة", "EPG simple"),
+ "showMultiEPG": ("Multi EPG", "دليل القنوات", "Multi EPG"),
+ "showEventInfo": ("Show Info", "عرض المعلومات", "Afficher les infos"),
+ "showEventInfoPlugin": ("Info Plugin", "معلومات إضافية", "Infos plugin"),
+ "showMovies": ("Open Recordings / Movies", "فتح التسجيلات", "Ouvrir les enregistrements"),
+ "showRadio": ("Open Radio", "فتح الراديو", "Ouvrir la radio"),
+ "showTv": ("Open TV", "فتح التليفزيون", "Ouvrir la TV"),
+ "showFavourites": ("Open Favourites", "فتح المفضلة", "Ouvrir les favoris"),
+ "showSatellites": ("Open Satellites", "فتح الأقمار", "Ouvrir les satellites"),
+ "showProviders": ("Open Providers", "فتح الشركات", "Ouvrir les fournisseurs"),
+ "showBouquets": ("Open Bouquets", "فتح الباقات", "Ouvrir les bouquets"),
+ "showChannelSelection": ("Open Channel List", "فتح قايمة القنوات", "Ouvrir la liste des chaînes"),
+ "showTimerList": ("Open Timers", "فتح المؤقتات", "Ouvrir les minuteurs"),
+ "showRecordings": ("Open Recordings", "فتح التسجيلات", "Ouvrir les enregistrements"),
+ "showMediaPlayer": ("Open Media Player", "فتح مشغل الميديا", "Ouvrir le lecteur média"),
+ "volumeUp": ("Volume Up", "رفع الصوت", "Volume +"),
+ "volumeDown": ("Volume Down", "خفض الصوت", "Volume -"),
+ "volumeMute": ("Mute / Unmute", "كتم / إلغاء الكتم", "Muet / Son"),
+ "zapUp": ("Zap Up", "تقليب لأعلى", "Zap +"),
+ "zapDown": ("Zap Down", "تقليب لأسفل", "Zap -"),
+ "historyBack": ("Previous Channel", "القناة اللي قبلها", "Chaîne précédente"),
+ "showHelp": ("Help", "مساعدة", "Aide"),
+ "showExtensionSelection": ("Extensions", "الإضافات", "Extensions"),
+ "showAudio": ("Audio Track", "مسار الصوت", "Piste audio"),
+ "showSubtitles": ("Toggle Subtitles", "تشغيل / إيقاف الترجمة", "Sous-titres"),
+ "showSubservices": ("Subservices", "الخدمات الفرعية", "Sous-services"),
+ "showTeletext": ("Teletext", "تيليتكست", "Télétexte"),
+ "power_up": ("Power / Standby", "تشغيل / استعداد", "Marche / Veille"),
+ "power_long": ("Power Long Press", "الباور ضغطة طويلة", "Marche appui long"),
+ "showInfobar": ("Show Infobar", "عرض شريط المعلومات", "Afficher la barre d'infos"),
+ "showPiP": ("Picture in Picture", "صورة في صورة", "Image dans image"),
+ "showVirtualKeyboard": ("Virtual Keyboard", "الكيبورد الافتراضي", "Clavier virtuel"),
+ "showVKeyboard": ("Virtual Keyboard", "الكيبورد الافتراضي", "Clavier virtuel"),
+}
+def _remote_stock_actions():
+    global _REMOTE_STOCK_CACHE
+    if _REMOTE_STOCK_CACHE is not None:
+        return _REMOTE_STOCK_CACHE
+    _out = {}
+    try:
+        import xml.etree.ElementTree as _et
+        _root = _et.parse("/usr/share/enigma2/keymap.xml").getroot()
+        for _m in _root.iter("map"):
+            _ctx = _m.get("context") or ""
+            for _k in _m.iter("key"):
+                _a = _k.get("mapto") or ""
+                if _a and _ctx not in _out.get(_a, []):
+                    _out.setdefault(_a, []).append(_ctx)
+    except Exception:
+        pass
+    _REMOTE_STOCK_CACHE = _out
+    return _out
+def _remote_action_options():
+    _opts = [("none", "No Action / Default", "بدون تغيير / افتراضي", "Aucune action / Défaut")]
+    for _a in sorted(_remote_stock_actions()):
+        _f = _REMOTE_FRIENDLY.get(_a)
+        if _f:
+            _opts.append((_a,) + _f)
+        else:
+            _opts.append((_a, _a, _a, _a))
+    return _opts
 def _remote_keymap_xml(_assign):
+    _stock = _remote_stock_actions()
+    _by_ctx = {}
+    _skipped = []
+    for _k in sorted(_assign):
+        try:
+            _keyid, _press = _k.split("|", 1)
+        except Exception:
+            continue
+        _kc = REMOTE_KEYCODES.get(_keyid)
+        _action = _assign[_k]
+        if not _kc or not _action or _action == "none":
+            continue
+        _ctxs = _stock.get(_action)
+        if not _ctxs:
+            if _stock and _action not in _skipped:
+                _skipped.append(_action)
+                continue
+            elif not _stock:
+                _ctxs = ["GlobalActions", "InfobarActions"]
+            else:
+                continue
+        _flag = "m" if _press == "short" else "l"
+        for _ctx in _ctxs:
+            _by_ctx.setdefault(_ctx, []).append('  <key id="%s" mapto="%s" flags="%s" />' % (_kc, _action, _flag))
     _body = []
-    for _ctx in ("GlobalActions", "InfobarActions"):
+    for _ctx in sorted(_by_ctx):
         _body.append('<map context="%s">' % _ctx)
-        for _k in sorted(_assign):
-            try:
-                _keyid, _press = _k.split("|", 1)
-            except Exception:
-                continue
-            _kc = REMOTE_KEYCODES.get(_keyid)
-            if not _kc:
-                continue
-            _flag = "m" if _press == "short" else "l"
-            _body.append('  <key id="%s" mapto="%s" flags="%s" />' % (_kc, _assign[_k], _flag))
+        _body.extend(_by_ctx[_ctx])
         _body.append('</map>')
-    return "<!-- U-Panel Remote Control Settings - keymap override. Delete this file (or Reset in Remote Control Settings) to restore default. -->\n<keymap>\n" + "\n".join(_body) + "\n</keymap>\n"
+    return ("<!-- U-Panel Remote Control Settings - keymap override. Delete this file (or Reset in Remote Control Settings) to restore default. -->\n<keymap>\n" + "\n".join(_body) + "\n</keymap>\n", _skipped)
 def _remote_settings_write(_assign):
     try:
         if not os.path.exists(REMOTE_KEYMAP_BAK) and os.path.exists(REMOTE_KEYMAP_PATH):
@@ -2072,10 +2158,12 @@ def _remote_settings_write(_assign):
     except Exception:
         pass
     try:
+        _xml, _skipped = _remote_keymap_xml(_assign)
         with open(REMOTE_KEYMAP_PATH, "w") as _f:
-            _f.write(_remote_keymap_xml(_assign))
+            _f.write(_xml)
     except Exception:
-        pass
+        _skipped = []
+    return _skipped
 def _remote_settings_reset():
     try:
         if os.path.exists(REMOTE_KEYMAP_BAK):
@@ -2093,7 +2181,7 @@ def _remote_settings_reset():
 def _remote_action_label(_val):
     _lang = _panel_lang_current()
     _idx = {"en": 1, "ar": 2, "fr": 3}.get(_lang, 1)
-    for _a in REMOTE_ACTIONS:
+    for _a in _remote_action_options():
         if _a[0] == _val:
             return _a[_idx] or _a[1]
     return _val
@@ -2105,6 +2193,9 @@ def _remote_settings_html(_profile, _saved=False, _reset=False):
     _head = "<h1>%s</h1>" % _tr("Remote Control Settings")
     if _saved:
         _head += "<div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Remote settings saved"), _tr("Apply with the manual Restart Enigma button - no auto reboot."))
+        if REMOTE_LAST_SKIPPED:
+            _head += "<div class='card'><b>Skipped - not real actions on this image:</b> %s<br><span class='small'>These do not exist in the image keymap, so they cannot work. Pick a different action for those buttons, then save again.</span></div>" % html.escape(", ".join(REMOTE_LAST_SKIPPED))
+        _head += "<a class='danger' href='/run?action=enigma-restart'>%s</a>" % _tr("Restart Enigma Only - Apply Remote Settings")
     if _reset:
         _head += "<div class='card'><b>%s</b></div>" % _tr("Remote settings reset")
     _head += "<div class='card'><b>%s:</b> %s &nbsp;|&nbsp; <b>%s:</b> %s &nbsp;|&nbsp; <a href='/remote-settings?profile=novaler'>Novaler</a> &nbsp;|&nbsp; <a href='/remote-settings?profile=generic'>Generic</a> &nbsp;|&nbsp; <a href='/remote-settings?profile=%s&reset=1'>%s</a></div>" % (_tr("Detected profile"), _det, _tr("Remote Profile"), _profile, _profile, _tr("Reset to Default"))
@@ -2118,11 +2209,11 @@ def _remote_settings_html(_profile, _saved=False, _reset=False):
             if _kind == "kbd":
                 _blabel += " [Keyboard]"
             _body += "<div style='margin:6px 0'><b>%s</b><br><span class='small'>%s:</span> <select name='short_%s'>" % (_blabel, _tr("Short Press"), _keyid)
-            for _a in REMOTE_ACTIONS:
+            for _a in _remote_action_options():
                 _sel = " selected" if _assign.get(_keyid + "|short", "none") == _a[0] else ""
                 _body += "<option value='%s'%s>%s</option>" % (_a[0], _sel, _a[_gidx])
             _body += "</select> &nbsp; <span class='small'>%s:</span> <select name='long_%s'>" % (_tr("Long Press"), _keyid)
-            for _a in REMOTE_ACTIONS:
+            for _a in _remote_action_options():
                 _sel = " selected" if _assign.get(_keyid + "|long", "none") == _a[0] else ""
                 _body += "<option value='%s'%s>%s</option>" % (_a[0], _sel, _a[_gidx])
             _body += "</select></div>"
@@ -2578,7 +2669,7 @@ def run_job(job):
     if not resolve_script():
         job["output"] = ("SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.\n"
                          "Run the script once from its real location, e.g.\n"
-                         "  sh /etc/enigma2/U-Panel-V6.83.sh\n"
+                         "  sh /etc/enigma2/U-Panel-V6.85.sh\n"
                          "then reload this page. No command was executed.\n")
         job["status"] = "done"
         return
@@ -3353,12 +3444,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.83"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.85"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
             if not _sp:
-                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.83.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
+                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.85.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
             def _do_restart():
                 time.sleep(2)
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4355,7 +4446,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.83").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.85").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -5400,14 +5491,12 @@ class H(BaseHTTPRequestHandler):
                     self.send_response(302); self.send_header("Location", "/setup?step=1"); self.end_headers(); return
                 body = _setup_wizard_html(_st)
             elif u.path == "/basics":
-                _st = 1
-                try: _st = int((q.get("step") or ["1"])[0] or 1)
-                except Exception: _st = 1
-                _st = max(1, min(5, _st))
-                if (q.get("reset") or [""])[0] == "1":
-                    BASICS_STATE.clear()
-                    self.send_response(302); self.send_header("Location", "/basics?step=1"); self.end_headers(); return
-                body = _basics_wizard_html(_st)
+                # V6.84: Build With Basics runs AUTOMATICALLY - one click starts everything,
+                # no step prompts. The job page ends with Restart / Back to Panel.
+                jid = uuid.uuid4().hex[:8]
+                JOBS[jid] = {"action": "web-basics", "kind": "shell-argv", "argv": ["--web-basics-auto"], "input": "", "status": "starting", "output": "", "started": "", "next": "/", "next_label": "Done - Back to Panel"}
+                threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
+                self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
             elif u.path == "/remote-settings":
                 _prof = (q.get("profile") or [""])[0] or _remote_profile_detect()
                 if _prof not in REMOTE_PROFILES:
@@ -5694,7 +5783,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.83"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.85"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -5803,7 +5892,7 @@ class H(BaseHTTPRequestHandler):
                 if (_k.startswith("short_") or _k.startswith("long_")) and _v and _v[0] and _v[0] != "none":
                     _press, _keyid = _k.split("_", 1)
                     _assign[_keyid + "|" + _press] = _v[0]
-            _remote_settings_write(_assign)
+            REMOTE_LAST_SKIPPED[:] = _remote_settings_write(_assign)
             self.send_response(302); self.send_header("Location", "/remote-settings?profile=" + _prof + "&saved=1"); self.end_headers(); return
         if u.path == "/plugins-select-run":
             if not self.authed():
@@ -7210,6 +7299,9 @@ echo "[ONLINE] Packages - ONLINE only, from the feed"
   ok "Packages Installed - No Reboot"
 }
 PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher"
+# V6.85 BASICS plugin list (user-supplied, 2 Dec) - in user order: AJPanel + Chromium + MyStreamer + LukaConnect + LukaTV + FootOnsat + ServerColoring-Fury + FurySkin + Aglare + Epg-Grabber + EmuInstaller + oscam-by-lenuxsat + SimplySports + customchannelselection + SubExtractorLite + novalerStore + ipaudiplus + novalerdownloader + SubsSupportPro + AutoSub.
+# NOTE: plain SubsSupport is NOT in the 45 and has NO installer - it is NOT in this list. Novaler-only entries (novalerStore / ipaudiplus / novalerdownloader) are auto-skipped on non-Novaler by plugin_allowed_by_device.
+BASICS_PLUGINS="3 39 1 44 19 18 41 35 22 8 6 32 16 10 34 20 21 2 4 33"
 CAT_STREAMING="1 19 31 37 39 43 44"
 CAT_SPORT="7 16 18 21"
 CAT_SATTV="8 10 14 23 25 27 41 26"
@@ -10021,7 +10113,60 @@ remote_keycode() {
   esac
 }
 remote_actions_list() {
-  printf "none|No Action / Default\nshowMenu|Open Menu\nshowEPG|Open EPG\nshowInfo|Show Info\nshowChannelSelection|Open Channel List\nshowBouquets|Open Bouquets\nshowSatellites|Open Satellites\nshowProviders|Open Providers\nshowFavourites|Open Favourites\nshowPluginBrowser|Open Plugin Browser\nshowTimerList|Open Timers\nshowRecordings|Open Recordings\ninstantRecord|Start Instant Record\ntoggleMute|Mute / Unmute\nvolumeUp|Volume Up\nvolumeDown|Volume Down\nchannelUp|Channel Up\nchannelDown|Channel Down\nzapUp|Zap Up\nzapDown|Zap Down\nhistoryBack|Previous Channel\npower|Power / Standby\nshowMediaPlayer|Open Media Player\nshowVOD|Open VOD\nshowRadio|Open Radio\nshowTV|Open TV\ntoggleSubtitles|Toggle Subtitles\ntoggleAudio|Audio Track\ntoggleAspect|Aspect Ratio\ntoggleHelp|Help\nopenVirtualKeyboard|Virtual Keyboard\nrestartEnigma|Restart Enigma\n"
+  # V6.84: actions come from the receiver's OWN stock keymap - only real actions are offered.
+  if command -v python3 >/dev/null 2>&1 && [ -f /usr/share/enigma2/keymap.xml ]; then
+    _out=$(python3 - <<'PYEOF'
+import xml.etree.ElementTree as ET
+F = {"mainMenu": "Open Menu", "showEPG": "Open EPG", "showSingleEPG": "Single EPG", "showMultiEPG": "Multi EPG", "showEventInfo": "Show Info", "showEventInfoPlugin": "Info Plugin", "showMovies": "Open Recordings / Movies", "showRadio": "Open Radio", "showTv": "Open TV", "showFavourites": "Open Favourites", "showSatellites": "Open Satellites", "showProviders": "Open Providers", "showBouquets": "Open Bouquets", "showChannelSelection": "Open Channel List", "showTimerList": "Open Timers", "showRecordings": "Open Recordings", "showMediaPlayer": "Open Media Player", "volumeUp": "Volume Up", "volumeDown": "Volume Down", "volumeMute": "Mute / Unmute", "zapUp": "Zap Up", "zapDown": "Zap Down", "historyBack": "Previous Channel", "showHelp": "Help", "showExtensionSelection": "Extensions", "showAudio": "Audio Track", "showSubtitles": "Toggle Subtitles", "showSubservices": "Subservices", "showTeletext": "Teletext", "power_up": "Power / Standby", "power_long": "Power Long Press", "showInfobar": "Show Infobar", "showPiP": "Picture in Picture", "showVirtualKeyboard": "Virtual Keyboard", "showVKeyboard": "Virtual Keyboard"}
+try:
+    r = ET.parse("/usr/share/enigma2/keymap.xml").getroot()
+    acts = set()
+    for m in r.iter("map"):
+        for k in m.iter("key"):
+            if k.get("mapto"):
+                acts.add(k.get("mapto"))
+    print("none|No Action / Default")
+    for a in sorted(acts):
+        print(a + "|" + F.get(a, a))
+except Exception:
+    pass
+PYEOF
+)
+    if [ -n "$_out" ]; then echo "$_out"; return 0; fi
+  fi
+  printf "none|No Action / Default
+showMenu|Open Menu
+showEPG|Open EPG
+showInfo|Show Info
+showChannelSelection|Open Channel List
+showBouquets|Open Bouquets
+showSatellites|Open Satellites
+showProviders|Open Providers
+showFavourites|Open Favourites
+showPluginBrowser|Open Plugin Browser
+showTimerList|Open Timers
+showRecordings|Open Recordings
+instantRecord|Start Instant Record
+toggleMute|Mute / Unmute
+volumeUp|Volume Up
+volumeDown|Volume Down
+channelUp|Channel Up
+channelDown|Channel Down
+zapUp|Zap Up
+zapDown|Zap Down
+historyBack|Previous Channel
+power|Power / Standby
+showMediaPlayer|Open Media Player
+showVOD|Open VOD
+showRadio|Open Radio
+showTV|Open TV
+toggleSubtitles|Toggle Subtitles
+toggleAudio|Audio Track
+toggleAspect|Aspect Ratio
+toggleHelp|Help
+openVirtualKeyboard|Virtual Keyboard
+restartEnigma|Restart Enigma
+"
 }
 remote_buttons_list() {
   if [ "$1" = "novaler" ]; then
@@ -10031,23 +10176,63 @@ remote_buttons_list() {
   fi
 }
 remote_write_keymap() {
+  # V6.84: write each key into the REAL contexts of its action (from the stock keymap).
+  # Actions that do not exist on this image are skipped with a warning - they can never work.
   [ -f "$REMOTE_KEYMAP" ] && [ ! -f "$REMOTE_KEYMAP_BAK" ] && cp "$REMOTE_KEYMAP" "$REMOTE_KEYMAP_BAK" 2>/dev/null
-  {
-    echo "<!-- U-Panel Remote Control Settings - keymap override. Delete this file (or Reset in Remote Control Settings) to restore default. -->"
-    echo "<keymap>"
-    for _ctx in GlobalActions InfobarActions; do
-      echo "<map context=\"$_ctx\">"
-      [ -f "$REMOTE_CONF" ] && while IFS='=' read -r _k _v; do
-        [ -z "$_k" ] && continue; case "$_k" in \#*) continue ;; esac
-        _keyid="${_k%%|*}"; _press="${_k##*|}"; _kc=$(remote_keycode "$_keyid")
-        [ -z "$_kc" ] && continue
-        if [ "$_press" = "short" ]; then _flag="m"; else _flag="l"; fi
-        echo "  <key id=\"$_kc\" mapto=\"$_v\" flags=\"$_flag\" />"
-      done < "$REMOTE_CONF"
-      echo "</map>"
-    done
-    echo "</keymap>"
-  } > "$REMOTE_KEYMAP" 2>/dev/null
+  command -v python3 >/dev/null 2>&1 || { echo "python3 missing - remote keymap not written"; return 1; }
+  python3 - "$REMOTE_CONF" "$REMOTE_KEYMAP" <<'PYEOF'
+import sys, xml.etree.ElementTree as ET
+KC = {"power": "KEY_POWER", "mute": "KEY_MUTE", "audio": "KEY_AUDIO", "subtitle": "KEY_SUBTITLE", "aspect": "KEY_ZOOM", "help": "KEY_HELP", "1": "KEY_1", "2": "KEY_2", "3": "KEY_3", "4": "KEY_4", "5": "KEY_5", "6": "KEY_6", "7": "KEY_7", "8": "KEY_8", "9": "KEY_9", "0": "KEY_0", "kbd-k": "KEY_K", "kbd-next": "KEY_NEXT", "volup": "KEY_VOLUMEUP", "voldown": "KEY_VOLUMEDOWN", "chup": "KEY_CHANNELUP", "chdown": "KEY_CHANNELDOWN", "list": "KEY_LIST", "menu": "KEY_MENU", "up": "KEY_UP", "down": "KEY_DOWN", "left": "KEY_LEFT", "right": "KEY_RIGHT", "ok": "KEY_OK", "back": "KEY_BACK", "info": "KEY_INFO", "exit": "KEY_EXIT", "epg": "KEY_EPG", "red": "KEY_RED", "green": "KEY_GREEN", "yellow": "KEY_YELLOW", "blue": "KEY_BLUE", "playpause": "KEY_PLAYPAUSE", "stop": "KEY_STOP", "rewind": "KEY_REWIND", "forward": "KEY_FASTFORWARD", "record": "KEY_RECORD", "recordings": "KEY_PVR", "timer": "KEY_TIMER", "ttx": "KEY_TEXT", "fav": "KEY_FAVORITES", "tv": "KEY_TV", "radio": "KEY_RADIO", "vod": "KEY_VIDEO"}
+conf, out = sys.argv[1], sys.argv[2]
+stock = {}
+try:
+    r = ET.parse("/usr/share/enigma2/keymap.xml").getroot()
+    for m in r.iter("map"):
+        c = m.get("context") or ""
+        for k in m.iter("key"):
+            a = k.get("mapto") or ""
+            if a and c not in stock.get(a, []):
+                stock.setdefault(a, []).append(c)
+except Exception:
+    pass
+byctx = {}
+skipped = []
+try:
+    lines = open(conf).read().splitlines()
+except Exception:
+    lines = []
+for ln in lines:
+    ln = ln.strip()
+    if not ln or ln.startswith("#") or "=" not in ln:
+        continue
+    kk, v = ln.split("=", 1)
+    kk = kk.strip(); v = v.strip()
+    if "|" not in kk:
+        continue
+    keyid, press = kk.split("|", 1)
+    kc = KC.get(keyid)
+    if not kc or not v or v == "none":
+        continue
+    ctxs = stock.get(v)
+    if not ctxs:
+        if stock:
+            if v not in skipped:
+                skipped.append(v)
+            continue
+        ctxs = ["GlobalActions", "InfobarActions"]
+    flag = "m" if press == "short" else "l"
+    for c in ctxs:
+        byctx.setdefault(c, []).append('  <key id="' + kc + '" mapto="' + v + '" flags="' + flag + '" />')
+body = ["<!-- U-Panel Remote Control Settings - keymap override. Delete this file (or Reset in Remote Control Settings) to restore default. -->", "<keymap>"]
+for c in sorted(byctx):
+    body.append('<map context="' + c + '">')
+    body.extend(byctx[c])
+    body.append("</map>")
+body.append("</keymap>")
+open(out, "w").write(chr(10).join(body) + chr(10))
+for s in skipped:
+    print("SKIP - " + s + " is not a real action on this image - pick a different action for that button.")
+PYEOF
 }
 remote_save_assignment() {
   _tmp="${REMOTE_CONF}.tmp"; touch "$REMOTE_CONF" 2>/dev/null
@@ -10100,36 +10285,27 @@ remote_edit_button() {
 }
 
 build_with_basics() {
-  # V6.81 NEW: Build With Basics - Terminal Main Menu 2.
-  # Order: 0) Safety Snapshot -> 1) Packages (ONLINE) -> 2) Plugins (basket, same as Setup;
-  # BASICS plugin list: user will supply it later - for now same basket selection as Setup)
-  # -> 3) Khaled Ali channel list -> 4) BootLogo Auto -> 5) Restore Files (optional, asked)
-  # -> finish_two_choices. NO reboot / NO restart anywhere inside. Backup/Restore logic untouched.
+  # V6.84 AUTO: NO prompts at all - Snapshot -> Packages -> ALL plugins ONE BY ONE (verified)
+  # -> Khaled Ali channel list -> BootLogo Auto. Restore is SKIPPED in auto mode (it needs a
+  # choice) - run Smart Restore separately if you need your files back.
+  # Ends with finish_two_choices: [1] Restart Receiver / [2] Back to Panel. NO reboot/restart inside.
   setup_reboot_guard "Build With Basics"
-  show_banner; line; info "Build With Basics - Packages -> Plugins -> Khaled Ali Channel -> BootLogo Auto -> Restore Files (optional) - Reboot Guard ON - ONLINE only"
-  echo "No auto reboot/restart at the end - you choose Restart or Back to Panel."
-  printf "Press ENTER to start Build With Basics - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
+  show_banner; line; info "Build With Basics - AUTO - Packages -> ALL Plugins (one by one) -> Khaled Ali Channel -> BootLogo Auto - Reboot Guard ON - ONLINE only"
   check_hdd_space "Build With Basics" || return 1
   setup_reboot_guard "Build With Basics - Running"
   SETUP_BATCH=1; FORCE_REINSTALL=1
   line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
   line; info "Step 1 - Packages - ONLINE only - Reboot Guard ON"; install_packages; echo ""; echo "Packages Done - No Reboot"
-  printf "Press ENTER to Continue to Plugins Categories... "; read _c1
-  _BASKET_INSTALLED=0; SELECTED_ALL=""
-  show_plugins_menu
-  if [ -n "$SELECTED_ALL" ] && [ "$_BASKET_INSTALLED" != "1" ]; then
-    line; info "Step 2 - Installing Plugins Basket: $SELECTED_ALL"
-    _FAILED=""; install_plugins_one_by_one "$SELECTED_ALL"; _FAILED="$ONE_BY_ONE_FAILED"
-    if [ -n "$_FAILED" ]; then echo "[BASICS] Plugins FAILED to install:$_FAILED"; else ok "Plugins Basket Installed - No Reboot"; fi
-  elif [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected - skipping plugins step"; fi
+  SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
+  line; info "Step 2 - Installing BASICS Plugins ONE BY ONE (verified): $SELECTED_ALL"
+  _FAILED=""; install_plugins_one_by_one "$SELECTED_ALL"; _FAILED="$ONE_BY_ONE_FAILED"
+  if [ -n "$_FAILED" ]; then echo "[BASICS] Plugins FAILED to install:$_FAILED"; else ok "BASICS Plugins Installed One By One - No Reboot"; fi
   FORCE_REINSTALL=0
-  echo ""; printf "Install Khaled Ali channel list now? (y/n, Enter = y): "; read _ck
-  case "$_ck" in n|N) echo "Channel list skipped" ;; *) line; info "Step 3 - Khaled Ali Channel List"; selective_stop_enigma; install_channel_list "khaled"; echo "Channel List Done - No Reboot" ;; esac
+  line; info "Step 3 - Khaled Ali Channel List"; selective_stop_enigma; install_channel_list "khaled"; echo "Channel List Done - No Reboot"
   line; info "Step 4 - BootLogo Auto - Novaler file = Novaler devices only, rest = general devices"
   install_bootlogo "Auto"
-  echo ""; printf "Restore your files from backup now? (y/n, Enter = n): "; read _rf
-  case "$_rf" in y|Y) setup_restore_picker ;; *) echo "Restore skipped" ;; esac
+  echo "Restore skipped in auto mode - run Smart Restore separately if you need your files back."
   SETUP_BATCH=0
   echo ""; line; echo "Build With Basics Done - No Reboot - No Restart"
   finish_two_choices; return 0
@@ -10189,6 +10365,20 @@ web_basics_step() {
     4) install_bootlogo "Auto"; echo "BootLogo Auto Done - No Reboot" ;;
     5) run_recorded_restore "$2"; selective_start_enigma; echo "Build With Basics Done - No Reboot - No Restart" ;;
   esac
+}
+web_basics_auto() {
+  # V6.84: WebUI Build With Basics AUTO - same steps as Terminal, no prompts.
+  SETUP_BATCH=1
+  setup_reboot_guard "Basics - Auto"
+  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
+  check_hdd_space "Build With Basics" || return 1
+  FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot"
+  SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
+  FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "BASICS Plugins Installed One By One - No Reboot"
+  selective_stop_enigma; run_recorded_channel "khaled"; selective_start_enigma; echo "Channel List Done - No Reboot"
+  install_bootlogo "Auto"; echo "BootLogo Auto Done - No Reboot"
+  echo "Restore skipped in auto mode - run Smart Restore separately if you need your files back."
+  echo "Build With Basics Done - No Reboot - No Restart"
 }
 setup_your_enigma() {
   setup_reboot_guard "Setup your Enigma"
@@ -14923,6 +15113,7 @@ case "$1" in
   --web-setup) lock_startup_check; web_setup_run; exit $?;;
   --web-setup-step) lock_startup_check; web_setup_step "$2" "$3" "$4" "$5" "$6"; exit $?;;
   --web-basics-step) lock_startup_check; web_basics_step "$2" "$3"; exit $?;;
+  --web-basics-auto) lock_startup_check; web_basics_auto; exit $?;;
   --remote-settings) lock_startup_check; remote_settings_menu; exit $?;;
   --web-plugins-basket) lock_startup_check; web_plugins_basket "$2"; exit $?;;
   --web-multiboot-repair-all) lock_startup_check; web_multiboot_repair_all; exit $?;;
