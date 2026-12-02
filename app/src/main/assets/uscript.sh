@@ -14,6 +14,22 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.103 (2 Dec): IMAGE SERVERS AUDIT + OFFICIAL PER-DEVICE SERVERS + NOVALER OFFICIAL SITE.
+# AUDIT (checked against each team's official site): OpenATV images.mynonpublic.com/openatv/ OK,
+# OpenPLi openpli.org/download OK, OpenViX openvix.co.uk OK, OpenBH images.openbh.net OK,
+# Egami image.egami-image.com OK, PurE2 pur-e2.club/OU/images/ OK, OpenSPA openspa.webhop.info OK,
+# Novaler novaler.com per-model pages OK - all already used by the panel.
+# ONE FIX: OpenHDF was fetched from https://images.openhdf.com/ which is NOT the HDFreaks image host -
+# OpenHDF 7.5 lives at https://v75.hdfreaks.cc/<model>/ (verified: v75.hdfreaks.cc/sf3038, zgemmah5, ...).
+# openhdf_links() now tries v75.hdfreaks.cc/<model>/ first, old host as fallback.
+# FIX: novaler_image_slug() missed "Multibox 4K Pro/SE" spellings (multibox4kpro/se) -> fell back to generic novaler4k slug, so per-model server links could point at the wrong model page. Both FULL_MACHINE and BOX/MACHINE matchers now accept multibox4kpro/multibox4kse.
+# NEW: --web-official-servers prints LABEL|URL of the OFFICIAL per-device servers (per-model pages for
+# the detected box, generic team homepages when the model is unknown) - Novaler gets
+# https://www.novaler.com/ + its per-model downloads page. WebUI Image LINKS page now shows an
+# "Official Image Servers" section with these as clickable links (open in a new tab).
+# V6.102 (2 Dec): IMAGES SCAN + DOWNLOAD FROM SAVED SERVERS. (1) SCAN: My Images only globbed /media/hdd|usb|mmc/*.zip top-level, so images in subfolders (e.g. /media/hdd/U-Panel/Downloads) or on other mounts (/media/sda1, /media/usb1, /media/<label>) were invisible. image_entries() now walks /media + BACKUP_ROOTS + FLASH_SCAN_ROOTS + downloads_dir, depth 3, deduped - used by BOTH /images and My Images. valid_image_path() now also accepts anything under /media, so Flash/Delete work for images on any mount. (2) DOWNLOAD FROM SAVED SERVERS: My Image Links had Add/Delete but NO Download - the saved brands/servers on the panel could only download from Terminal. New per-saved-server Download button -> /download-image/my-links-download?n=N -> new shell --web-my-link-zips N (fetches that saved brand page, newest .zip per team, same dedupe as Image LINKS) -> each .zip gets a Download button (existing links-download job). The old My Links stub in the elif chain is dead code (first-block handler returns first) - left untouched.
+# V6.101 (2 Dec): KEYBOARD - NewVirtualKeyBoard COMPAT + LAYOUTS. (1) NVKB: the stock image keyboard reads ASCII via uinput, but NewVirtualKeyBoard does NOT - it is driven by REMOTE key presses. New mode toggle on the keyboard page: Stock (uinput, as before) / NewVirtualKeyBoard (same key sent as an OpenWebif remotecontrol press with the numeric Linux key code, so the plugin sees it as a remote key). (2) LAYOUTS: tabs EN-GB / EN-US / EN-AU / FR / Arabic / 123 - per-layout char->key maps, because the receiver keymap turns the CODE into the char: GB (@=Shift+', "=Shift+2, GBP=Shift+3, # on key 43), US (@=Shift+2, "=Shift+', #=Shift+3), AU (US + GBP on AltGr+3), FR full AZERTY (letters remapped a<->q, z<->w, m on ; key, digits need Shift, direct e-acute/e-grave/a-grave/c-cedilla/u-grave + dead-key combos for circumflex/diaeresis). AltGr (Right Alt, code 100) + UK 102nd key (code 86) added to uinput keybits. /keyboard/key now takes &lay=, new /keyboard/nvkb endpoint.
+# V6.100 (2 Dec): KEYBOARD LAYOUT - rows pulled together (gap 2px, row margin 3px), keys bigger (padding 15px, font 22px), tighter box/padding, and the whole server-version note with its Restart Server link REMOVED from the keyboard page (kbdver div gone - the ready/not-ready status line stays). HOTKEY FIX - Hotkey-plugin actions (e.g. Hotkey Setting) were silently SKIPPED because they are not in the stock keymap: they live in the Hotkey ActionMap (context "HotkeyActions"), so a button assigned to one did nothing. Now any friendly-listed action missing from stock is written into a HotkeyActions map instead of skipped (WebUI + Terminal). HOTKEY RENAME - "Hotkey Settings" renamed to "Hotkey Setting" (WebUI dropdown + Terminal list).
 # V6.99 (2 Dec): HOTKEY - full native Hotkey action list (EPG / InfoBar / Zap-Volume / Recording-Timeshift / Subtitles-PiP / Power / Scanning / Setup) with friendly names + groups, so every function in the image HotKey plugin is programmable from U-Panel. PLUGIN BUTTONS - a remote button can now open any installed plugin (Open Plugin) or run any EventInfo plugin function (Plugin Function, e.g. "LukaConnect - Stream EPG Event") via the new U-Panel Hotkey Bridge plugin (installed into every slot image, targets in /etc/enigma2/upanel_hotkey_bridge.conf). NEW PLUGINS - a newly installed plugin is programmable immediately: the bridge exports the plugin list at every Enigma2 start, and U-Panel also scans plugin.py files on disk. HOTKEY FIX - keymap merge base is now the PRISTINE stock keymap backup, not the already-merged stock file, so an assignment you removed (set to "none") no longer stays baked in forever. KEYBOARD FIX - the WebUI Receiver Keyboard now actually types: the uinput event struct was 24 bytes (qqHHi) but the 32-bit kernel expects 16 (llHHi), so every key was discarded; Backspace/Enter/Tab/Space/arrows/Shift keybits were never enabled, so those keys could never fire; and one failed open latched the keyboard dead until the server restarted (now retries after 30s). ENGLISH (en_GB) is the default layout tab - Arabic types only when the receiver keyboard layout is Arabic.
 # V6.97 (2 Dec): HIDE OTHER SLOTS - Multiboot Manager [9]: Enable installs a slot-agnostic boot script (S99upanel-hide-slots + flag) into the CURRENT image + EVERY other slot image. At every boot it unmounts every LABEL=linuxN partition except the running slot one, and gives it an fstab noauto entry (kills Enigma2 automount). Storage partitions (LABEL != linuxN) are NEVER touched. Disable removes script + flag + fstab lines from all images; slots reappear after reboot.
 # V6.96 (2 Dec): STORAGE HEALTH - Multiboot Manager [8] Storage Health: [1] internal flash NAND bad blocks (MTD bad_blocks + dmesg ECC errors - READ-ONLY, physical bad blocks can NEVER be repaired, only skipped by MTD/UBI), [2] slot partition scan (badblocks read-only + e2fsck -n), [3] disks SMART + kernel errors, [4] FIX slot partition (e2fsck -f -y + e2fsck -c -y marks bad blocks) - Fix REFUSES running slot + mounted partitions. Plus --web-storage-health non-interactive report. Also fixed the two remaining blind image scans (My Images + Boot Slot Manager [2]) to use the shared dynamic roots scan - they still used /media/hdd:/media/usb:/media/mmc only.
@@ -58,7 +74,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.99 - U-PANEL"
+_SCRIPT_VERSION="V 6.103 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -2134,7 +2150,7 @@ _REMOTE_FRIENDLY = {
   "showAutoBouquetsMaker": ("AutoBouquetsMaker", "AutoBouquetsMaker", "AutoBouquetsMaker"),
   "showBlindScan": ("Blind scan", "Blind scan", "Blind scan"),
   "showSignalFinder": ("Signal Finder", "Signal Finder", "Signal Finder"),
-  "showHotkeySettings": ("Hotkey Settings", "Hotkey Settings", "Hotkey Settings"),
+  "showHotkeySettings": ("Hotkey Setting", "Hotkey Setting", "Hotkey Setting"),
   "showSoftwareUpdate": ("Software Update", "Software Update", "Software Update"),
   "showSoftcamSetup": ("Softcam Setup", "Softcam Setup", "Softcam Setup"),
   "showVideoSetup": ("Videosetup", "Videosetup", "Videosetup"),
@@ -2246,11 +2262,18 @@ def _remote_keymap_xml(_assign):
             continue
         _ctxs = _stock.get(_action)
         if not _ctxs:
-            if _stock:
+            if _action in _REMOTE_FRIENDLY:
+                # V6.100: Hotkey-plugin functions (e.g. Hotkey Setting) are NOT
+                # in the stock keymap - they live in the Hotkey ActionMap
+                # (context "HotkeyActions"). Old code SKIPPED them, so the
+                # button did nothing. Write them into a HotkeyActions map.
+                _ctxs = ["HotkeyActions"]
+            elif _stock:
                 if _action not in _skipped:
                     _skipped.append(_action)
                 continue
-            _ctxs = ["GlobalActions", "InfobarActions"]
+            else:
+                _ctxs = ["GlobalActions", "InfobarActions"]
         _flag = "m" if _press == "short" else "l"
         for _ctx in _ctxs:
             _wanted.append((_ctx, _kc, _action, _flag))
@@ -3070,16 +3093,32 @@ def downloads_dir():
     return "/tmp"
 
 def image_entries():
+    # V6.102: scan EVERY storage space, not just 3 fixed top-level paths.
+    # Walks /media (covers /media/hdd, /media/usb, /media/sda1, /media/usb1,
+    # /media/<label>, ...) + BACKUP_ROOTS + FLASH_SCAN_ROOTS + downloads_dir,
+    # depth 3 (root + 3 subfolder levels), deduped. Skips hidden dirs.
     out = []
     seen = set()
-    for z in sorted(glob.glob(os.path.join(downloads_dir(), "*.zip"))):
-        if z not in seen:
-            seen.add(z); out.append(z)
-    for root in BACKUP_ROOTS:
-        for z in sorted(glob.glob(os.path.join(root, "*.zip")) + glob.glob(os.path.join(root, "*/*.zip"))):
-            if z not in seen:
-                seen.add(z); out.append(z)
-    return out
+    _roots = []
+    for _r in ["/media"] + list(BACKUP_ROOTS) + list(FLASH_SCAN_ROOTS) + [downloads_dir()]:
+        if _r and _r not in _roots:
+            _roots.append(_r)
+    for _root in _roots:
+        if not os.path.isdir(_root):
+            continue
+        for _dir, _subs, _files in os.walk(_root):
+            _subs[:] = [s for s in _subs if not s.startswith(".")]
+            _rel = os.path.relpath(_dir, _root)
+            _depth = 0 if _rel == "." else _rel.count(os.sep) + 1
+            if _depth > 3:
+                _subs[:] = []
+                continue
+            for _f in sorted(_files):
+                if _f.lower().endswith(".zip"):
+                    _p = os.path.join(_dir, _f)
+                    if _p not in seen:
+                        seen.add(_p); out.append(_p)
+    return sorted(out)
 
 def flash_scan_roots():
     # V6.95: same fix as shell upanel_flash - discover EVERY storage under
@@ -3276,7 +3315,7 @@ def current_slot():
 
 def valid_image_path(path):
     ap = os.path.abspath(path)
-    roots = list(BACKUP_ROOTS) + [downloads_dir()] + FLASH_SCAN_ROOTS
+    roots = list(BACKUP_ROOTS) + [downloads_dir()] + FLASH_SCAN_ROOTS + ["/media"]
     for root in roots:
         ar = os.path.abspath(root)
         if ap == ar or ap.startswith(ar + os.sep):
@@ -3323,9 +3362,34 @@ def openwebif_status():
 _KBD_DEV = None
 _KBD_DEAD = False
 _KBD_DEAD_AT = 0
-_KBD_KEYCODES = {"a": 30, "b": 48, "c": 46, "d": 32, "e": 18, "f": 33, "g": 34, "h": 35, "i": 23, "j": 36, "k": 37, "l": 38, "m": 50, "n": 49, "o": 24, "p": 25, "q": 16, "r": 19, "s": 31, "t": 20, "u": 22, "v": 47, "w": 17, "x": 45, "y": 21, "z": 44, "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 10, "0": 11, "grave": 41, "minus": 12, "equal": 13, "lbracket": 26, "rbracket": 27, "semicolon": 39, "apostrophe": 40, "backslash": 43, "comma": 51, "dot": 52, "slash": 53}
+_KBD_KEYCODES = {"a": 30, "b": 48, "c": 46, "d": 32, "e": 18, "f": 33, "g": 34, "h": 35, "i": 23, "j": 36, "k": 37, "l": 38, "m": 50, "n": 49, "o": 24, "p": 25, "q": 16, "r": 19, "s": 31, "t": 20, "u": 22, "v": 47, "w": 17, "x": 45, "y": 21, "z": 44, "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 10, "0": 11, "grave": 41, "minus": 12, "equal": 13, "lbracket": 26, "rbracket": 27, "semicolon": 39, "apostrophe": 40, "backslash": 43, "comma": 51, "dot": 52, "slash": 53, "k102": 86}
 _KBD_AR = {"ض": ("q", False), "ص": ("w", False), "ث": ("e", False), "ق": ("r", False), "ف": ("t", False), "غ": ("y", False), "ع": ("u", False), "ه": ("i", False), "خ": ("o", False), "ح": ("p", False), "ج": ("lbracket", False), "د": ("rbracket", False), "ش": ("a", False), "س": ("s", False), "ي": ("d", False), "ب": ("f", False), "ل": ("g", False), "ا": ("h", False), "ت": ("j", False), "ن": ("k", False), "م": ("l", False), "ؤ": ("semicolon", False), "ة": ("apostrophe", False), "ئ": ("z", False), "ء": ("x", False), "ر": ("v", False), "لا": ("b", False), "ى": ("n", False), "و": ("comma", False), "ز": ("dot", False), "ظ": ("slash", False), "ذ": ("grave", False), "أ": ("h", True), "ـ": ("j", True), "؟": ("grave", True)}
 _KBD_SYM = {"!": ("1", True), "@": ("2", True), "#": ("3", True), "$": ("4", True), "%": ("5", True), "^": ("6", True), "&": ("7", True), "*": ("8", True), "(": ("9", True), ")": ("0", True), "_": ("minus", True), "+": ("equal", True), ":": ("semicolon", True), '"': ("apostrophe", True), "?": ("slash", True), "<": ("comma", True), ">": ("dot", True), "{": ("lbracket", True), "}": ("rbracket", True), "|": ("backslash", True), "~": ("grave", True)}
+
+# V6.101: per-layout char -> (keyname, shift, altgr). Keynames are POSITIONS
+# (QWERTY key names); the receiver keymap turns the CODE into the char, so
+# the panel must send the code of the key that PRINTS that char on the
+# receiver layout. GB/US/AU share QWERTY letters; FR is full AZERTY.
+_KBD_LAYOUT_SYM = {
+ "gb": {"!": ("1", True, False), '"': ("2", True, False), "£": ("3", True, False), "$": ("4", True, False), "%": ("5", True, False), "^": ("6", True, False), "&": ("7", True, False), "*": ("8", True, False), "(": ("9", True, False), ")": ("0", True, False), "_": ("minus", True, False), "+": ("equal", True, False), ":": ("semicolon", True, False), "@": ("apostrophe", True, False), "?": ("slash", True, False), "<": ("comma", True, False), ">": ("dot", True, False), "{": ("lbracket", True, False), "}": ("rbracket", True, False), "|": ("k102", True, False), "~": ("backslash", True, False), "#": ("backslash", False, False), "\\": ("k102", False, False), "`": ("grave", False, False), "¬": ("grave", True, False), "€": ("4", False, True), "'": ("apostrophe", False, False), ";": ("semicolon", False, False), ",": ("comma", False, False), ".": ("dot", False, False), "/": ("slash", False, False), "-": ("minus", False, False), "=": ("equal", False, False), "[": ("lbracket", False, False), "]": ("rbracket", False, False)},
+ "us": {"!": ("1", True, False), "@": ("2", True, False), "#": ("3", True, False), "$": ("4", True, False), "%": ("5", True, False), "^": ("6", True, False), "&": ("7", True, False), "*": ("8", True, False), "(": ("9", True, False), ")": ("0", True, False), "_": ("minus", True, False), "+": ("equal", True, False), ":": ("semicolon", True, False), '"': ("apostrophe", True, False), "?": ("slash", True, False), "<": ("comma", True, False), ">": ("dot", True, False), "{": ("lbracket", True, False), "}": ("rbracket", True, False), "|": ("backslash", True, False), "~": ("grave", True, False), "`": ("grave", False, False), "\\": ("backslash", False, False), "'": ("apostrophe", False, False), ";": ("semicolon", False, False), ",": ("comma", False, False), ".": ("dot", False, False), "/": ("slash", False, False), "-": ("minus", False, False), "=": ("equal", False, False), "[": ("lbracket", False, False), "]": ("rbracket", False, False), "£": ("4", True, True), "€": ("5", False, True)},
+ "au": {"!": ("1", True, False), "@": ("2", True, False), "#": ("3", True, False), "$": ("4", True, False), "%": ("5", True, False), "^": ("6", True, False), "&": ("7", True, False), "*": ("8", True, False), "(": ("9", True, False), ")": ("0", True, False), "_": ("minus", True, False), "+": ("equal", True, False), ":": ("semicolon", True, False), '"': ("apostrophe", True, False), "?": ("slash", True, False), "<": ("comma", True, False), ">": ("dot", True, False), "{": ("lbracket", True, False), "}": ("rbracket", True, False), "|": ("backslash", True, False), "~": ("grave", True, False), "`": ("grave", False, False), "\\": ("backslash", False, False), "'": ("apostrophe", False, False), ";": ("semicolon", False, False), ",": ("comma", False, False), ".": ("dot", False, False), "/": ("slash", False, False), "-": ("minus", False, False), "=": ("equal", False, False), "[": ("lbracket", False, False), "]": ("rbracket", False, False), "£": ("3", False, True), "€": ("5", False, True)},
+}
+# FR = full AZERTY: letters remapped, digits need Shift, unshifted row1 = & e-acute ...
+_KBD_FR = {"a": ("q", False, False), "b": ("b", False, False), "c": ("c", False, False), "d": ("d", False, False), "e": ("e", False, False), "f": ("f", False, False), "g": ("g", False, False), "h": ("h", False, False), "i": ("i", False, False), "j": ("j", False, False), "k": ("k", False, False), "l": ("l", False, False), "m": ("semicolon", False, False), "n": ("n", False, False), "o": ("o", False, False), "p": ("p", False, False), "q": ("a", False, False), "r": ("r", False, False), "s": ("s", False, False), "t": ("t", False, False), "u": ("u", False, False), "v": ("v", False, False), "w": ("z", False, False), "x": ("x", False, False), "y": ("y", False, False), "z": ("w", False, False),
+ "1": ("1", True, False), "2": ("2", True, False), "3": ("3", True, False), "4": ("4", True, False), "5": ("5", True, False), "6": ("6", True, False), "7": ("7", True, False), "8": ("8", True, False), "9": ("9", True, False), "0": ("0", True, False),
+ "&": ("1", False, False), "é": ("2", False, False), '"': ("3", False, False), "'": ("4", False, False), "(": ("5", False, False), "-": ("6", False, False), "è": ("7", False, False), "_": ("8", False, False), "ç": ("9", False, False), "à": ("0", False, False), ")": ("minus", False, False), "=": ("equal", False, False),
+ "É": ("2", True, False), "È": ("7", True, False), "À": ("0", True, False), "Ç": ("9", True, False), "Ù": ("apostrophe", True, False),
+ "ù": ("apostrophe", False, False), "^": ("rbracket", False, False), "$": ("rbracket", True, False), "*": ("apostrophe", True, False), "%": ("apostrophe", False, True),
+ "@": ("0", False, True), "#": ("3", False, True), "~": ("2", False, True), "\\": ("8", False, True), "|": ("6", False, True), "`": ("7", False, True), "€": ("e", False, True),
+ "[": ("5", False, True), "]": ("minus", False, True), "{": ("4", False, True), "}": ("equal", False, True),
+ ",": ("m", False, False), "?": ("m", True, False), ";": ("comma", False, False), ".": ("comma", True, False), "/": ("comma", False, True), ":": ("dot", False, False), "!": ("slash", False, False), "§": ("slash", True, False), "<": ("k102", False, False), ">": ("k102", True, False), "+": ("equal", True, False)}
+# FR dead-key combos: circumflex (^) then letter, diaeresis (Shift+^) then letter.
+_KBD_FR_SEQ = {"ê": [("rbracket", False, False), ("e", False, False)], "î": [("rbracket", False, False), ("i", False, False)], "ô": [("rbracket", False, False), ("o", False, False)], "â": [("rbracket", False, False), ("a", False, False)], "û": [("rbracket", False, False), ("u", False, False)],
+ "ë": [("rbracket", True, False), ("e", False, False)], "ï": [("rbracket", True, False), ("i", False, False)], "ü": [("rbracket", True, False), ("u", False, False)], "ÿ": [("rbracket", True, False), ("y", False, False)],
+ "Ê": [("rbracket", False, False), ("e", True, False)], "Î": [("rbracket", False, False), ("i", True, False)], "Ô": [("rbracket", False, False), ("o", True, False)], "Â": [("rbracket", False, False), ("a", True, False)], "Û": [("rbracket", False, False), ("u", True, False)],
+ "Ë": [("rbracket", True, False), ("e", True, False)], "Ï": [("rbracket", True, False), ("i", True, False)], "Ü": [("rbracket", True, False), ("u", True, False)]}
+
 def _kbd_open():
     global _KBD_DEV, _KBD_DEAD, _KBD_DEAD_AT
     if _KBD_DEV is not None: return True
@@ -3349,7 +3413,7 @@ def _kbd_open():
         # V6.99: keybits for EVERY code we may send - letters/digits AND the
         # special keys (Backspace/Enter/Tab/Space/arrows) AND Shift (42).
         # A key whose bit was never set is silently dropped by the kernel.
-        for _c in sorted(set(_KBD_KEYCODES.values()) | {14, 15, 28, 42, 57, 105, 106}):
+        for _c in sorted(set(_KBD_KEYCODES.values()) | {14, 15, 28, 42, 57, 86, 100, 105, 106}):
             _fc.ioctl(_fd, 0x40045565, _c)
         _dev = _st.pack("80s", b"U-Panel-Keyboard") + _st.pack("HHHH", 3, 0x1234, 0x5678, 1) + _st.pack("i", 0) + b"\x00" * (64 * 4 * 4)
         os.write(_fd, _dev)
@@ -3373,15 +3437,17 @@ def _kbd_event(_type, _code, _val):
     # the keyboard never typed. "llHHi" uses the native long: 16 on 32-bit,
     # 24 on 64-bit - correct on both.
     os.write(_KBD_DEV, _st.pack("llHHi", 0, 0, _type, _code, _val))
-def _kbd_press(_code, _shift=False):
+def _kbd_press(_code, _shift=False, _altgr=False):
     if not _kbd_open(): return False
     try:
         import time as _t
+        if _altgr: _kbd_event(1, 100, 1); _kbd_event(0, 0, 0)
         if _shift: _kbd_event(1, 42, 1); _kbd_event(0, 0, 0)
         _kbd_event(1, _code, 1); _kbd_event(0, 0, 0)
         _t.sleep(0.02)
         _kbd_event(1, _code, 0); _kbd_event(0, 0, 0)
         if _shift: _kbd_event(1, 42, 0); _kbd_event(0, 0, 0)
+        if _altgr: _kbd_event(1, 100, 0); _kbd_event(0, 0, 0)
         return True
     except Exception:
         global _KBD_DEV
@@ -3389,21 +3455,73 @@ def _kbd_press(_code, _shift=False):
         except Exception: pass
         _KBD_DEV = None
         return False
-def _kbd_send_char(_ch):
+def _kbd_resolve(_ch, _lay):
+    # char -> list of (keyname, shift, altgr) presses, or None if unmapped.
+    _lay = (_lay or "gb").lower()
+    if _lay == "ar":
+        if _ch in _KBD_AR:
+            _kn, _sh = _KBD_AR[_ch]; return [(_kn, _sh, False)]
+        return None
+    if _lay == "fr":
+        if _ch in _KBD_FR_SEQ: return list(_KBD_FR_SEQ[_ch])
+        if _ch in _KBD_FR: return [_KBD_FR[_ch]]
+        if len(_ch) == 1 and _ch.isupper() and _ch.lower() in _KBD_FR:
+            _kn, _sh, _ag = _KBD_FR[_ch.lower()]; return [(_kn, True, _ag)]
+        return None
+    if _lay in ("gb", "us", "au"):
+        _sym = _KBD_LAYOUT_SYM.get(_lay, {})
+        if _ch in _sym: return [_sym[_ch]]
+        if len(_ch) == 1 and _ch.islower() and _ch in _KBD_KEYCODES: return [(_ch, False, False)]
+        if len(_ch) == 1 and _ch.isupper() and _ch.lower() in _KBD_KEYCODES: return [(_ch.lower(), True, False)]
+        if _ch in _KBD_KEYCODES: return [(_ch, False, False)]
+        return None
+    return None
+
+def _kbd_send_char(_ch, _lay="gb"):
     if _ch == "__BS__": return _kbd_press(14)
     if _ch == "__ENTER__": return _kbd_press(28)
     if _ch == "__LEFT__": return _kbd_press(105)
     if _ch == "__RIGHT__": return _kbd_press(106)
     if _ch == "__SPACE__": return _kbd_press(57)
     if _ch == "__TAB__": return _kbd_press(15)
-    if _ch in _KBD_AR:
-        _kn, _sh = _KBD_AR[_ch]; return _kbd_press(_KBD_KEYCODES[_kn], _sh)
     if _ch == " ": return _kbd_press(57)
-    if len(_ch) == 1 and _ch.isupper() and _ch.lower() in _KBD_KEYCODES: return _kbd_press(_KBD_KEYCODES[_ch.lower()], True)
-    if _ch in _KBD_KEYCODES: return _kbd_press(_KBD_KEYCODES[_ch])
-    if _ch in _KBD_SYM:
-        _kn, _sh = _KBD_SYM[_ch]; return _kbd_press(_KBD_KEYCODES[_kn], _sh)
+    _presses = _kbd_resolve(_ch, _lay)
+    if _presses is None:
+        # Legacy fallback (old US map) for anything unmapped.
+        if _ch in _KBD_AR:
+            _kn, _sh = _KBD_AR[_ch]; return _kbd_press(_KBD_KEYCODES[_kn], _sh)
+        if len(_ch) == 1 and _ch.isupper() and _ch.lower() in _KBD_KEYCODES: return _kbd_press(_KBD_KEYCODES[_ch.lower()], True)
+        if _ch in _KBD_KEYCODES: return _kbd_press(_KBD_KEYCODES[_ch])
+        if _ch in _KBD_SYM:
+            _kn, _sh = _KBD_SYM[_ch]; return _kbd_press(_KBD_KEYCODES[_kn], _sh)
+        return False
+    for _kn, _sh, _ag in _presses:
+        if not _kbd_press(_KBD_KEYCODES[_kn], _sh, _ag): return False
+    return True
+
+def _nvkb_rc(_code):
+    # One remote-control key press through OpenWebif (numeric Linux key code).
+    import urllib.request as _u
+    for _url in ("http://127.0.0.1/web/remotecontrol?command=" + str(_code), "http://127.0.0.1/api/remotecontrol?command=" + str(_code)):
+        try:
+            with _u.urlopen(_url, timeout=5) as _r:
+                if _r.status in (200, 204): return True
+        except Exception: pass
     return False
+
+def _kbd_send_nvkb(_ch, _lay="gb"):
+    # V6.101: NewVirtualKeyBoard does NOT read ASCII keyboard input - it is
+    # driven by REMOTE key presses. Press the same key through OpenWebif
+    # remotecontrol so the plugin sees it as a remote key.
+    _special = {"__BS__": 14, "__ENTER__": 28, "__LEFT__": 105, "__RIGHT__": 106, "__SPACE__": 57, "__TAB__": 15}
+    if _ch in _special: return _nvkb_rc(_special[_ch])
+    if _ch == " ": return _nvkb_rc(57)
+    _presses = _kbd_resolve(_ch, _lay)
+    if _presses is None: return False
+    for _kn, _sh, _ag in _presses:
+        if _sh and not _nvkb_rc(42): return False
+        if not _nvkb_rc(_KBD_KEYCODES[_kn]): return False
+    return True
 
 
 ALERTS_FILE = os.environ.get("U_PANEL_ALERTS_FILE", "/etc/u-panel-epg-alerts.conf")
@@ -3693,7 +3811,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.99"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.103"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -4695,7 +4813,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.99").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.103").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -5097,9 +5215,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/keyboard":
             _tv, _c1, _c2, _bg, _fg, _card, _lc2, _dc1, _dark, _rgb = _theme_vals()
             _glow = "rgba(%d,%d,%d,.45)" % _rgb
-            css = ("<style>.remotebox{max-width:320px;margin:0 auto;background:" + _card + ";border-radius:28px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12),0 0 24px " + _glow + ";border:1px solid rgba(255,255,255,.12)}"
-                   ".rgrid{display:grid;gap:7px}"
-                   ".rbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:13px 3px;border-radius:14px;font-size:16px;font-weight:bold;color:#fff;text-decoration:none;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "66;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 12px " + _glow + ";position:relative;overflow:hidden;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}"
+            css = ("<style>.remotebox{max-width:320px;margin:0 auto;background:" + _card + ";border-radius:28px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12),0 0 24px " + _glow + ";border:1px solid rgba(255,255,255,.12)}"
+                   ".rgrid{display:grid;gap:3px}"
+                   ".rbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:15px 3px;border-radius:14px;font-size:17px;font-weight:bold;color:#fff;text-decoration:none;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "66;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 12px " + _glow + ";position:relative;overflow:hidden;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}"
                    ".rbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}"
                    ".rbtn:active::before{left:130%;transition:left .45s ease}"
                    ".rbtn:active{transform:scale(.97);filter:brightness(1.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.25),0 2px 8px rgba(0,0,0,.5)}"
@@ -5110,52 +5228,70 @@ class H(BaseHTTPRequestHandler):
                    ".c-blue{background:linear-gradient(180deg,#42a5f5,#0d47a1);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 14px rgba(33,150,243,.5)}"
                    ".c-red::before,.c-green::before,.c-yellow::before,.c-blue::before{background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent)}"
                    ".c-shot{background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "99;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 0 22px " + _glow + ";font-size:17px;padding:15px 3px}"
-                   ".shotprev{margin-top:8px;text-align:center}.shotprev a{display:block;text-decoration:none}.shotprev img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#000;display:block}.shotprev span{display:block;margin-top:4px;font-size:11px;letter-spacing:2px;color:" + _c2 + ";font-weight:bold}"
-                   "</style>") + "<style>.kbd-display{min-height:52px;padding:12px;margin-bottom:8px;background:#000;border:1px solid rgba(255,255,255,.25);border-radius:12px;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:6px 2px 10px;line-height:1.6}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:11px 2px;font-size:19px}.kbgrid .rgrid{margin-top:3px !important;gap:4px !important}</style>"
-            body = "<h1>Receiver Keyboard</h1>" + css + "<div class='remotebox' style='margin-top:8px'>"
+                   ".shotprev{margin-top:3px;text-align:center}.shotprev a{display:block;text-decoration:none}.shotprev img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#000;display:block}.shotprev span{display:block;margin-top:4px;font-size:11px;letter-spacing:2px;color:" + _c2 + ";font-weight:bold}"
+                   "</style>") + "<style>.kbd-display{min-height:48px;padding:8px;margin-bottom:4px;background:#000;border:1px solid rgba(255,255,255,.25);border-radius:12px;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:4px 2px 6px;line-height:1.5}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:15px 2px;font-size:22px}.kbgrid .rgrid{margin-top:2px !important;gap:2px !important}</style>"
+            body = "<h1>Receiver Keyboard</h1>" + css + "<div class='remotebox' style='margin-top:3px'>"
             body += "<div id='kbdecho' class='kbd-display' dir='auto'></div>"
-            body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا. الانجليزي بيكتب بلغة كيبورد الرسيفر (en_GB). العربي بيكتب بس لو لغة كيبورد الرسيفر عربي.</div>"
-            body += "<div id='kbdver' class='kbd-note'>السيرفر اللي شغال دلوقتي: " + html.escape(os.environ.get("U_PANEL_VERSION", "?")) + " - لو لقيت رقم اقل من V6.55 دوس <a href='/restart-server'>إعادة تشغيل السيرفر</a> واستنى 6 ثواني واعمل ريفريش.</div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr'><button type='button' class='rbtn laybtn c-ok' id='btn-en' data-lay='en'>EN</button><button type='button' class='rbtn laybtn' id='btn-ar' data-lay='ar'>عربي</button><button type='button' class='rbtn laybtn' id='btn-num' data-lay='num'>123</button></div>"
-            body += "<div id='kb-en' class='kbgrid'>"
-            for _row in ["qwertyuiop", "asdfghjkl", "zxcvbnm"]:
-                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:7px'>" % len(_row)
-                for _ch in _row:
-                    body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (_ch, _ch)
+            body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا. اختار لغة الكيبورد اللي زي لغة كيبورد الرسيفر (EN-GB / EN-US / EN-AU / FR). لو الكيبورد اللي على الشاشة هو NewVirtualKeyBoard اختار وضع NewVirtualKeyBoard فوق. العربي بيكتب بس لو لغة كيبورد الرسيفر عربي.</div>"
+            
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:3px'><button type='button' class='rbtn laybtn c-ok' id='btn-mode-stock' data-mode='stock' style='font-size:13px;padding:10px 2px'>Stock</button><button type='button' class='rbtn laybtn' id='btn-mode-nvkb' data-mode='nvkb' style='font-size:13px;padding:10px 2px'>NewVirtualKeyBoard</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:repeat(6,1fr);margin-top:3px'><button type='button' class='rbtn laybtn c-ok' id='btn-gb' data-lay='gb' style='font-size:13px;padding:10px 2px'>EN-GB</button><button type='button' class='rbtn laybtn' id='btn-us' data-lay='us' style='font-size:13px;padding:10px 2px'>EN-US</button><button type='button' class='rbtn laybtn' id='btn-au' data-lay='au' style='font-size:13px;padding:10px 2px'>EN-AU</button><button type='button' class='rbtn laybtn' id='btn-fr' data-lay='fr' style='font-size:13px;padding:10px 2px'>FR</button><button type='button' class='rbtn laybtn' id='btn-ar' data-lay='ar' style='font-size:13px;padding:10px 2px'>عربي</button><button type='button' class='rbtn laybtn' id='btn-num' data-lay='num' style='font-size:13px;padding:10px 2px'>123</button></div>"
+            body += "<div id='kb-gb' class='kbgrid'>"
+            for _lay in ["gb", "us", "au"]:
+                if _lay != "gb":
+                    body += "<div id='kb-%s' class='kbgrid' style='display:none'>" % _lay
+                for _row in ["qwertyuiop", "asdfghjkl", "zxcvbnm"]:
+                    body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
+                    for _ch in _row:
+                        body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (_ch, _ch)
+                    body += "</div>"
+                body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey shiftbtn'>SHIFT</button><button type='button' class='rbtn kkey' data-k='.'>.</button><button type='button' class='rbtn kkey' data-k=','>,</button></div>"
                 body += "</div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr;margin-top:7px'><button type='button' class='rbtn kkey' id='btn-shift'>SHIFT</button><button type='button' class='rbtn kkey' data-k='.'>.</button><button type='button' class='rbtn kkey' data-k=','>,</button></div>"
+            body += "<div id='kb-fr' class='kbgrid' style='display:none'>"
+            for _row in [["&", "é", '"', "'", "(", "-", "è", "_", "ç", "à", ")", "="], ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p", "^", "$"], ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m", "ù", "*"], ["w", "x", "c", "v", "b", "n", ",", ";", ":", "!", "<"]]:
+                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
+                for _ch in _row:
+                    body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (html.escape(_ch, quote=True), html.escape(_ch))
+                body += "</div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey shiftbtn'>SHIFT</button><button type='button' class='rbtn kkey' data-k='.'>.</button><button type='button' class='rbtn kkey' data-k='?'>?</button></div>"
             body += "</div>"
             body += "<div id='kb-ar' class='kbgrid' style='display:none'>"
             for _row in ["ضصثقفغعهخحجد", "شسيبلاتنمؤة", "ئءؤرلاىةوزظذ"]:
-                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:7px'>" % len(_row)
+                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
                 for _ch in _row:
                     body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (_ch, _ch)
                 body += "</div>"
             body += "</div>"
             body += "<div id='kb-num' class='kbgrid' style='display:none'>"
             for _row in ["1234567890", "-=/;:()", ".,?!@#$%&*"]:
-                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:7px'>" % len(_row)
+                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
                 for _ch in _row:
                     body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (html.escape(_ch, quote=True), html.escape(_ch))
                 body += "</div>"
-            body += "<div class='rgrid' style='grid-template-columns:repeat(10,1fr);margin-top:7px'><button type='button' class='rbtn kkey' data-k='&#x27;'>'</button><button type='button' class='rbtn kkey' data-k='&quot;'>&quot;</button><button type='button' class='rbtn kkey' data-k='_'>_</button><button type='button' class='rbtn kkey' data-k='+'>+</button><button type='button' class='rbtn kkey' data-k='<'>&lt;</button><button type='button' class='rbtn kkey' data-k='>'>&gt;</button><button type='button' class='rbtn kkey' data-k='{'>{</button><button type='button' class='rbtn kkey' data-k='}'>}</button><button type='button' class='rbtn kkey' data-k='|'>|</button><button type='button' class='rbtn kkey' data-k='~'>~</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:repeat(10,1fr);margin-top:3px'><button type='button' class='rbtn kkey' data-k='&#x27;'>'</button><button type='button' class='rbtn kkey' data-k='&quot;'>&quot;</button><button type='button' class='rbtn kkey' data-k='_'>_</button><button type='button' class='rbtn kkey' data-k='+'>+</button><button type='button' class='rbtn kkey' data-k='<'>&lt;</button><button type='button' class='rbtn kkey' data-k='>'>&gt;</button><button type='button' class='rbtn kkey' data-k='{'>{</button><button type='button' class='rbtn kkey' data-k='}'>}</button><button type='button' class='rbtn kkey' data-k='|'>|</button><button type='button' class='rbtn kkey' data-k='~'>~</button></div>"
             body += "</div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 2fr 1fr 1fr;margin-top:8px'><button type='button' class='rbtn kkey' data-k='__LEFT__'>◀</button><button type='button' class='rbtn kkey' data-k='__RIGHT__'>▶</button><button type='button' class='rbtn kkey' data-k='__SPACE__'>مسافة</button><button type='button' class='rbtn kkey' data-k='__BS__'>⌫</button><button type='button' class='rbtn kkey c-ok' data-k='__ENTER__'>⏎</button></div>"
-            body += "<div class='kbd-note' style='margin-top:10px'>ريموت سريع - للتحكم في القوايم من غير ما تطلع من الكيبورد</div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 2fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey' data-k='__LEFT__'>◀</button><button type='button' class='rbtn kkey' data-k='__RIGHT__'>▶</button><button type='button' class='rbtn kkey' data-k='__SPACE__'>مسافة</button><button type='button' class='rbtn kkey' data-k='__BS__'>⌫</button><button type='button' class='rbtn kkey c-ok' data-k='__ENTER__'>⏎</button></div>"
+            body += "<div class='kbd-note' style='margin-top:4px'>ريموت سريع - للتحكم في القوايم من غير ما تطلع من الكيبورد</div>"
             body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr'><div></div><button type='button' class='rbtn kkey rckey' data-rc='103'>▲</button><div></div><button type='button' class='rbtn kkey rckey' data-rc='105'>◀</button><button type='button' class='rbtn kkey c-ok rckey' data-rc='352'>OK</button><button type='button' class='rbtn kkey rckey' data-rc='106'>▶</button><div></div><button type='button' class='rbtn kkey rckey' data-rc='108'>▼</button><div></div></div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:7px'><button type='button' class='rbtn kkey rckey' data-rc='139'>MENU</button><button type='button' class='rbtn kkey rckey' data-rc='174'>EXIT</button></div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr;margin-top:7px'><button type='button' class='rbtn kkey rckey' data-rc='398' style='color:#ef5350'>RED</button><button type='button' class='rbtn kkey rckey' data-rc='399' style='color:#66bb6a'>GREEN</button><button type='button' class='rbtn kkey rckey' data-rc='400' style='color:#ffee58'>YELLOW</button><button type='button' class='rbtn kkey rckey' data-rc='401' style='color:#42a5f5'>BLUE</button></div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr;margin-top:7px'><button type='button' class='rbtn kkey' data-k='__CLEAR__'>مسح الشاشة</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey rckey' data-rc='139'>MENU</button><button type='button' class='rbtn kkey rckey' data-rc='174'>EXIT</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey rckey' data-rc='398' style='color:#ef5350'>RED</button><button type='button' class='rbtn kkey rckey' data-rc='399' style='color:#66bb6a'>GREEN</button><button type='button' class='rbtn kkey rckey' data-rc='400' style='color:#ffee58'>YELLOW</button><button type='button' class='rbtn kkey rckey' data-rc='401' style='color:#42a5f5'>BLUE</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr;margin-top:3px'><button type='button' class='rbtn kkey' data-k='__CLEAR__'>مسح الشاشة</button></div>"
             body += "</div>"
-            body += "<script>var KBCAPS=false,KBLAY='en';function setLay(l){KBLAY=l;['en','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===l?'block':'none');});['btn-en','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+l);});}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;if(KBLAY==='en'&&KBCAPS&&/^[a-z]$/.test(ch))ch=ch.toUpperCase();fetch('/keyboard/key?k='+encodeURIComponent(ch)).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.id==='btn-shift'){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});fetch('/keyboard/status').then(function(r){return r.json();}).then(function(j){var s=document.getElementById('kbdstat');if(s){s.textContent=j.ready?'الكيبورد جاهز - افتح مربع نص على التليفزيون واكتب.':'الكيبورد مش جاهز - /dev/uinput مش موجود على الرسيفر.';}}).catch(function(){});</script>"
+            body += "<script>var KBCAPS=false,KBLAY='gb',KBASE='gb',KBMODE='stock';var LATIN=['gb','us','au','fr'];function setLay(l){if(l==='num'){KBLAY='num';}else{KBLAY=l;KBASE=l;}['gb','us','au','fr','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===KBLAY?'block':'none');});['btn-gb','btn-us','btn-au','btn-fr','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+KBLAY);});}function setMode(m){KBMODE=m;var s=document.getElementById('btn-mode-stock'),n=document.getElementById('btn-mode-nvkb');if(s)s.classList.toggle('c-ok',m==='stock');if(n)n.classList.toggle('c-ok',m==='nvkb');}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;var lay=(KBLAY==='num'?KBASE:KBLAY);if(LATIN.indexOf(KBLAY)>=0&&KBCAPS&&/^[a-zà-ÿ]$/.test(ch))ch=ch.toUpperCase();var url=(KBMODE==='nvkb'?'/keyboard/nvkb?k='+encodeURIComponent(ch)+'&lay='+lay:'/keyboard/key?k='+encodeURIComponent(ch)+'&lay='+lay);fetch(url).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.classList.contains('shiftbtn')){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){if(b.dataset.mode){setMode(b.dataset.mode);return;}setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});fetch('/keyboard/status').then(function(r){return r.json();}).then(function(j){var s=document.getElementById('kbdstat');if(s){s.textContent=j.ready?'الكيبورد جاهز - افتح مربع نص على التليفزيون واكتب.':'الكيبورد مش جاهز - /dev/uinput مش موجود على الرسيفر.';}}).catch(function(){});</script>"
             body += "<a href='/'>Back to Panel</a>"
             self.send_html(body); return
         if u.path == "/keyboard/key":
             _k = (q.get("k") or [""])[0]
-            _ok = _kbd_send_char(_k) if _k else False
+            _ok = _kbd_send_char(_k, (q.get("lay") or ["gb"])[0]) if _k else False
             import json as _jk
             _b = _jk.dumps({"ok": _ok}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b))); self.end_headers(); self.wfile.write(_b); return
+        if u.path == "/keyboard/nvkb":
+            _k = (q.get("k") or [""])[0]
+            _ok = _kbd_send_nvkb(_k, (q.get("lay") or ["gb"])[0]) if _k else False
+            import json as _jk0
+            _b0 = _jk0.dumps({"ok": _ok}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b0))); self.end_headers(); self.wfile.write(_b0); return
         if u.path == "/keyboard/rc":
             _rk = (q.get("key") or [""])[0]
             _rok = False
@@ -5553,7 +5689,31 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/download-image/my-links":
             _en = _mylinks_entries()
             _opts = "".join("<label><input type='radio' name='n' value='%d'>%s</label>" % (i+1, html.escape(d)) for i, d in enumerate(_en))
-            body = "<h1>My Image Links</h1><p class='small'>Your saved brands - same file as Terminal My Image Links.</p><h1>Add a brand / model link</h1><form method='post' action='/download-image/my-links-add'><input name='brand' placeholder='Brand (lowercase, e.g. gigablue)'><input name='slug' placeholder='Model slug (exact, e.g. gbquad4k)'><input name='label' placeholder='Model label (e.g. GigaBlue Quad 4K)'><input name='team' placeholder='Team label (e.g. OpenATV)'><input name='page' placeholder='Page URL (team per-model page)'><input name='base' placeholder='Base URL (page folder, for relative links)'><button>Add link</button></form><p class='small'>The page is tested for .zip files for your slug first - if it finds none, it still saves (you confirm by submitting).</p><h1>Delete a saved link</h1><form method='post' action='/download-image/my-links-del-run'>%s<button>Delete selected link</button></form><a href='/download-image'>Back to Download Image</a>" % (_opts or "(none yet - add your first brand above)")
+            _dl = "".join("<div class='card'><b>%s</b><br><a href='/download-image/my-links-download?n=%d'>%s</a></div>" % (html.escape(d), i+1, "Download latest image from this server") for i, d in enumerate(_en))
+            body = "<h1>My Image Links</h1><p class='small'>Your saved brands - same file as Terminal My Image Links.</p><h1>Add a brand / model link</h1><form method='post' action='/download-image/my-links-add'><input name='brand' placeholder='Brand (lowercase, e.g. gigablue)'><input name='slug' placeholder='Model slug (exact, e.g. gbquad4k)'><input name='label' placeholder='Model label (e.g. GigaBlue Quad 4K)'><input name='team' placeholder='Team label (e.g. OpenATV)'><input name='page' placeholder='Page URL (team per-model page)'><input name='base' placeholder='Base URL (page folder, for relative links)'><button>Add link</button></form><p class='small'>The page is tested for .zip files for your slug first - if it finds none, it still saves (you confirm by submitting).</p>%s<h1>Download from a saved server</h1><p class='small'>Pick a saved brand below - the panel fetches that server's page and lists its latest .zip for your model, each with its own Download button.</p><h1>Delete a saved link</h1><form method='post' action='/download-image/my-links-del-run'>%s<button>Delete selected link</button></form><a href='/download-image'>Back to Download Image</a>" % (_dl, _opts or "(none yet - add your first brand above)")
+            self.send_html(body); return
+        if u.path == "/download-image/my-links-download":
+            try: _n = int((q.get("n") or ["0"])[0] or 0)
+            except Exception: _n = 0
+            _en2 = _mylinks_entries()
+            _title = _en2[_n-1] if 1 <= _n <= len(_en2) else ("Saved server #%d" % _n)
+            _rows = []
+            try:
+                _pr = subprocess.run(["sh", SCRIPT, "--web-my-link-zips", str(_n)], capture_output=True, text=True, timeout=180)
+                for _ln in (_pr.stdout or "").splitlines():
+                    if "|" in _ln:
+                        _lb, _u2 = _ln.split("|", 1)
+                        _u2 = _u2.strip()
+                        if (_u2.startswith("http://") or _u2.startswith("https://")) and re.search(r"_(usb|mmc|multiboot|multi)\.zip($|[?#])", _u2):
+                            _rows.append((_lb.strip(), _u2))
+            except Exception:
+                _rows = []
+            body = "<h1>Download from saved server</h1><p class='small'>%s</p>" % html.escape(_title)
+            for _lb, _u2 in _rows:
+                body += "<div class='card'><b>%s</b><br>%s<br><form method='post' action='/download-image/links-download'><input type='hidden' name='url' value='%s'><button>Download</button></form></div>" % (html.escape(_lb), html.escape(os.path.basename(_u2)), html.escape(_u2, quote=True))
+            if not _rows:
+                body += "<p>No .zip found on that server page - server busy / page changed / slug mismatch. Check the saved link (slug must match the team's per-model page).</p>"
+            body += "<a href='/download-image/my-links'>Back to My Image Links</a><a href='/download-image'>Back to Download Image</a>"
             self.send_html(body); return
         if u.path == "/download-image/links":
             _rows = []
@@ -5572,6 +5732,20 @@ class H(BaseHTTPRequestHandler):
                 body += "<div class='card'><b>%s</b><br>%s<br><form method='post' action='/download-image/links-download'><input type='hidden' name='url' value='%s'><button>Download</button></form></div>" % (html.escape(_lb), html.escape(os.path.basename(_u)), html.escape(_u, quote=True))
             if not _rows:
                 body += "<p>No links found - server busy / page changed. Try External Link or My Image Links with a fresh URL from the team's site.</p>"
+            _srv = []
+            try:
+                _ps = subprocess.run(["sh", SCRIPT, "--web-official-servers"], capture_output=True, text=True, timeout=60)
+                for _ln in (_ps.stdout or "").splitlines():
+                    if "|" in _ln:
+                        _sl, _su = _ln.split("|", 1); _su = _su.strip()
+                        if _su.startswith("http://") or _su.startswith("https://"):
+                            _srv.append((_sl.strip(), _su))
+            except Exception:
+                _srv = []
+            if _srv:
+                body += "<h1>Official Image Servers - for YOUR box</h1><p class='small'>Official download pages per team, for your exact model - open in a new tab. Official servers only, no mirrors.</p>"
+                for _sl, _su in _srv:
+                    body += "<div class='card'><b>%s</b><br><a href='%s' target='_blank' rel='noopener'>%s</a></div>" % (html.escape(_sl), html.escape(_su, quote=True), html.escape(_su))
             body += "<a href='/download-image/links'>Refresh links</a><a href='/download-image'>Back to Download Image</a>"
             self.send_html(body); return
         if u.path in ("/servers/list", "/servers/backup", "/servers/restore", "/iptv/list", "/iptv/backup", "/iptv/restore", "/skin/list", "/setting/pin-note", "/setting/ui-note", "/bouquet/create-note"):
@@ -5721,10 +5895,15 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/download-image":
                 body = "<h1>%s</h1><p class='small'>%s</p><a href='/download-image/links'>%s</a><a href='/images/download-image'>%s</a><a href='/images'>%s</a><a href='/run?action=image-diagnose'>%s</a><a href='/download-image/my-links'>%s</a><a href='/download-image/my-images'>%s</a><a href='/panel'>%s</a>" % (_tr("Download Image from Internet"), _tr("Items from Terminal Download Image. Images saved to /media/hdd - then Multiboot Manager - Flash Image to Slot."), _strip_parens(_tr("Image LINKS - every image with its own Download button (official servers)")), _tr("Download from External Link"), _tr("Show Downloaded Images + Flash"), _tr("Diagnose"), _tr("My Image Links - add your own brand"), _tr("My Images - list / flash / delete / pin"), _tr("Back to Panel Menu"))
             elif u.path == "/download-image/my-images":
-                body = "<h1>%s</h1><p class='small'>%s</p>" % (_tr("My Images"), _tr("Downloaded .zip images (HDD / USB / MMC). Flash / Delete live on /images - Pin protects from cleanup."))
-                for _z in sorted(glob.glob("/media/hdd/*.zip")+glob.glob("/media/usb/*.zip")+glob.glob("/media/mmc/*.zip")):
-                    _bn=os.path.basename(_z)
-                    body += "<div class='card'><b>%s</b><br><a href='/images/flash?path=%s'>%s</a><a class='danger' href='/images/delete?path=%s'>%s</a><a href='/download-image/pin?file=%s'>%s</a></div>" % (html.escape(_bn), html.escape(_z), _tr("Flash to slot"), html.escape(_z), _tr("Delete"), html.escape(_bn), _tr("Pin / Unpin"))
+                _imgs = image_entries()
+                body = "<h1>%s</h1><p class='small'>%s</p>" % (_tr("My Images"), _tr("Every .zip image found on ALL storage (HDD / USB / MMC / any /media mount, incl. subfolders). Flash / Delete live on /images - Pin protects from cleanup."))
+                for _z in _imgs:
+                    _bn = os.path.basename(_z)
+                    try: _sz = "%d MB" % (os.path.getsize(_z) // 1048576)
+                    except Exception: _sz = "?"
+                    body += "<div class='card'><b>%s</b><br><span class='small'>%s - %s</span><br><a href='/images/flash?path=%s'>%s</a><a class='danger' href='/images/delete?path=%s'>%s</a><a href='/download-image/pin?file=%s'>%s</a></div>" % (html.escape(_bn), html.escape(_z), html.escape(_sz), html.escape(_z), _tr("Flash to slot"), html.escape(_z), _tr("Delete"), html.escape(_bn), _tr("Pin / Unpin"))
+                if not _imgs:
+                    body += "<p>(no .zip images found on any storage)</p>"
                 body += "<a href='/run?action=images-cleanup'>%s</a><a href='/download-image'>%s</a>" % (_tr("Cleanup - keep newest 2, delete the rest"), _tr("Back to Download Image"))
             elif u.path == "/download-image/my-links":
                 body = "<h1>My Image Links</h1><p class='small'>Your saved brands - same file as Terminal My Image Links. Adding a brand needs its model page URL - do it from Terminal My Image Links - Add a brand.</p><a href='/download-image'>Back to Download Image</a>"
@@ -6032,7 +6211,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.99"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.103"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -10451,7 +10630,7 @@ remote_actions_list() {
   if command -v python3 >/dev/null 2>&1 && [ -f /usr/share/enigma2/keymap.xml ]; then
     _out=$(python3 - <<'PYEOF'
 import xml.etree.ElementTree as ET
-F = {"mainMenu": "Open Menu", "showEPG": "Open EPG", "showSingleEPG": "Single EPG", "showMultiEPG": "Multi EPG", "showEventInfo": "Show Info", "showEventInfoPlugin": "Info Plugin", "showMovies": "Open Recordings / Movies", "showRadio": "Open Radio", "showTv": "Open TV", "showFavourites": "Open Favourites", "showSatellites": "Open Satellites", "showProviders": "Open Providers", "showBouquets": "Open Bouquets", "showChannelSelection": "Open Channel List", "showTimerList": "Open Timers", "showRecordings": "Open Recordings", "showMediaPlayer": "Open Media Player", "volumeUp": "Volume Up", "volumeDown": "Volume Down", "volumeMute": "Mute / Unmute", "zapUp": "Zap Up", "zapDown": "Zap Down", "historyBack": "Previous Channel", "showHelp": "Help", "showExtensionSelection": "Extensions", "showAudio": "Audio Track", "showSubtitles": "Toggle Subtitles", "showSubservices": "Subservices", "showTeletext": "Teletext", "power_up": "Power / Standby", "power_long": "Power Long Press", "showInfobar": "Show Infobar", "showPiP": "Picture in Picture", "showVirtualKeyboard": "Virtual Keyboard", "showVKeyboard": "Virtual Keyboard", "showEventInfoPlugins": "Show eventinfo plugins", "showGraphicalEPG": "Show graphical multi EPG", "showEventDetails": "Show event details", "showEPGSearch": "Search EPG", "showServicelistOrMovies": "Show servicelist or movies", "enableDigitalDownmix": "Enable digital downmix", "disableDigitalDownmix": "Disable digital downmix", "historyNext": "History next", "instantRecord": "Instant record", "activateTimeshiftEnd": "Activate time shift End", "startTimeshift": "Start time shift", "stopTimeshift": "Stop time shift", "showSubserviceSelection": "Show subservice selection", "showSubtitleSelection": "Show subtitle selection", "letterboxZoom": "LetterBox zoom", "seekbar": "SeekBar", "swapPiP": "Swap PiP", "movePiP": "Move PiP", "togglePiPzap": "Toggle PiPzap", "cyclePiP": "Cycle PiP(zap)", "activateHbbTV": "Activate HbbTV (RED button)", "showMultiBootManager": "MultiBoot Manager", "power_down": "Standby", "power_restart": "Restart", "restartEnigma": "Restart enigma", "deepStandby": "Deep Standby", "showSleepTimer": "SleepTimer", "showScheduler": "Scheduler", "showTunerConfiguration": "Tuner Configuration", "showManualScan": "Manual Scan", "showAutomaticScan": "Automatic Scan", "showAutoBouquetsMaker": "AutoBouquetsMaker", "showBlindScan": "Blind scan", "showSignalFinder": "Signal Finder", "showHotkeySettings": "Hotkey Settings", "showSoftwareUpdate": "Software Update", "showSoftcamSetup": "Softcam Setup", "showVideoSetup": "Videosetup", "showNetworkMenu": "Network menu", "showChannelInfo": "Channel Info", "showPluginBrowser": "Plugin Browser"}
+F = {"mainMenu": "Open Menu", "showEPG": "Open EPG", "showSingleEPG": "Single EPG", "showMultiEPG": "Multi EPG", "showEventInfo": "Show Info", "showEventInfoPlugin": "Info Plugin", "showMovies": "Open Recordings / Movies", "showRadio": "Open Radio", "showTv": "Open TV", "showFavourites": "Open Favourites", "showSatellites": "Open Satellites", "showProviders": "Open Providers", "showBouquets": "Open Bouquets", "showChannelSelection": "Open Channel List", "showTimerList": "Open Timers", "showRecordings": "Open Recordings", "showMediaPlayer": "Open Media Player", "volumeUp": "Volume Up", "volumeDown": "Volume Down", "volumeMute": "Mute / Unmute", "zapUp": "Zap Up", "zapDown": "Zap Down", "historyBack": "Previous Channel", "showHelp": "Help", "showExtensionSelection": "Extensions", "showAudio": "Audio Track", "showSubtitles": "Toggle Subtitles", "showSubservices": "Subservices", "showTeletext": "Teletext", "power_up": "Power / Standby", "power_long": "Power Long Press", "showInfobar": "Show Infobar", "showPiP": "Picture in Picture", "showVirtualKeyboard": "Virtual Keyboard", "showVKeyboard": "Virtual Keyboard", "showEventInfoPlugins": "Show eventinfo plugins", "showGraphicalEPG": "Show graphical multi EPG", "showEventDetails": "Show event details", "showEPGSearch": "Search EPG", "showServicelistOrMovies": "Show servicelist or movies", "enableDigitalDownmix": "Enable digital downmix", "disableDigitalDownmix": "Disable digital downmix", "historyNext": "History next", "instantRecord": "Instant record", "activateTimeshiftEnd": "Activate time shift End", "startTimeshift": "Start time shift", "stopTimeshift": "Stop time shift", "showSubserviceSelection": "Show subservice selection", "showSubtitleSelection": "Show subtitle selection", "letterboxZoom": "LetterBox zoom", "seekbar": "SeekBar", "swapPiP": "Swap PiP", "movePiP": "Move PiP", "togglePiPzap": "Toggle PiPzap", "cyclePiP": "Cycle PiP(zap)", "activateHbbTV": "Activate HbbTV (RED button)", "showMultiBootManager": "MultiBoot Manager", "power_down": "Standby", "power_restart": "Restart", "restartEnigma": "Restart enigma", "deepStandby": "Deep Standby", "showSleepTimer": "SleepTimer", "showScheduler": "Scheduler", "showTunerConfiguration": "Tuner Configuration", "showManualScan": "Manual Scan", "showAutomaticScan": "Automatic Scan", "showAutoBouquetsMaker": "AutoBouquetsMaker", "showBlindScan": "Blind scan", "showSignalFinder": "Signal Finder", "showHotkeySettings": "Hotkey Setting", "showSoftwareUpdate": "Software Update", "showSoftcamSetup": "Softcam Setup", "showVideoSetup": "Videosetup", "showNetworkMenu": "Network menu", "showChannelInfo": "Channel Info", "showPluginBrowser": "Plugin Browser"}
 try:
     r = ET.parse("/usr/share/enigma2/keymap.xml").getroot()
     acts = set()
@@ -10587,11 +10766,14 @@ for ln in lines:
         continue
     ctxs = stock.get(v)
     if not ctxs:
+        # V6.100: same as web - assignments only come from remote_actions_list
+        # (stock + friendly Hotkey-plugin functions + plugins), so a non-stock,
+        # non-plugin value is a Hotkey-plugin function -> HotkeyActions map,
+        # NOT a skip. Old code skipped it and the button did nothing.
         if stock:
-            if v not in skipped:
-                skipped.append(v)
-            continue
-        ctxs = ["GlobalActions", "InfobarActions"]
+            ctxs = ["HotkeyActions"]
+        else:
+            ctxs = ["GlobalActions", "InfobarActions"]
     flag = "m" if press == "short" else "l"
     for c in ctxs:
         wanted.append((c, kc, v, flag))
@@ -11766,9 +11948,9 @@ list_downloaded_images() {
 novaler_image_slug() {
   # FULL_MACHINE wins: BOX text can be stale/generic, FULL_MACHINE is the hardware slug.
   _FM=$(echo "$FULL_MACHINE" | tr 'A-Z' 'a-z' | tr -d ' _-')
-  case "$_FM" in *novaler4kpro*|*multiboxpro*|*noveler4kpro*) echo "novaler4kpro"; return 0 ;; *novaler4kse*|*multiboxse*|*noveler4kse*) echo "novaler4kse"; return 0 ;; *novaler4k*|*multibox*|*novaler*) echo "novaler4k"; return 0 ;; esac
+  case "$_FM" in *novaler4kpro*|*multiboxpro*|*multibox4kpro*|*noveler4kpro*) echo "novaler4kpro"; return 0 ;; *novaler4kse*|*multiboxse*|*multibox4kse*|*noveler4kse*) echo "novaler4kse"; return 0 ;; *novaler4k*|*multibox*|*novaler*) echo "novaler4k"; return 0 ;; esac
   _S=$(echo "$BOX $MACHINE" | tr 'A-Z' 'a-z' | tr -d ' _-')
-  case "$_S" in *novaler4kpro*|*multiboxpro*|*noveler4kpro*) echo "novaler4kpro" ;; *novaler4kse*|*multiboxse*|*noveler4kse*) echo "novaler4kse" ;; *novaler4k*|*multibox*|*novaler*) echo "novaler4k" ;; *) echo "" ;; esac
+  case "$_S" in *novaler4kpro*|*multiboxpro*|*multibox4kpro*|*noveler4kpro*) echo "novaler4kpro" ;; *novaler4kse*|*multiboxse*|*multibox4kse*|*noveler4kse*) echo "novaler4kse" ;; *novaler4k*|*multibox*|*novaler*) echo "novaler4k" ;; *) echo "" ;; esac
 }
 novaler_model_label() {
   case "$(novaler_image_slug)" in
@@ -12041,7 +12223,9 @@ extract_image_zips_generic() {
 
 # $1=brand $2=slug
 openspa_links() { extract_image_zips_generic "https://openspa.webhop.info/" "https://openspa.webhop.info/" "OpenSPA" "$2"; }
-openhdf_links() { extract_image_zips_generic "https://images.openhdf.com/" "https://images.openhdf.com/" "OpenHDF" "$2"; }
+# OpenHDF 7.5 lives on HDFreaks (v75.hdfreaks.cc/<model>/) - NOT images.openhdf.com (dead/wrong host).
+# Try the real HDFreaks host first, old host as fallback - both are safe no-ops on failure.
+openhdf_links() { extract_image_zips_generic "https://v75.hdfreaks.cc/$2/" "https://v75.hdfreaks.cc/$2/" "OpenHDF" "$2"; extract_image_zips_generic "https://images.openhdf.com/" "https://images.openhdf.com/" "OpenHDF" "$2"; }
 
 # ---- My Image Links: any other brand adds its OWN links (item 6) ----
 user_links_file() { echo "$UPANEL_ROOT/user_image_links.conf"; }
@@ -15646,6 +15830,71 @@ web_ui_style() { UI_STYLE="$1"; ui_save; ui_preview_auto; }
 web_ui_color() { UI_COLOR="$1"; ui_save; ui_apply_color; ui_preview_auto; }
 web_packages_only() { FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Only Done"; }
 web_image_links() { if is_novaler; then printf "0\n" | novaler_image_links_menu; else printf "0\n" | device_image_links_menu; fi; }
+web_my_link_zips() {
+  # V6.102: resolve ONE saved My Image Link (#N in user_image_links.conf:
+  # brand|slug|label|team|page|base) to its latest .zip(s) - same dedupe /
+  # newest-per-label as web_image_links_list. Output: LABEL|URL lines.
+  _N="$1"
+  _LINE=$(user_links_entries | sed -n "${_N}p")
+  [ -z "$_LINE" ] && { echo "[FAIL] No saved link #$_N." >&2; return 1; }
+  _B=$(echo "$_LINE" | cut -d'|' -f1); _S=$(echo "$_LINE" | cut -d'|' -f2); _L=$(echo "$_LINE" | cut -d'|' -f3); _T=$(echo "$_LINE" | cut -d'|' -f4); _PG=$(echo "$_LINE" | cut -d'|' -f5); _BS=$(echo "$_LINE" | cut -d'|' -f6)
+  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
+  extract_image_zips_generic "$_PG" "$_BS" "$_T" "$_S" >> /tmp/novaler_links.txt
+  grep -E '^[^|]+\|https?://[^|]*(_multi|_usb|_mmc|_multiboot)\.zip' /tmp/novaler_links.txt | grep -vi 'recovery' > /tmp/novaler_links_clean.txt 2>/dev/null || : > /tmp/novaler_links_clean.txt
+  sort -u /tmp/novaler_links_clean.txt > /tmp/novaler_links_dedup.txt
+  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
+  cut -d'|' -f1 /tmp/novaler_links_dedup.txt | sort -u > /tmp/novaler_labels.txt
+  while IFS= read -r _LBL; do
+    [ -z "$_LBL" ] && continue
+    grep -F "$_LBL|" /tmp/novaler_links_dedup.txt | sort -t'|' -k2 | while IFS='|' read -r _L2 _U; do _D=$(echo "$_U" | grep -oE '[0-9]{8}' | sort -n | tail -1); [ -z "$_D" ] && _D="00000000"; echo "$_D|$_L2|$_U"; done | sort -r | head -1 | cut -d'|' -f2- >> /tmp/novaler_links.txt
+  done < /tmp/novaler_labels.txt
+  sort -u /tmp/novaler_links.txt -o /tmp/novaler_links.txt
+  awk -F'|' '!seen[$2]++' /tmp/novaler_links.txt > /tmp/novaler_links2.txt && mv /tmp/novaler_links2.txt /tmp/novaler_links.txt
+  cat /tmp/novaler_links.txt
+}
+
+web_official_servers() {
+  # V6.103: official per-device image servers - the SAME URLs the panel fetches
+  # from, listed as clickable links. Output: LABEL|URL lines. Novaler gets its
+  # official website + its per-model downloads page. No mirrors, official only.
+  if is_novaler; then
+    _SLUG=$(novaler_image_slug)
+    echo "Novaler - Official Website|https://www.novaler.com/"
+    echo "Novaler - Official Downloads (this model)|$(novaler_official_page)"
+    echo "OpenATV 8.1 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_SLUG"
+    echo "OpenATV 8.0 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_SLUG"
+    echo "Egami 11.0 (this model)|https://image.egami-image.com/11.0/index.php?open=$_SLUG"
+    echo "OpenBH 6.0 (index)|https://images.openbh.net/6.0/"
+    echo "PurE2 7.6 (this model)|https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_SLUG/"
+    return 0
+  fi
+  _DM=$(device_image_exact_model); _DBRAND="${_DM%%:*}"; _DMODEL="${_DM##*:}"
+  if [ "$_DMODEL" = "AMBIG" ] || [ -z "$_DMODEL" ] || [ "$_DBRAND" = "unknown" ]; then
+    echo "OpenATV - Official Server|https://images.mynonpublic.com/openatv/"
+    echo "OpenPLi - Official Server|https://openpli.org/download"
+    echo "OpenViX - Official Server|https://www.openvix.co.uk/"
+    echo "OpenBH - Official Server|https://images.openbh.net/"
+    echo "Egami - Official Server|https://image.egami-image.com/"
+    echo "PurE2 - Official Server|https://www.pur-e2.club/OU/images/"
+    echo "OpenSPA - Official Server|https://openspa.webhop.info/"
+    echo "OpenHDF - Official Server|https://v75.hdfreaks.cc/"
+    return 0
+  fi
+  _P=$(device_image_source_params "$_DBRAND:$_DMODEL"); [ -z "$_P" ] && return 1
+  _ATV=$(echo "$_P" | cut -d'|' -f1); _EGAMI=$(echo "$_P" | cut -d'|' -f2); _PLI=$(echo "$_P" | cut -d'|' -f3)
+  _VIX=$(echo "$_P" | cut -d'|' -f4); _BH=$(echo "$_P" | cut -d'|' -f5); _PURE2=$(echo "$_P" | cut -d'|' -f6)
+  echo "OpenATV 8.1 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_ATV"
+  echo "OpenATV 8.0 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_ATV"
+  echo "Egami 11.0 (this model)|https://image.egami-image.com/11.0/index.php?open=$_EGAMI"
+  [ -n "$_PLI" ] && echo "OpenPLi (this model)|https://openpli.org/download/$_PLI"
+  [ -n "$_VIX" ] && echo "OpenViX (this model)|https://www.openvix.co.uk/index.php/downloads/$_VIX/"
+  [ -n "$_BH" ] && echo "OpenBH (this model)|https://images.openbh.net/?b=6.0%2F$_BH"
+  [ -n "$_PURE2" ] && echo "PurE2 7.6 (this model)|https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_PURE2/"
+  echo "OpenSPA - Official Server|https://openspa.webhop.info/"
+  echo "OpenHDF 7.5 (this model)|https://v75.hdfreaks.cc/$_ATV/"
+  return 0
+}
+
 web_image_links_list() {
   rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
   if is_novaler; then
@@ -15916,6 +16165,8 @@ case "$1" in
   --web-packages-only) lock_startup_check; web_packages_only; exit $?;;
   --web-image-links) lock_startup_check; web_image_links; exit $?;;
   --web-image-links-list) lock_startup_check; web_image_links_list; exit $?;;
+  --web-official-servers) lock_startup_check; web_official_servers; exit $?;;
+  --web-my-link-zips) lock_startup_check; web_my_link_zips "$2"; exit $?;;
   --web-image-diagnose) lock_startup_check; web_image_diagnose; exit $?;;
   --web-image-pin) lock_startup_check; web_image_pin "$2"; exit $?;;
   --web-setup) lock_startup_check; web_setup_run; exit $?;;
