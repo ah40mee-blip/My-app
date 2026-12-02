@@ -14,6 +14,9 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.90 (2 Dec): NEW PLUGIN FuryCaster = #46 (appended - NO old number moved): user's VERBATIM command wget -q --no-check-certificate -O - https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh | /bin/sh - added to PLUGINS + PLUGINS_WEB, Streaming / IPTV category (Terminal CAT_STREAMING + WebUI CAT_WEB), BASICS list (now 21 plugins), cross_installer_url/label. FurySkin keeps its own verbatim command from V6.89.
+# V6.89 (2 Dec): FurySkin installer replaced with the user's VERBATIM command: wget -q "--no-check-certificate" https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh -O - | /bin/sh (streams straight to /bin/sh, no secure_run download/hash step).
+# V6.88 (2 Dec): ONE FAILURE NEVER STOPS THE LIST - install_plugins_one_by_one auto-continues in auto/batch mode or when stdin is not a terminal (WebUI): the old Continue? prompt read EOF in the WebUI and aborted the remaining 13 plugins after the first failure (that is why everything after FurySkin never got tried). SANITIZER V2: replaces ONLY the dangerous command segment with true instead of commenting the whole line, so multi-command lines like opkg install + killall keep their install part.
 # V6.87 (2 Dec): REBOOT LOCK MAX - Build With Basics NEVER stops/starts Enigma any more (Terminal + WebUI AUTO + wizard: selective_stop/start_enigma removed around channel list/restore - list activates on YOUR manual Restart at the end) + secure_run INSTALLER SANITIZER: every downloaded installer is scrubbed before it runs, lines calling reboot/shutdown/poweroff/halt/kexec/telinit, init <level>, kill/killall/pkill on enigma, systemctl/service restart of enigma, busybox reboot, init.d enigma restart/stop, sysrq-trigger are commented out + counted (this closes the ABSOLUTE-PATH bypass /sbin/reboot, /sbin/init 6, /usr/bin/killall -9 enigma2 that rebooted the box mid-Basics) + kill shim blocking kill <pid-of-enigma2>.
 # V6.86 (2 Dec): HOTKEY FIX - Remote Control Settings now MERGES assignments into the STOCK keymap (/usr/share/enigma2/keymap.xml - the file Enigma2 actually loads) keeping ALL default mappings, replacing only the assigned keys (also inside <device> blocks so stock device bindings cannot shadow them), and writes the same merged file to /etc/enigma2/keymap.xml. Old code wrote assigned-keys-only to /etc - hotkey never applied on images ignoring /etc, defaults lost on images loading it as full keymap. Reset restores both stock backups.
 # V6.85 (2 Dec): Build With Basics AUTO now installs the user-supplied BASICS list (20 plugins, in user order) ONE BY ONE instead of all 45: AJPanel + Chromium + MyStreamer + LukaConnect + LukaTV + FootOnsat + ServerColoring-Fury + FurySkin + Aglare + Epg-Grabber + EmuInstaller + oscam-by-lenuxsat + SimplySports + customchannelselection + SubExtractorLite + novalerStore + ipaudiplus + novalerdownloader + SubsSupportPro + AutoSub. Plain SubsSupport NOT included - it is not in the 45 and has no installer.
@@ -47,7 +50,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.87 - U-PANEL"
+_SCRIPT_VERSION="V 6.90 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -2407,8 +2410,8 @@ ACTIONS = {
     "web-fav": ("Ur Favourite Setup", True, ["--web-fav"]),
     "bootlogo": ("BootLogo (Manual)", True, ["--web-bootlogo"]),
 }
-PLUGINS_WEB = ["MyStreamer", "novalerdownloader", "AJPanel", "SubsSupportPro", "internet-speedtest", "EmuInstaller", "IPAudioPro", "Epg-Grabber", "EmilRemovePackage", "customchannelselection", "crashlogviewer", "cacheflush", "bitrate", "AutoZap-Recovery", "ArabicSavior", "SimplySports", "buttonpatcher", "FootOnsat", "LukaTV", "novalerStore", "ipaudiplus", "Aglare", "RaedQuickSignal", "NewVirtualKeyBoard", "AutoBiss", "auto-dcw-key-add", "FuryBiss", "hisnmuslim", "netusagepro", "quran", "myhits", "oscam-by-lenuxsat", "AutoSub", "SubExtractorLite", "FurySkin", "lukaatv-skin", "JediMakerXtream", "EnigmaPlay-Repo", "Chromium", "Novaler-Multiboot", "ServerColoring-Fury", "sherlockmod", "BouquetMakerXtream", "LukaConnect", "audioselectionpatcher"]
-CAT_WEB = [(1,"Streaming / IPTV",[1,19,31,37,39,43,44]), (2,"Sport",[7,16,18,21]), (3,"Sat and TV",[8,10,14,23,25,27,41,26]), (4,"Subtitles",[4,33,34]), (5,"Skins & UI",[22,35,36]), (6,"Emu & Keys & Biss",[6,32]), (7,"System & Tools",[2,5,9,11,12,13,15,17,24,29,40]), (8,"Stores",[3,20,38,42]), (9,"Islamic",[28,30]), (10,"Multiboot",[2,40])]
+PLUGINS_WEB = ["MyStreamer", "novalerdownloader", "AJPanel", "SubsSupportPro", "internet-speedtest", "EmuInstaller", "IPAudioPro", "Epg-Grabber", "EmilRemovePackage", "customchannelselection", "crashlogviewer", "cacheflush", "bitrate", "AutoZap-Recovery", "ArabicSavior", "SimplySports", "buttonpatcher", "FootOnsat", "LukaTV", "novalerStore", "ipaudiplus", "Aglare", "RaedQuickSignal", "NewVirtualKeyBoard", "AutoBiss", "auto-dcw-key-add", "FuryBiss", "hisnmuslim", "netusagepro", "quran", "myhits", "oscam-by-lenuxsat", "AutoSub", "SubExtractorLite", "FurySkin", "lukaatv-skin", "JediMakerXtream", "EnigmaPlay-Repo", "Chromium", "Novaler-Multiboot", "ServerColoring-Fury", "sherlockmod", "BouquetMakerXtream", "LukaConnect", "audioselectionpatcher", "FuryCaster"]
+CAT_WEB = [(1,"Streaming / IPTV",[1,19,31,37,39,43,44,46]), (2,"Sport",[7,16,18,21]), (3,"Sat and TV",[8,10,14,23,25,27,41,26]), (4,"Subtitles",[4,33,34]), (5,"Skins & UI",[22,35,36]), (6,"Emu & Keys & Biss",[6,32]), (7,"System & Tools",[2,5,9,11,12,13,15,17,24,29,40]), (8,"Stores",[3,20,38,42]), (9,"Islamic",[28,30]), (10,"Multiboot",[2,40])]
 for _n,_nm in enumerate(PLUGINS_WEB,1):
     ACTIONS["plugin-install-%d" % _n] = ("Install Plugin [%d] %s" % (_n,_nm), True, ["--web-plugin-install", str(_n)])
     ACTIONS["plugin-update-%d" % _n] = ("Update Plugin [%d] %s (Force Reinstall)" % (_n,_nm), True, ["--web-plugin-update", str(_n)])
@@ -2716,7 +2719,7 @@ def run_job(job):
     if not resolve_script():
         job["output"] = ("SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.\n"
                          "Run the script once from its real location, e.g.\n"
-                         "  sh /etc/enigma2/U-Panel-V6.87.sh\n"
+                         "  sh /etc/enigma2/U-Panel-V6.90.sh\n"
                          "then reload this page. No command was executed.\n")
         job["status"] = "done"
         return
@@ -3491,12 +3494,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.87"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.90"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
             if not _sp:
-                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.87.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
+                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.90.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
             def _do_restart():
                 time.sleep(2)
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4493,7 +4496,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.87").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.90").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -5830,7 +5833,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.87"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.90"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -7355,11 +7358,11 @@ echo "[ONLINE] Packages - ONLINE only, from the feed"
   sync
   ok "Packages Installed - No Reboot"
 }
-PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher"
+PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher FuryCaster"
 # V6.85 BASICS plugin list (user-supplied, 2 Dec) - in user order: AJPanel + Chromium + MyStreamer + LukaConnect + LukaTV + FootOnsat + ServerColoring-Fury + FurySkin + Aglare + Epg-Grabber + EmuInstaller + oscam-by-lenuxsat + SimplySports + customchannelselection + SubExtractorLite + novalerStore + ipaudiplus + novalerdownloader + SubsSupportPro + AutoSub.
 # NOTE: plain SubsSupport is NOT in the 45 and has NO installer - it is NOT in this list. Novaler-only entries (novalerStore / ipaudiplus / novalerdownloader) are auto-skipped on non-Novaler by plugin_allowed_by_device.
-BASICS_PLUGINS="3 39 1 44 19 18 41 35 22 8 6 32 16 10 34 20 21 2 4 33"
-CAT_STREAMING="1 19 31 37 39 43 44"
+BASICS_PLUGINS="3 39 1 44 19 18 41 35 22 8 6 32 16 10 34 20 21 2 4 33 46"
+CAT_STREAMING="1 19 31 37 39 43 44 46"
 CAT_SPORT="7 16 18 21"
 CAT_SATTV="8 10 14 23 25 27 41 26"
 CAT_SUBS="4 33 34"
@@ -7445,12 +7448,12 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
       for _FD in "$_EXT"/*/; do
         [ -d "$_FD" ] || continue
         _FDN=$(basename "$_FD" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
-        if [ "$_FDN" = "$_FRESH_KEY" ]; then echo "[$N/45] $NAME FRESH - old copy removed - installing from scratch"; rm -rf "$_FD"; break; fi
+        if [ "$_FDN" = "$_FRESH_KEY" ]; then echo "[$N/46] $NAME FRESH - old copy removed - installing from scratch"; rm -rf "$_FD"; break; fi
       done
     fi
   fi
   echo "------------------------------------------------------------"
-  echo "[$N/45] Installing $NAME... - Reboot Guard V5 ON"
+  echo "[$N/46] Installing $NAME... - Reboot Guard V5 ON"
   echo "------------------------------------------------------------"
   case "$NAME" in
     MyStreamer) secure_run "https://raw.githubusercontent.com/popking159/MyStreamer/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
@@ -7487,10 +7490,13 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     quran) secure_run "https://raw.githubusercontent.com/emil237/quran/main/installer.sh" "installer.sh" ;;
     AutoSub) secure_fetch_file "https://raw.githubusercontent.com/HBK2010/AutoSub/main/AutoSub.tar.gz" "/tmp/AutoSub.tar.gz" "AutoSub.tar.gz" && tar xzf /tmp/AutoSub.tar.gz -C /usr/lib/enigma2/python/Plugins/Extensions && rm -f /tmp/AutoSub.tar.gz ;;
     SubExtractorLite) secure_run "https://raw.githubusercontent.com/Arian7s/SubExtractorLite/main/installer.sh" "installer.sh" ;;
-    FurySkin) secure_run "https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh" "installer.sh" ;;
+    # V6.89 FurySkin = user's VERBATIM command (streams straight to /bin/sh, no secure_run):
+    FurySkin) wget -q "--no-check-certificate" https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh -O - | /bin/sh ;;
+    # V6.90 FuryCaster = user's VERBATIM command (streams straight to /bin/sh):
+    FuryCaster) wget -q --no-check-certificate -O - https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh | /bin/sh ;;
     lukaatv-skin) secure_run "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" "installer.sh" ;;
     EnigmaPlay-Repo) secure_run "https://raw.githubusercontent.com/Ahmadarjan1/EnigmaPlay-Repo/main/install.sh" "install.sh" ;;
-    Chromium) if ! opkg list 2>/dev/null | grep -q "^enigma2-plugin-extensions-chromium "; then echo "[$N/45] Chromium SKIP - not in this image's feed (no candidate - e.g. Python 3.14 image) - skipped, continuing"; return 3; fi; opkg install $_OPKG_FORCE enigma2-plugin-extensions-chromium ;;
+    Chromium) if ! opkg list 2>/dev/null | grep -q "^enigma2-plugin-extensions-chromium "; then echo "[$N/46] Chromium SKIP - not in this image's feed (no candidate - e.g. Python 3.14 image) - skipped, continuing"; return 3; fi; opkg install $_OPKG_FORCE enigma2-plugin-extensions-chromium ;;
     Novaler-Multiboot) secure_fetch_file "https://github.com/KhaledAli65/Slot/releases/download/v1.0.0/novalermultiboot.ipk" "/tmp/novalermultiboot.ipk" "novalermultiboot.ipk" && opkg install $_OPKG_FORCE /tmp/novalermultiboot.ipk && rm -f /tmp/novalermultiboot.ipk ;;
     ServerColoring-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/ServerColoring/main/fury/installer.sh" "installer.sh" ;;
     sherlockmod) secure_run "https://raw.githubusercontent.com/emil237/sherlockmod/main/installer.sh" "installer.sh" ;;
@@ -7499,14 +7505,14 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     oscam-by-lenuxsat) secure_run "https://dreambox4u.com/emilnabil237/emu/oscam-by-lenuxsat/installer.sh" "installer.sh" ;;
     JediMakerXtream) secure_run "https://raw.githubusercontent.com/biko-73/JediMakerXtream/main/installer.sh" "installer.sh" ;;
     audioselectionpatcher) secure_run "https://raw.githubusercontent.com/popking159/audioselectionpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    *) echo "[$N/45] $NAME - No direct installer - Skipped" ;;
+    *) echo "[$N/46] $NAME - No direct installer - Skipped" ;;
   esac
   _PRC=$?
   if [ "$_PRC" = "3" ]; then return 3; fi
-  if [ "$_PRC" != "0" ]; then echo "[$N/45] $NAME FAILED - rc=$_PRC - NOT installed"; return $_PRC; fi
+  if [ "$_PRC" != "0" ]; then echo "[$N/46] $NAME FAILED - rc=$_PRC - NOT installed"; return $_PRC; fi
   # V6.60: installer said 0 - prove it on disk before saying Done
-  if ! verify_plugin_installed "$NAME"; then echo "[$N/45] $NAME VERIFY-FAIL - installer exited 0 but plugin NOT found on disk (opkg/file copy inside installer failed) - NOT installed"; return 1; fi
-  echo "[$N/45] $NAME Done - No Reboot (VERIFIED on disk)"
+  if ! verify_plugin_installed "$NAME"; then echo "[$N/46] $NAME VERIFY-FAIL - installer exited 0 but plugin NOT found on disk (opkg/file copy inside installer failed) - NOT installed"; return 1; fi
+  echo "[$N/46] $NAME Done - No Reboot (VERIFIED on disk)"
   return 0
 }
 uninstall_plugin_by_num() {
@@ -7614,7 +7620,13 @@ install_plugins_one_by_one() {
       echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) SKIPPED - not in this image's feed - continuing to next plugin"
     elif [ "$_OBO_RC" != "0" ]; then
       ONE_BY_ONE_FAILED="$ONE_BY_ONE_FAILED [$_obo]$(plugin_name_by_num $_obo)"
-      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) FAILED (rc=$_OBO_RC) - stopped here - NOT installed"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) FAILED (rc=$_OBO_RC) - NOT installed"
+      # V6.88 AUTO-CONTINUE: in auto/batch mode (SETUP_BATCH=1 - Terminal Basics,
+      # WebUI Basics) OR when stdin is not a terminal (WebUI), NEVER stop the list
+      # on one failed plugin - log it and continue. The old prompt read EOF in
+      # the WebUI and aborted the remaining plugins after the first failure
+      # (that is why everything after FurySkin never even got tried).
+      if [ "$SETUP_BATCH" = "1" ] || [ ! -t 0 ]; then echo "[ONE-BY-ONE] AUTO mode: continuing to next plugin"; continue; fi
       printf "Continue to next plugin? (y/n): "; read _obo_cont
       case "$_obo_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT installed"; ONE_BY_ONE_STOPPED=1; return 1 ;; esac
     fi
@@ -8738,26 +8750,31 @@ secure_run() {
 import sys, re
 p = sys.argv[1]
 lines = open(p).read().splitlines(True)
-pats = [
-  r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?(reboot|shutdown|poweroff|halt|kexec)\b',
-  r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?telinit\b',
-  r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?init\s+[0-6]\b',
-  r'\b(killall|pkill|kill)\b[^\n]*enigma',
-  r'\bsystemctl\b[^\n]*(reboot|poweroff|halt|restart\s+.*enigma|enigma.*restart)',
-  r'\bservice\b[^\n]*enigma[^\n]*(restart|stop|start)',
-  r'sysrq-trigger',
-  r'\bbusybox\b[^\n]*(reboot|shutdown|poweroff|halt|telinit|\binit\s+[0-6])',
-  r'(/etc)?/init\.d/enigma2\b[^\n]*(restart|stop|start)',
+# V6.88 SEGMENT replacement (was: comment out the WHOLE line - that also killed
+# innocent commands sharing the line, e.g. 'opkg install x; killall -9 enigma2'
+# lost the opkg install too). Now ONLY the dangerous command segment is replaced
+# with 'true', the rest of the line still runs.
+pairs = [
+  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?(reboot|shutdown|poweroff|halt|kexec)\b[^\n;|&]*', r'\1 true'),
+  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?telinit\b[^\n;|&]*', r'\1 true'),
+  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?init\s+[0-6]\b[^\n;|&]*', r'\1 true'),
+  (r'\b(killall|pkill|kill)\b[^\n;|&]*enigma[^\n;|&]*', 'true'),
+  (r'\bsystemctl\b[^\n;|&]*(reboot|poweroff|halt|restart\s+.*enigma|enigma.*restart)[^\n;|&]*', 'true'),
+  (r'\bservice\b[^\n;|&]*enigma[^\n;|&]*(restart|stop|start)[^\n;|&]*', 'true'),
+  (r'[^;|&\n]*sysrq-trigger[^;|&\n]*', 'true'),
+  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?busybox\b[^\n;|&]*(reboot|shutdown|poweroff|halt|telinit|\binit\s+[0-6])[^\n;|&]*', r'\1 true'),
+  (r'(/etc)?/init\.d/enigma2\b[^\n;|&]*(restart|stop|start)[^\n;|&]*', 'true'),
 ]
 n = 0; out = []
 for ln in lines:
     s = ln.lstrip()
     if s.startswith('#'):
         out.append(ln); continue
-    if any(re.search(pt, ln) for pt in pats):
-        out.append('# [UPANEL-BLOCKED] ' + ln); n += 1
-    else:
-        out.append(ln)
+    new = ln
+    for pt, repl in pairs:
+        new, c = re.subn(pt, repl, new)
+        n += c
+    out.append(new)
 open(p, 'w').write(''.join(out))
 print(n)
 PYEOF
@@ -14076,6 +14093,7 @@ cross_installer_url() {
     quran) echo "https://raw.githubusercontent.com/emil237/quran/main/installer.sh" ;;
     subextractorlite) echo "https://raw.githubusercontent.com/Arian7s/SubExtractorLite/main/installer.sh" ;;
     furyskin) echo "https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh" ;;
+    furycaster) echo "https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh" ;;
     lukaatv-skin) echo "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" ;;
     enigmaplay-repo) echo "https://raw.githubusercontent.com/Ahmadarjan1/EnigmaPlay-Repo/main/install.sh" ;;
     servercoloring-fury) echo "https://raw.githubusercontent.com/islam-2412/ServerColoring/main/fury/installer.sh" ;;
@@ -14247,6 +14265,7 @@ cross_installer_label() {
     quran) echo "installer.sh" ;;
     subextractorlite) echo "installer.sh" ;;
     furyskin) echo "installer.sh" ;;
+    furycaster) echo "installer.sh" ;;
     lukaatv-skin) echo "installer.sh" ;;
     enigmaplay-repo) echo "install.sh" ;;
     servercoloring-fury) echo "installer.sh" ;;
