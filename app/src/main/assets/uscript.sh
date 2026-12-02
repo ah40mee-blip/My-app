@@ -14,6 +14,23 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.127 (2 Dec): RECONNECT PAGE - gloss is now INSIDE the braid itself: a thin white shine line runs along the top edge of each strand (and its over-caps), so the shine moves WITH the braid. The sweeping overlay gloss is removed. Style only.
+# V6.126 (2 Dec): RECONNECT PAGE - wave is now a real BRAID (dafeera): 3 strands (fuchsia / black / blue) woven over-under-over with alternating over-strand at every crossing, gloss sweep kept. Style only.
+# V6.125 (2 Dec): RECONNECT PAGE - ribbons now GLOSSY: a soft white shine sweeps slowly across each ribbon on its own (clipped to the ribbon shape), like light gliding over glossy silk. Black ribbon gloss is strongest so black silk reads glossy. Style only.
+# V6.124 (2 Dec): RECONNECT PAGE - ribbons INTERWEAVE instead of stacking like a flag: fuchsia rises bottom-left to top-right, blue falls top-left to bottom-right, black weaves through the middle crossing both. Each ribbon drifts its own direction/speed so crossings shift like moving fabric. Palette still fuchsia + black + blue only. Style only.
+# V6.123 (2 Dec): RECONNECT PAGE - wave palette now ONLY fuchsia + black + blue, no purple at all. Middle ribbon is a black silk band with a gloss sheen, between a fuchsia ribbon and a blue ribbon. Style only.
+# V6.122 (2 Dec): RECONNECT PAGE - wave redesigned to look NATURAL: tapered silk ribbons (filled shapes, thickness varies), soft blurred edges, each ribbon drifts on its own at a different speed/direction with gentle back-and-forth motion, no conveyor loop, no visible repetition. After Reconnect all ribbons speed up. Style only.
+# V6.121 (2 Dec): RECONNECT PAGE - wave now FLOWS continuously (ribbons stream left across the screen, seamless loop) instead of a subtle sway, plus a gentle vertical bob. After Reconnect it flows 4x faster. Style only.
+# V6.120 (2 Dec): RECONNECT PAGE - title forced to one line on any screen (nowrap + fluid font size). Style only.
+# V6.119 (2 Dec): RECONNECT PAGE - title on one line (Server Disconnected), card slightly wider, wave ribbons softer/more translucent like the screenshot. Style only.
+# V6.118 (2 Dec): RECONNECT PAGE RESTYLE - exact style from the screenshot: U-Panel Control header with U logo, silky fuchsia/purple/blue flowing wave ribbons, glossy black card, Server Disconnected, Reconnect Server pill button with refresh icon, Auto retry in 10s countdown. Waves sway slowly, move FASTER after Reconnect. No logic change.
+# V6.117 (2 Dec): RECONNECT SERVER - tiny standalone server on 8080 that takes over when the main Panel server dies: shows the Reconnect page (glossy black + moving waves) instead of the browser error page. Reconnect button restarts the main server, waves move FASTER while reconnecting, auto-redirect to Panel when back. Watchdog: 10s checks, Reconnect server after 1 dead check, main restart after 2.
+# V6.116 (2 Dec): CORRECTION - astra-sm package is BACK in Basics Packages (it was never the Abertis file). Abertis Astra (astra.conf download) was never a direct Basics step - it came via the external Khaled channel installer, already gone with the Channel step. Full Restore / Custom Restore All still run Abertis (outside Basics).
+# V6.115 (2 Dec): BUILD WITH BASICS - Channel List + BootLogo REMOVED (pick them manually from their own menus). Job page: fetch polling + auto-scroll to last line + in-page reconnect instead of browser error page.
+# V6.114 (2 Dec): KEYBOARD LAYOUT REWORK - rows pulled tight: row gap 12px->2px, row margin 4px/3px->2px, key padding 15px->12px, key font 22px->19px, so keys sit close together without overlapping and more rows fit on screen. SHIFT VISUAL - pressing SHIFT now re-labels every letter key itself to its capital (a->A, e-acute->E-acute) via refreshCaps(), and switching layout re-applies the caps labels; data-k still carries the base char so sending is unchanged. No Google-keyboard styling, layout and theme untouched.
+# V6.113 (2 Dec): NVKB FINAL - NVKB mode now sends ONLY via OpenWebif remotecontrol (the remote path). uinput is NOT used in NVKB mode anymore: its write 'succeeded' even when Enigma never opened the device, so the char died silently and the old RC fallback never ran. With the InputAsciiActions/gotAsciiCode keymap (Fix NVKB typing + one Restart Enigma) NVKB reads the remote-sent key. Shift/AltGr now press + release around the key. MULTIBOOT INJECT FIX - flashing an HDD slot used to silently inject NOTHING when the running image has no NovalerMultiBootHDD plugin (cp failed with 2>/dev/null), so the new slot booted with no Multiboot menu. New upanel_plugin_inject_files() helper (used by install_image step 5/5 + inject_to_slot): copies plugin + engine + conf, falls back to the other mode's files when this mode's plugin is missing, and prints a clear [INJECT-WARN] instead of silent success.
+# V6.112 (2 Dec): HEADER - device logo in the header made smaller (pill PNG 18px, SVG badge 24px). MULTIBOOT - new 'Flash Multiple Slots' in the MAIN Multiboot Manager menu (Images section): pick a slot + an image per row, add rows, type FLASH once, and the slots flash one by one in order (each target slot erased; current slot + slot 5 refused; a failed slot is logged and the next one continues). New shell web_flash_multi() + --web-flash-multi flag + WebUI /multiboot/flash-multi handler.
+# V6.111 (2 Dec): HEADER - device model text removed from the header everywhere; the brand LOGO now shows in the header on every page EXCEPT the home page (the device card there already shows logo+model). FLASH - confirmation accepts FLASH in any case (was case-sensitive, so typing 'flash' silently reloaded the form); slot dropdown now offers ALL slots 1-50 (SD 6-20 / HDD 21-50) instead of only detected slots, so freshly partitioned HDD slots can be picked; validation accepts 1-50, refuses slot 5. KEYBOARD - NVKB page now shows whether the U-Panel-Keyboard uinput device is visible to the receiver and keeps the Restart Enigma button visible (Enigma must start AFTER the keyboard device exists to receive keys).
 # V6.110 (2 Dec): HEADER RESTORED - Back button + logo pill removed from header (header = U-PANEL + MODEL + Online). LOGO MOVES TO DEVICE BOX - Device box row = logo + MODEL in CAPITAL, "Device" label removed, all brands. BACK BUTTON - "Back to Panel" in menus replaced by one-step Back (history.back, fallback home). AX FIX - axhd60/axhd61 detected as AX, not Mutant. KEYBOARD NVKB - NVKB mode now sends as a keyboard (uinput) press first (NVKB reads chars via gotAsciiCode/InputAsciiActions from a keyboard device, not from remote presses), RC press only as fallback if uinput is unavailable + Restart Enigma button on the keyboard page (keymap loads when Enigma starts). KEYBOARD LOOK - wider box (negative margins + 6px gaps), keys rounded-rectangle like Google keyboard, no-wrap labels (GREEN/YELLOW no longer split), neon glow behind every key in the exact Panel theme color (_glow). IMAGES - scan depth 3->6 (images in deeper folders were invisible) + empty-state card on /images (scanned locations + Diagnose) instead of a blank page.
 # V6.109 (2 Dec): HEADER - model name only next to the logo (logo already carries the brand): e.g. NOVALER logo + MULTIBOX PRO, OCTAGON logo + SF8008
 # V6.108 (2 Dec): HEADER - real device brand logos (miniature official logos, embedded PNG) replace the drawn badge; logo in white/black pill + device name in CAPITAL
@@ -81,7 +98,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.110 - U-PANEL"
+_SCRIPT_VERSION="V 6.127 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -2513,11 +2530,11 @@ def _remote_settings_html(_profile, _saved=False, _reset=False):
 
 def _basics_wizard_html(step):
     st = BASICS_STATE
-    steps = ["1) " + _tr("Packages"), "2) " + _tr("Plugins"), "3) " + _tr("Channel List"), "4) " + _tr("BootLogo Auto"), "5) " + _tr("Restore Files")]
+    steps = ["1) " + _tr("Packages"), "2) " + _tr("Plugins"), "3) " + _tr("Restore Files")]
     head = "<h1>%s</h1><p class='small'>" % _tr("Build With Basics - Wizard") + " - ".join(steps) + "</p>"
-    summ = "<div class='card'><b>%s</b><br><span class='small'>%s: %s<br>%s: %s<br>%s: %s</span></div>" % (_tr("Your choices so far:"), _tr("Plugins"), html.escape(st.get("plugins", "-") or "-"), _tr("Channel List"), html.escape(st.get("channel", "-") or "-"), _tr("Restore"), html.escape(st.get("restore", "-") or "-"))
+    summ = "<div class='card'><b>%s</b><br><span class='small'>%s: %s<br>%s: %s</span></div>" % (_tr("Your choices so far:"), _tr("Plugins"), html.escape(st.get("plugins", "-") or "-"), _tr("Restore"), html.escape(st.get("restore", "-") or "-"))
     if step == 1:
-        body = head + "<div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Step 1 - Packages + Safety Snapshot"), _tr("Takes a safety snapshot (BeforeSetup) and installs system packages. No choice here - press Start.")) + summ + "<form method='post' action='/basics-run?step=1'><button>" + _tr("START - Step 1") + "</button></form>" + _back_link() + ""
+        body = head + "<div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Step 1 - Packages + Safety Snapshot"), _tr("Takes a safety snapshot (BeforeSetup) and installs system packages. No Channel List, no BootLogo here - pick those manually from their own menus. The Abertis Astra file is NOT installed by Basics - use Enigma Tools > Abertis Astra. No choice here - press Start.")) + summ + "<form method='post' action='/basics-run?step=1'><button>" + _tr("START - Step 1") + "</button></form>" + _back_link() + ""
     elif step == 2:
         cats = ""
         for _cid, _title, _nums in CAT_WEB:
@@ -2528,15 +2545,6 @@ def _basics_wizard_html(step):
                 cats += "<label style='display:flex;align-items:center;gap:10px;margin:8px 0'><input type='checkbox' name='plugin' value='%d'%s style='width:auto;flex:0 0 auto;margin:0;padding:0'> %s</label><br>" % (_n, _chk, html.escape(_nm))
             cats += "</div>"
         body = head + summ + "<form method='post' action='/basics-run?step=2'><div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Step 2 - Pick Plugins"), _tr("Tick what you want - same plugin grouping as in the Terminal.")) + cats + "<button>" + _tr("Install Plugins - Next") + "</button></form><a href='/basics?step=1'>" + _tr("Back") + "</a>"
-    elif step == 3:
-        chans = [("khaled", "Khaled Ali"), ("none", _tr("No - keep current channel list"))]
-        radios = ""
-        for _code, _desc in chans:
-            _chk = " checked" if st.get("channel", "khaled") == _code else ""
-            radios += "<label><input type='radio' name='channel' value='%s'%s> %s</label><br>" % (_code, _chk, html.escape(_desc))
-        body = head + summ + "<form method='post' action='/basics-run?step=3'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 3 - Channel List"), _tr("Khaled Ali channel list. Enigma stops and starts again - no reboot.")) + radios + "</div><button>" + _tr("Install Channel List - Next") + "</button></form><a href='/basics?step=2'>" + _tr("Back") + "</a>"
-    elif step == 4:
-        body = head + summ + "<form method='post' action='/basics-run?step=4'><div class='card'><b>%s</b><br><span class='small'>%s</span></div><button>" % (_tr("Step 4 - BootLogo Auto"), _tr("Auto by your image + device. A file with Novaler in its name is for Novaler devices only - the rest are for general devices. No choice here - press Start.")) + _tr("Install BootLogo Auto - Next") + "</button></form><a href='/basics?step=3'>" + _tr("Back") + "</a>"
     else:
         opts = [("all", _tr("Files - All (full files restore)")), ("channels", _tr("Channels Only (bouquets+lamedb)")), ("skin", _tr("Skin")), ("emu", _tr("Emu (Oscam config + binaries)")), ("keys", _tr("Keys (autosub/groqapi)")), ("network", _tr("Network (hostname/resolv/interfaces)"))]
         boxes = ""
@@ -2544,7 +2552,7 @@ def _basics_wizard_html(step):
         for _code, _desc in opts:
             _chk = " checked" if _code in _sel else ""
             boxes += "<label style='display:flex;align-items:center;gap:10px;margin:8px 0'><input type='checkbox' name='restore' value='%s'%s style='width:auto;flex:0 0 auto;margin:0;padding:0'> %s</label><br>" % (_code, _chk, html.escape(_desc))
-        body = head + summ + "<form method='post' action='/basics-run?step=5'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 5 - Restore Files (optional)"), _tr("From your backup. Tick nothing to skip restore.")) + boxes + "</div><button>" + _tr("Finish - Restore (optional)") + "</button></form><a href='/basics?step=4'>" + _tr("Back") + "</a>"
+        body = head + summ + "<form method='post' action='/basics-run?step=3'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 3 - Restore Files (optional)"), _tr("From your backup. Tick nothing to skip restore.")) + boxes + "</div><button>" + _tr("Finish - Restore (optional)") + "</button></form><a href='/basics?step=2'>" + _tr("Back") + "</a>"
     return body
 
 ACTIONS = {
@@ -3000,6 +3008,10 @@ def run_job(job):
             _env = dict(os.environ)
             if job.get("flash_path"): _env["U_PANEL_FLASH_PATH"] = job["flash_path"]
             out = _run_live(job, ["sh", SCRIPT, "--web-flash"], input_data=job.get("input", ""), env=_env)
+        elif job.get("kind") == "flash-multi":
+            _env = dict(os.environ)
+            if job.get("flash_multi_file"): _env["U_PANEL_FLASH_MULTI"] = job["flash_multi_file"]
+            out = _run_live(job, ["sh", SCRIPT, "--web-flash-multi"], input_data="", env=_env)
         elif job["action"] == "reboot":
             out = "Rebooting receiver...\n"; job["output"] = out
             subprocess.Popen(["/sbin/reboot"])
@@ -3572,23 +3584,34 @@ def _nvkb_rc(_code):
     return False
 
 def _kbd_send_nvkb(_ch, _lay="gb"):
-    # V6.110: NewVirtualKeyBoard reads typed chars ONLY via gotAsciiCode
-    # from the InputAsciiActions keymap context - and that context listens
-    # to a KEYBOARD device, not to remote-control presses. So send every
-    # key as a keyboard (uinput) press first, exactly like Stock mode.
-    # RC press (OpenWebif remotecontrol) is only a fallback if the uinput
-    # device is unavailable - it never runs when uinput succeeded, so no
-    # char can ever be typed twice.
-    if _kbd_send_char(_ch, _lay):
-        return True
+    # V6.113 FINAL: NVKB mode sends ONLY via OpenWebif remotecontrol
+    # (the remote path - the same path the panel remote uses). uinput is
+    # NOT used here: a uinput write "succeeds" even when Enigma never
+    # opened the device (it is created after Enigma started), so the char
+    # died silently AND the old RC fallback below it never ran. With the
+    # InputAsciiActions/gotAsciiCode keymap entries (Fix NVKB typing +
+    # Restart Enigma once) NVKB reads the remote-sent key.
     _special = {"__BS__": 14, "__ENTER__": 28, "__LEFT__": 105, "__RIGHT__": 106, "__SPACE__": 57, "__TAB__": 15}
     if _ch in _special: return _nvkb_rc(_special[_ch])
     if _ch == " ": return _nvkb_rc(57)
     _presses = _kbd_resolve(_ch, _lay)
-    if _presses is None: return False
+    if _presses is None:
+        if _ch in _KBD_AR:
+            _kn, _sh = _KBD_AR[_ch]; _presses = [(_kn, _sh, False)]
+        elif len(_ch) == 1 and _ch.isupper() and _ch.lower() in _KBD_KEYCODES:
+            _presses = [(_ch.lower(), True, False)]
+        elif _ch in _KBD_KEYCODES:
+            _presses = [(_ch, False, False)]
+        elif _ch in _KBD_SYM:
+            _kn, _sh = _KBD_SYM[_ch]; _presses = [(_kn, _sh, False)]
+        else:
+            return False
     for _kn, _sh, _ag in _presses:
+        if _ag and not _nvkb_rc(100): return False
         if _sh and not _nvkb_rc(42): return False
         if not _nvkb_rc(_KBD_KEYCODES[_kn]): return False
+        if _sh and not _nvkb_rc(42): return False
+        if _ag and not _nvkb_rc(100): return False
     return True
 
 
@@ -3777,7 +3800,7 @@ PWA_MANIFEST = '{"name":"U-Panel","short_name":"U-Panel","display":"standalone",
 PWA_HEAD = "<link rel='manifest' href='/manifest.json'><meta name='theme-color' content='#080808'><meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'><meta name='apple-mobile-web-app-title' content='U-Panel'><link rel='apple-touch-icon' href='/apple-touch-icon.png'>"
 PAGE_CSS = "<style>body{background:#080808;color:#eee;font-family:'Century Gothic','URW Gothic','Segoe UI',Tahoma,sans-serif;margin:0;padding:16px}h1{color:#fff;font-size:22px}a,button{display:block;background:linear-gradient(135deg,#006d77,#00b4c4);color:#fff;border:0;border-radius:10px;padding:16px;margin:10px 0;font-size:18px;text-align:center;text-decoration:none;width:100%;box-sizing:border-box}a,button{white-space:normal;overflow-wrap:anywhere}button.danger,a.danger{background:linear-gradient(135deg,#5c1212,#c0392b)}a.green,button.green{background:linear-gradient(135deg,#0f7a38,#22c55e)}a.signal,button.signal{background:linear-gradient(135deg,#4c1d95,#a855f7,#ec4899)}select{width:100%;padding:14px;font-size:18px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;box-sizing:border-box}.pill{display:inline-block;width:auto;padding:8px 18px;border-radius:20px;background:#333;margin:4px 4px 4px 0;font-size:15px}.pill.on{background:#7c3aed}.sigbar{height:16px;background:#333;border-radius:8px;overflow:hidden;margin:8px 0}.sigbar>div{height:100%}.sigwrap{display:flex;gap:8px;flex-wrap:wrap}.sigwrap a{flex:1}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.grid2 a{margin:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:88px;padding:18px 14px;font-size:17px;font-weight:bold;border-radius:22px;border:1px solid rgba(255,255,255,.3);text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 10px 22px rgba(0,0,0,.5)}.grid2 a.center{justify-content:center;text-align:center}.grid2 a.wide{grid-column:span 2;min-height:92px;padding:18px;font-size:19px}.ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:50%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);box-shadow:0 2px 6px rgba(0,0,0,.3)}.ic svg{width:22px;height:22px;display:block;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}a.dv{background:linear-gradient(135deg,#6a1b9a,#8e24aa 35%,#d81b96 65%,#ff2d78)}a.dr{background:linear-gradient(135deg,#e53935,#ff7043)}a.dg{background:linear-gradient(135deg,#3d5a80,#6b8cae)}a.dp{background:linear-gradient(135deg,#c2185b,#f06292)}a.dc{background:linear-gradient(135deg,#f9d423,#ff8c00)}a.dt{background:linear-gradient(135deg,#37474f,#101010)}a.dl{background:linear-gradient(135deg,#ff2d78,#8e24aa)}a.dc,a.dv,a.dr,a.dg,a.dp,a.dt,a.dl{position:relative;overflow:hidden;box-shadow:inset 0 -6px 12px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.45)}.banner{text-align:center;padding:4px 0 2px;margin:0}.banner .t{font-size:24px;font-weight:700;letter-spacing:3px;color:#fff}.banner .line{height:2px;background:linear-gradient(90deg,#6a1b9a,#ff2d78,#ff7043);border-radius:2px;margin:8px auto 4px;max-width:280px}.banner .sub{font-size:12px;color:#aaa}.sec{font-size:15px;font-weight:700;letter-spacing:1px;color:#c9c9ff;margin:14px 2px 6px}.sec.r{color:#ffb3a0}.sec.g{color:#9ec3e8}.sec.d{color:#aaa}.badge-new{display:inline-block;background:#f9d423;color:#000;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle}.card{background:#1c1c1c;border-radius:16px;padding:14px;margin:10px 0}.ok{color:#7dd87d}.small{font-size:13px;color:#aaa}pre{white-space:pre;overflow-x:auto;background:#000;padding:12px;border-radius:8px;font-size:13px}input:not([type=checkbox]):not([type=radio]){width:100%;padding:14px;font-size:18px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;box-sizing:border-box}label{display:flex;align-items:center;gap:10px;margin:8px 0}label input[type=checkbox]{width:auto;flex:0 0 auto;margin:0;padding:0}</style>"
 
-PREMIUM_CSS = "<style>body{background:radial-gradient(600px 300px at 85% -50px,rgba(0,102,255,.45),transparent),radial-gradient(500px 300px at 0% 0%,rgba(123,47,247,.4),transparent),#161638;color:#fff;max-width:480px;margin:0 auto;padding:16px 16px 96px;min-height:100vh}h1{color:#fff;font-size:24px;font-weight:800;letter-spacing:.3px}a,button{background:#1E1E4A;color:#fff;border:1px solid rgba(0,150,255,.45);border-radius:18px;padding:16px;margin:10px 0;font-size:17px;font-weight:600;text-align:center;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}a.primary,button.primary{background:linear-gradient(135deg,#2563EB,#38BDF8);color:#fff;border:0;box-shadow:0 0 20px rgba(56,189,248,.5),inset 0 1px 0 rgba(255,255,255,.4)}a.gold,button.gold{background:linear-gradient(135deg,#F59E0B,#FBBF24);color:#1A1405;border:0}a.danger,button.danger{background:linear-gradient(135deg,#E11D48,#FB7185);color:#fff;border:0;box-shadow:0 0 20px rgba(225,29,72,.4)}a.green,button.green{background:linear-gradient(135deg,#059669,#34D399);color:#fff;border:0;box-shadow:0 0 20px rgba(5,150,105,.4)}a.signal,button.signal{background:linear-gradient(135deg,#7C3AED,#C026D3);color:#fff;border:0;box-shadow:0 0 20px rgba(124,58,237,.4)}.card{background:linear-gradient(135deg,#1A1A3E,#22224A);border:1px solid rgba(0,150,255,.55);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 0 20px rgba(0,102,255,.3),0 8px 24px rgba(0,0,0,.4)}.sec{font-size:12px;font-weight:800;letter-spacing:2px;color:#7DD3FC;text-transform:uppercase;margin:20px 2px 8px}.sec.r{color:#F9A8D4}.sec.g{color:#67E8F9}.sec.d{color:#8FA3C4}.small{color:#A8B8D4;font-size:13px}.banner{text-align:center;padding:12px 0 4px;margin:0}.banner .t{font-size:28px;font-weight:900;letter-spacing:3px;color:#FFFFFF;text-shadow:0 0 24px rgba(56,189,248,.9),0 2px 8px rgba(0,0,0,.5)}.banner .line{height:4px;background:linear-gradient(90deg,#38BDF8,#818CF8,#C026D3);border-radius:2px;margin:12px auto 8px;max-width:280px;box-shadow:0 0 16px rgba(56,189,248,.8)}.banner .sub{font-size:13px;font-weight:600;color:#7DD3FC}.grid2 a{margin:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:88px;padding:18px 14px;font-size:16px;font-weight:700;border-radius:18px;color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px rgba(0,0,0,.4)}.grid2 a::after{display:none}.grid2 a.center{justify-content:center;text-align:center}.grid2 a.dv{background:linear-gradient(135deg,#7C3AED,#C026D3);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(192,38,211,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dr{background:linear-gradient(135deg,#DB2777,#F472B6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(244,114,182,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dg{background:linear-gradient(135deg,#10B981,#34D399);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(52,211,153,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dp{background:linear-gradient(135deg,#FB923C,#FACC15);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(250,204,21,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dc{background:linear-gradient(135deg,#F59E0B,#FBBF24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(251,191,36,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dt{background:linear-gradient(135deg,#0EA5E9,#22D3EE);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(34,211,238,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dl{background:linear-gradient(135deg,#2563EB,#38BDF8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(56,189,248,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.wide{background:linear-gradient(135deg,#7C3AED,#C026D3);color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 24px rgba(192,38,211,.5),0 8px 24px rgba(0,0,0,.45);grid-column:span 2;min-height:96px;padding:20px;font-size:19px}.grid2 a.wide.dc{background:linear-gradient(135deg,#7C3AED,#C026D3)}.grid2 a.wide.dv{background:linear-gradient(135deg,#2563EB,#38BDF8);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 24px rgba(56,189,248,.5),0 8px 24px rgba(0,0,0,.45)}.ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}.ic svg{width:22px;height:22px;display:block;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.grid2 a.dv .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dv .ic svg{stroke:#fff}.grid2 a.dr .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dr .ic svg{stroke:#fff}.grid2 a.dg .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dg .ic svg{stroke:#fff}.grid2 a.dp .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dp .ic svg{stroke:#fff}.grid2 a.dc .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dc .ic svg{stroke:#fff}.grid2 a.dt .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dt .ic svg{stroke:#fff}.grid2 a.dl .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dl .ic svg{stroke:#fff}.grid2 a.wide .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}.grid2 a.wide .ic svg{stroke:#fff}.grid2 a.wide .badge-new{background:linear-gradient(135deg,#FDE047,#F59E0B);color:#1A1405}select,input{background:#1E1E4A;color:#fff;border:1px solid rgba(0,150,255,.55);border-radius:14px}.pill{background:#1E1E4A;color:#fff}.pill.on{background:linear-gradient(135deg,#2563EB,#38BDF8);color:#fff}.sigbar{background:#2A2A5A}.up-head{display:flex;justify-content:space-between;align-items:center;padding:10px 2px 14px;position:sticky;top:0;background:rgba(22,22,56,.95);border-bottom:1px solid rgba(0,150,255,.35);z-index:10}.up-logo{font-size:21px;font-weight:900;letter-spacing:3px;color:#FFFFFF;text-shadow:0 0 16px rgba(56,189,248,.9)}.up-online{display:flex;align-items:center;gap:6px;font-size:12px;color:#C7D2FE;background:#1E1E4A;border:1px solid rgba(0,150,255,.55);padding:6px 12px;border-radius:999px}.up-online i{display:block;width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 10px rgba(34,197,94,.8)}.up-device{display:flex;align-items:center;gap:8px;min-width:0}.up-devlogo{display:flex;flex-shrink:0}.up-devlogo svg{width:32px;height:32px;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}.up-devlogo-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:9px}.up-devlogo-pill.light{background:#fff}.up-devlogo-pill.dark{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}.up-devlogo-pill img{height:26px;width:auto;max-width:150px;object-fit:contain;display:block}.up-devname{font-size:14px;font-weight:900;letter-spacing:1px;color:#fff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}.up-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:4px;justify-content:space-around;background:#12122E;border-top:1px solid rgba(0,150,255,.35);padding:10px 8px calc(10px + env(safe-area-inset-bottom))}.up-tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:8px 10px;font-size:11px;font-weight:700;color:#8FA3C4;background:none;border:0;box-shadow:none;border-radius:12px}.up-tabs a.on{color:#38BDF8;text-shadow:0 0 12px rgba(56,189,248,.8)}.badge-new{background:linear-gradient(135deg,#FDE047,#F59E0B);color:#1A1405}</style>"
+PREMIUM_CSS = "<style>body{background:radial-gradient(600px 300px at 85% -50px,rgba(0,102,255,.45),transparent),radial-gradient(500px 300px at 0% 0%,rgba(123,47,247,.4),transparent),#161638;color:#fff;max-width:480px;margin:0 auto;padding:16px 16px 96px;min-height:100vh}h1{color:#fff;font-size:24px;font-weight:800;letter-spacing:.3px}a,button{background:#1E1E4A;color:#fff;border:1px solid rgba(0,150,255,.45);border-radius:18px;padding:16px;margin:10px 0;font-size:17px;font-weight:600;text-align:center;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}a.primary,button.primary{background:linear-gradient(135deg,#2563EB,#38BDF8);color:#fff;border:0;box-shadow:0 0 20px rgba(56,189,248,.5),inset 0 1px 0 rgba(255,255,255,.4)}a.gold,button.gold{background:linear-gradient(135deg,#F59E0B,#FBBF24);color:#1A1405;border:0}a.danger,button.danger{background:linear-gradient(135deg,#E11D48,#FB7185);color:#fff;border:0;box-shadow:0 0 20px rgba(225,29,72,.4)}a.green,button.green{background:linear-gradient(135deg,#059669,#34D399);color:#fff;border:0;box-shadow:0 0 20px rgba(5,150,105,.4)}a.signal,button.signal{background:linear-gradient(135deg,#7C3AED,#C026D3);color:#fff;border:0;box-shadow:0 0 20px rgba(124,58,237,.4)}.card{background:linear-gradient(135deg,#1A1A3E,#22224A);border:1px solid rgba(0,150,255,.55);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 0 20px rgba(0,102,255,.3),0 8px 24px rgba(0,0,0,.4)}.sec{font-size:12px;font-weight:800;letter-spacing:2px;color:#7DD3FC;text-transform:uppercase;margin:20px 2px 8px}.sec.r{color:#F9A8D4}.sec.g{color:#67E8F9}.sec.d{color:#8FA3C4}.small{color:#A8B8D4;font-size:13px}.banner{text-align:center;padding:12px 0 4px;margin:0}.banner .t{font-size:28px;font-weight:900;letter-spacing:3px;color:#FFFFFF;text-shadow:0 0 24px rgba(56,189,248,.9),0 2px 8px rgba(0,0,0,.5)}.banner .line{height:4px;background:linear-gradient(90deg,#38BDF8,#818CF8,#C026D3);border-radius:2px;margin:12px auto 8px;max-width:280px;box-shadow:0 0 16px rgba(56,189,248,.8)}.banner .sub{font-size:13px;font-weight:600;color:#7DD3FC}.grid2 a{margin:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:88px;padding:18px 14px;font-size:16px;font-weight:700;border-radius:18px;color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px rgba(0,0,0,.4)}.grid2 a::after{display:none}.grid2 a.center{justify-content:center;text-align:center}.grid2 a.dv{background:linear-gradient(135deg,#7C3AED,#C026D3);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(192,38,211,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dr{background:linear-gradient(135deg,#DB2777,#F472B6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(244,114,182,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dg{background:linear-gradient(135deg,#10B981,#34D399);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(52,211,153,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dp{background:linear-gradient(135deg,#FB923C,#FACC15);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(250,204,21,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dc{background:linear-gradient(135deg,#F59E0B,#FBBF24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(251,191,36,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dt{background:linear-gradient(135deg,#0EA5E9,#22D3EE);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(34,211,238,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dl{background:linear-gradient(135deg,#2563EB,#38BDF8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(56,189,248,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.wide{background:linear-gradient(135deg,#7C3AED,#C026D3);color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 24px rgba(192,38,211,.5),0 8px 24px rgba(0,0,0,.45);grid-column:span 2;min-height:96px;padding:20px;font-size:19px}.grid2 a.wide.dc{background:linear-gradient(135deg,#7C3AED,#C026D3)}.grid2 a.wide.dv{background:linear-gradient(135deg,#2563EB,#38BDF8);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 24px rgba(56,189,248,.5),0 8px 24px rgba(0,0,0,.45)}.ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}.ic svg{width:22px;height:22px;display:block;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.grid2 a.dv .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dv .ic svg{stroke:#fff}.grid2 a.dr .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dr .ic svg{stroke:#fff}.grid2 a.dg .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dg .ic svg{stroke:#fff}.grid2 a.dp .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dp .ic svg{stroke:#fff}.grid2 a.dc .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dc .ic svg{stroke:#fff}.grid2 a.dt .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dt .ic svg{stroke:#fff}.grid2 a.dl .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dl .ic svg{stroke:#fff}.grid2 a.wide .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}.grid2 a.wide .ic svg{stroke:#fff}.grid2 a.wide .badge-new{background:linear-gradient(135deg,#FDE047,#F59E0B);color:#1A1405}select,input{background:#1E1E4A;color:#fff;border:1px solid rgba(0,150,255,.55);border-radius:14px}.pill{background:#1E1E4A;color:#fff}.pill.on{background:linear-gradient(135deg,#2563EB,#38BDF8);color:#fff}.sigbar{background:#2A2A5A}.up-head{display:flex;justify-content:space-between;align-items:center;padding:10px 2px 14px;position:sticky;top:0;background:rgba(22,22,56,.95);border-bottom:1px solid rgba(0,150,255,.35);z-index:10}.up-head .up-devlogo-pill img{height:18px;max-width:110px}.up-head .up-device svg{width:24px;height:24px}.up-logo{font-size:21px;font-weight:900;letter-spacing:3px;color:#FFFFFF;text-shadow:0 0 16px rgba(56,189,248,.9)}.up-online{display:flex;align-items:center;gap:6px;font-size:12px;color:#C7D2FE;background:#1E1E4A;border:1px solid rgba(0,150,255,.55);padding:6px 12px;border-radius:999px}.up-online i{display:block;width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 10px rgba(34,197,94,.8)}.up-device{display:flex;align-items:center;gap:8px;min-width:0}.up-devlogo{display:flex;flex-shrink:0}.up-devlogo svg{width:32px;height:32px;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}.up-devlogo-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:9px}.up-devlogo-pill.light{background:#fff}.up-devlogo-pill.dark{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}.up-devlogo-pill img{height:26px;width:auto;max-width:150px;object-fit:contain;display:block}.up-devname{font-size:14px;font-weight:900;letter-spacing:1px;color:#fff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}.up-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:4px;justify-content:space-around;background:#12122E;border-top:1px solid rgba(0,150,255,.35);padding:10px 8px calc(10px + env(safe-area-inset-bottom))}.up-tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:8px 10px;font-size:11px;font-weight:700;color:#8FA3C4;background:none;border:0;box-shadow:none;border-radius:12px}.up-tabs a.on{color:#38BDF8;text-shadow:0 0 12px rgba(56,189,248,.8)}.badge-new{background:linear-gradient(135deg,#FDE047,#F59E0B);color:#1A1405}</style>"
 _DEV_HDR_CACHE = {}
 def _device_header():
     # V6.109: (device MODEL in CAPITAL, brand key) for the header - logo already carries the brand name.
@@ -3874,8 +3897,13 @@ def _back_link():
 
 def _app_shell_top(path):
     if path.startswith("/login"): return ""
+    # V6.111: header = U-PANEL + device LOGO (no model text, ever).
+    # Home page ("/") shows logo+model in the device card, so the header stays clean there.
+    # Every other page shows the brand logo in the header.
+    if path == "/" or path.startswith("/?"):
+        return "<header class='up-head'><div class='up-logo'>U-PANEL</div><span class='up-online'><i></i>Online</span></header>"
     _lbl, _brand = _device_header()
-    return "<header class='up-head'><div class='up-logo'>U-PANEL</div><div class='up-device'><span class='up-devname'>" + html.escape(_lbl) + "</span></div><span class='up-online'><i></i>Online</span></header>"
+    return "<header class='up-head'><div class='up-logo'>U-PANEL</div><div class='up-device'>" + _device_logo_svg(_brand) + "</div><span class='up-online'><i></i>Online</span></header>"
 def _app_shell_bottom(path):
     if path.startswith("/login"): return ""
     _tabs = [("/", "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z", "Home"), ("/panel", "M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm0-7h5V5h-5v6zm6-6v6h5V5h-5zm0 7h5v6h-5v-6z", "Panel"), ("/live", "M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z", "Live TV"), ("/setting", "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z", "Settings")]
@@ -3974,7 +4002,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.110"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.127"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -4053,6 +4081,15 @@ class H(BaseHTTPRequestHandler):
             JOBS[jid] = {"action": action, "status": "starting", "output": "", "started": ""}
             threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
             self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
+        if u.path == "/job-data":
+            jid = (q.get("id") or [""])[0]
+            job = JOBS.get(jid)
+            if not job:
+                _b = b'{"error":"not-found"}'
+                self.send_response(404); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b))); self.end_headers(); self.wfile.write(_b); return
+            import json as _jj
+            _b = _jj.dumps({"status": job.get("status", ""), "output": job.get("output", "")[-12000:], "elapsed": int(time.time() - job.get("started_ts", time.time()))}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b))); self.end_headers(); self.wfile.write(_b); return
         if u.path == "/job":
             jid = (q.get("id") or [""])[0]
             job = JOBS.get(jid)
@@ -4061,7 +4098,7 @@ class H(BaseHTTPRequestHandler):
             label = _strip_parens(_tr(ACTIONS.get(job["action"], (job["action"],))[0]))
             _el = int(time.time() - job.get("started_ts", time.time()))
             if job["status"] in ("running", "starting"):
-                body = ("<meta http-equiv='refresh' content='3'><h1>%s</h1><p>⏳ " + _tr("Running...") + " " + _tr("started %s - %s seconds elapsed - page refreshes every 3 seconds.") + "</p><pre style='white-space:pre-wrap;word-break:break-word;background:#111;color:#0f0;padding:10px;border-radius:8px'>%s</pre><p class='small'>" + _tr("%s lines - keep this page open, the log streams line by line. Do not power off the receiver.") + "</p>" + _back_link() + "<script>window.scrollTo(0,document.body.scrollHeight);</script>") % (html.escape(label), job["started"], _el, html.escape(job["output"][-12000:]), job["output"].count(chr(10)))
+                body = ("<h1>%s</h1><p>\u23f3 " + _tr("Running...") + " " + _tr("started %s - %s seconds elapsed - live log below, auto-scrolls to the last line.") + "</p><pre id='upanel-log' style='white-space:pre-wrap;word-break:break-word;background:#111;color:#0f0;padding:10px;border-radius:8px;max-height:60vh;overflow:auto'>%s</pre><p class='small' id='upanel-status'>" + _tr("%s lines - keep this page open, the log streams line by line. Do not power off the receiver.") + "</p>" + _back_link() + "<script>var _jid='%s';var _log=document.getElementById('upanel-log');var _st=document.getElementById('upanel-status');function _scr(){_log.scrollTop=_log.scrollHeight;window.scrollTo(0,document.body.scrollHeight);}function _poll(){fetch('/job-data?id='+_jid).then(function(r){if(!r.ok)throw new Error('bad');return r.json();}).then(function(d){if(d.output!==undefined){_log.textContent=d.output;}if(d.status==='done'){location.reload();return;}_scr();setTimeout(_poll,2000);}).catch(function(){_st.textContent='Server not answering - retrying...';setTimeout(_poll,3000);});}_scr();_poll();</script>") % (html.escape(label), job["started"], _el, html.escape(job["output"][-12000:]), job["output"].count(chr(10)), jid)
             else:
                 extra = ""
                 if job.get("file") and os.path.exists(job["file"]):
@@ -4071,7 +4108,7 @@ class H(BaseHTTPRequestHandler):
                 reboot_btn = ""
                 if job["action"] in ("web-setup", "web-fav", "web-basics", "plugin-basket", "multiboot-repair-all", "fix-bootmenu", "backup-data", "backup-files", "backup-image", "smart-restore", "smart-restore-packages", "smart-restore-files", "custom-restore-plugins", "custom-restore-files", "custom-restore-all", "backup-manager-rollback", "backup-manager-rollback-plugins"):
                     reboot_btn = "<a class=\'danger\' href=\'/run?action=reboot\'>" + _tr("Reboot Receiver") + "</a>"
-                body = ("<h1>%s " + _tr("- Done - finished in %s seconds") + "</h1><pre>%s</pre>%s%s" + _back_link() + "") % (html.escape(label), _el, html.escape(job["output"][-8000:]), extra, reboot_btn)
+                body = ("<h1>%s " + _tr("- Done - finished in %s seconds") + "</h1><pre>%s</pre>%s%s" + _back_link() + "<script>window.scrollTo(0,document.body.scrollHeight);</script>") % (html.escape(label), _el, html.escape(job["output"][-8000:]), extra, reboot_btn)
             self.send_html(body); return
         if u.path == "/backups":
             body = "<h1>%s</h1><p class='small'>%s</p>" % (_tr("Backups"), _tr("Download a backup to your mobile, or delete old ones to free disk space."))
@@ -4221,14 +4258,18 @@ class H(BaseHTTPRequestHandler):
             if not ap or not os.path.exists(ap):
                 self.send_html("<h1>Not found</h1><a href='/images'>Back</a>", code=404); return
             cs = current_slot(); slot = (q.get("slot") or [""])[0]; typed = (q.get("typed") or [""])[0]
-            if not slot or typed != "FLASH":
+            if not slot or typed.strip().upper() != "FLASH":
                 opts = ""
-                for n in multiboot_slots():
-                    if str(n) == cs: opts += "<option value='%d' disabled>SLOT %d (running - cannot flash)</option>" % (n, n)
+                # V6.111: offer ALL slots 1-50 (SD 6-20 / HDD 21-50). multiboot_slots()
+                # only lists slots that already have a STARTUP/label, so HDD slots you
+                # just partitioned were invisible and could never be picked.
+                for n in sorted(set(multiboot_slots()) | set(range(1, 51))):
+                    if n == 5: opts += "<option value='5' disabled>SLOT 5 (hidden switcher - cannot flash)</option>"
+                    elif str(n) == cs: opts += "<option value='%d' disabled>SLOT %d (running - cannot flash)</option>" % (n, n)
                     else: opts += "<option value='%d'>SLOT %d</option>" % (n, n)
                 body = "<h1>Flash Image to Slot</h1><div class='card'><b>%s</b><br><span class='small'>Current slot: %s - it cannot be flashed. The target slot will be ERASED completely.</span></div><form method='get' action='/images/flash'><input type='hidden' name='path' value='%s'><label class='small'>Target slot:</label><select name='slot' style='width:100%%;padding:14px;font-size:18px'>%s</select><label class='small'>Type FLASH to confirm:</label><input name='typed' placeholder='FLASH'><button class='danger'>FLASH NOW</button></form><a href='/images'>Cancel</a>" % (html.escape(ap), html.escape(cs), html.escape(ap), opts)
                 self.send_html(body); return
-            if slot == cs or not slot.isdigit() or int(slot) not in multiboot_slots():
+            if slot == cs or not slot.isdigit() or not (1 <= int(slot) <= 50) or int(slot) == 5:
                 self.send_html("<h1>Bad slot</h1><a href='/images'>Back</a>", code=400); return
             jid = uuid.uuid4().hex[:8]
             JOBS[jid] = {"action": "flash-image", "kind": "flash", "flash_path": ap, "input": "\n%s\nFLASH\nn\n\n\n" % slot, "status": "starting", "output": "", "started": ""}
@@ -4979,7 +5020,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.110").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.127").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -5394,9 +5435,9 @@ class H(BaseHTTPRequestHandler):
                    ".c-blue{background:linear-gradient(180deg,#42a5f5,#0d47a1);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 14px rgba(33,150,243,.5)}"
                    ".c-red::before,.c-green::before,.c-yellow::before,.c-blue::before{background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent)}"
                    ".c-shot{background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "99;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 0 22px " + _glow + ";font-size:17px;padding:15px 3px}"
-                   ".shotprev{margin-top:3px;text-align:center}.shotprev a{display:block;text-decoration:none}.shotprev img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#000;display:block}.shotprev span{display:block;margin-top:4px;font-size:11px;letter-spacing:2px;color:" + _c2 + ";font-weight:bold}"
-                   "</style>") + "<style>.remotebox{background:#000000;border:1px solid rgba(255,255,255,.12);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}.remotebox .rgrid{gap:12px}.remotebox .rbtn{background:linear-gradient(180deg,#2a2a2a,#000000);border:1px solid rgba(255,255,255,.35);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -6px 10px rgba(0,0,0,.55),0 0 10px rgba(255,255,255,.10);color:#fff;font-weight:700;text-align:center;justify-content:center}.remotebox .rbtn::after{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));border-radius:24px 24px 0 0;pointer-events:none;z-index:0}.remotebox .c-ok{background:linear-gradient(180deg,#3a3a3a,#0a0a0a);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.14),0 0 12px rgba(255,255,255,.12)}.kbd-display{min-height:44px;padding:10px 12px;margin-bottom:6px;background:#000000;border:none;border-bottom:1px solid rgba(255,255,255,.12);border-radius:12px 12px 0 0;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:4px 2px 6px;line-height:1.5}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:15px 2px;font-size:22px;font-weight:700}.kbgrid .rgrid{margin-top:4px !important;gap:12px !important}</style>"
-            body = "<h1>Receiver Keyboard</h1>" + css + "<style>.kb-wide{margin-left:-10px;margin-right:-10px}.kb-wide .rgrid{gap:6px !important}.kb-wide .rbtn{border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -6px 10px rgba(0,0,0,.55),0 0 16px " + _glow + ",0 0 34px " + _glow + "}.kb-wide .rbtn::after{border-radius:14px 14px 0 0}.kb-wide .kkey{padding:13px 2px;font-size:20px;white-space:nowrap}.kb-wide .rckey{font-size:16px}</style>" + "<div class='remotebox kb-wide' style='margin-top:3px'>"
+                   ".shotprev{margin-top:2px;text-align:center}.shotprev a{display:block;text-decoration:none}.shotprev img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#000;display:block}.shotprev span{display:block;margin-top:4px;font-size:11px;letter-spacing:2px;color:" + _c2 + ";font-weight:bold}"
+                   "</style>") + "<style>.remotebox{background:#000000;border:1px solid rgba(255,255,255,.12);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}.remotebox .rgrid{gap:2px}.remotebox .rbtn{background:linear-gradient(180deg,#2a2a2a,#000000);border:1px solid rgba(255,255,255,.35);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -6px 10px rgba(0,0,0,.55),0 0 10px rgba(255,255,255,.10);color:#fff;font-weight:700;text-align:center;justify-content:center}.remotebox .rbtn::after{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));border-radius:24px 24px 0 0;pointer-events:none;z-index:0}.remotebox .c-ok{background:linear-gradient(180deg,#3a3a3a,#0a0a0a);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.14),0 0 12px rgba(255,255,255,.12)}.kbd-display{min-height:44px;padding:10px 12px;margin-bottom:6px;background:#000000;border:none;border-bottom:1px solid rgba(255,255,255,.12);border-radius:12px 12px 0 0;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:4px 2px 6px;line-height:1.5}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:12px 1px;font-size:19px;font-weight:700}.kbgrid .rgrid{margin-top:2px !important;gap:2px !important}</style>"
+            body = "<h1>Receiver Keyboard</h1>" + css + "<style>.kb-wide{margin-left:-10px;margin-right:-10px}.kb-wide .rgrid{gap:2px !important}.kb-wide .rbtn{border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -6px 10px rgba(0,0,0,.55),0 0 16px " + _glow + ",0 0 34px " + _glow + "}.kb-wide .rbtn::after{border-radius:14px 14px 0 0}.kb-wide .kkey{padding:12px 1px;font-size:19px;white-space:nowrap}.kb-wide .rckey{font-size:16px}</style>" + "<div class='remotebox kb-wide' style='margin-top:2px'>"
             body += "<div id='kbdecho' class='kbd-display' dir='auto'></div>"
             body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا. اختار لغة الكيبورد اللي زي لغة كيبورد الرسيفر (EN-GB / EN-US / EN-AU / FR). لو الكيبورد اللي على الشاشة هو NewVirtualKeyBoard اختار وضع NewVirtualKeyBoard فوق. العربي بيكتب بس لو لغة كيبورد الرسيفر عربي.</div>"
             _nvkb_fixed = False
@@ -5409,52 +5450,55 @@ class H(BaseHTTPRequestHandler):
             if not _nvkb_fixed:
                 body += "<form method='post' action='/keyboard/fix-nvkb'><button>" + _tr("Fix NVKB typing") + "</button></form>"
             if _nvkb_fixed:
-                body += "<div class='kbd-note'>لو الكتابة مش بتظهر في NVKB، دوس Restart Enigma مرة واحدة - الـ keymap بيتطبق لما إنجما تبدأ.</div><a href='/run?action=enigma-restart'>" + _tr("Restart Enigma") + "</a>"
+                # V6.113: NVKB mode sends via remotecontrol - no uinput
+                # device needed. Keymap applies when Enigma starts.
+                body += "<div class='kbd-note'>وضع NVKB بيبعت عن طريق الريموت - لو الكتابة مش بتظهر دوس Restart Enigma مرة واحدة عشان الـ keymap يتطبق.</div>"
+                body += "<a href='/run?action=enigma-restart'>" + _tr("Restart Enigma") + "</a>"
             
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:3px'><button type='button' class='rbtn laybtn c-ok' id='btn-mode-stock' data-mode='stock' style='font-size:13px;padding:10px 2px'>Stock</button><button type='button' class='rbtn laybtn' id='btn-mode-nvkb' data-mode='nvkb' style='font-size:13px;padding:10px 2px'>NewVirtualKeyBoard</button></div>"
-            body += "<div class='rgrid' style='grid-template-columns:repeat(4,1fr);margin-top:3px'><button type='button' class='rbtn laybtn c-ok' id='btn-gb' data-lay='gb' style='font-size:13px;padding:10px 2px'>EN-GB</button><button type='button' class='rbtn laybtn' id='btn-us' data-lay='us' style='font-size:13px;padding:10px 2px'>EN-US</button><button type='button' class='rbtn laybtn' id='btn-au' data-lay='au' style='font-size:13px;padding:10px 2px'>EN-AU</button><button type='button' class='rbtn laybtn' id='btn-fr' data-lay='fr' style='font-size:13px;padding:10px 2px'>FR</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:2px'><button type='button' class='rbtn laybtn c-ok' id='btn-mode-stock' data-mode='stock' style='font-size:13px;padding:10px 2px'>Stock</button><button type='button' class='rbtn laybtn' id='btn-mode-nvkb' data-mode='nvkb' style='font-size:13px;padding:10px 2px'>NewVirtualKeyBoard</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:repeat(4,1fr);margin-top:2px'><button type='button' class='rbtn laybtn c-ok' id='btn-gb' data-lay='gb' style='font-size:13px;padding:10px 2px'>EN-GB</button><button type='button' class='rbtn laybtn' id='btn-us' data-lay='us' style='font-size:13px;padding:10px 2px'>EN-US</button><button type='button' class='rbtn laybtn' id='btn-au' data-lay='au' style='font-size:13px;padding:10px 2px'>EN-AU</button><button type='button' class='rbtn laybtn' id='btn-fr' data-lay='fr' style='font-size:13px;padding:10px 2px'>FR</button></div>"
             body += "<div id='kb-gb' class='kbgrid'>"
             for _lay in ["gb", "us", "au"]:
                 if _lay != "gb":
                     body += "<div id='kb-%s' class='kbgrid' style='display:none'>" % _lay
                 for _row in ["qwertyuiop", "asdfghjkl", "zxcvbnm"]:
-                    body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
+                    body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:2px'>" % len(_row)
                     for _ch in _row:
                         body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (_ch, _ch)
                     body += "</div>"
-                body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey shiftbtn'>SHIFT</button><button type='button' class='rbtn kkey' data-k='.'>.</button><button type='button' class='rbtn kkey' data-k=','>,</button></div>"
+                body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr;margin-top:2px'><button type='button' class='rbtn kkey shiftbtn'>SHIFT</button><button type='button' class='rbtn kkey' data-k='.'>.</button><button type='button' class='rbtn kkey' data-k=','>,</button></div>"
                 body += "</div>"
             body += "<div id='kb-fr' class='kbgrid' style='display:none'>"
             for _row in [["&", "é", '"', "'", "(", "-", "è", "_", "ç", "à", ")", "="], ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p", "^", "$"], ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m", "ù", "*"], ["w", "x", "c", "v", "b", "n", ",", ";", ":", "!", "<"]]:
-                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
+                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:2px'>" % len(_row)
                 for _ch in _row:
                     body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (html.escape(_ch, quote=True), html.escape(_ch))
                 body += "</div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey shiftbtn'>SHIFT</button><button type='button' class='rbtn kkey' data-k='.'>.</button><button type='button' class='rbtn kkey' data-k='?'>?</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr;margin-top:2px'><button type='button' class='rbtn kkey shiftbtn'>SHIFT</button><button type='button' class='rbtn kkey' data-k='.'>.</button><button type='button' class='rbtn kkey' data-k='?'>?</button></div>"
             body += "</div>"
             body += "<div id='kb-ar' class='kbgrid' style='display:none'>"
             for _row in ["ضصثقفغعهخحجد", "شسيبلاتنمؤة", "ئءؤرلاىةوزظذ"]:
-                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
+                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:2px'>" % len(_row)
                 for _ch in _row:
                     body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (_ch, _ch)
                 body += "</div>"
             body += "</div>"
             body += "<div id='kb-num' class='kbgrid' style='display:none'>"
             for _row in ["1234567890", "-=/;:()", ".,?!@#$%&*"]:
-                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:3px'>" % len(_row)
+                body += "<div class='rgrid' style='grid-template-columns:repeat(%d,1fr);margin-top:2px'>" % len(_row)
                 for _ch in _row:
                     body += "<button type='button' class='rbtn kkey' data-k='%s'>%s</button>" % (html.escape(_ch, quote=True), html.escape(_ch))
                 body += "</div>"
-            body += "<div class='rgrid' style='grid-template-columns:repeat(10,1fr);margin-top:3px'><button type='button' class='rbtn kkey' data-k='&#x27;'>'</button><button type='button' class='rbtn kkey' data-k='&quot;'>&quot;</button><button type='button' class='rbtn kkey' data-k='_'>_</button><button type='button' class='rbtn kkey' data-k='+'>+</button><button type='button' class='rbtn kkey' data-k='<'>&lt;</button><button type='button' class='rbtn kkey' data-k='>'>&gt;</button><button type='button' class='rbtn kkey' data-k='{'>{</button><button type='button' class='rbtn kkey' data-k='}'>}</button><button type='button' class='rbtn kkey' data-k='|'>|</button><button type='button' class='rbtn kkey' data-k='~'>~</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:repeat(10,1fr);margin-top:2px'><button type='button' class='rbtn kkey' data-k='&#x27;'>'</button><button type='button' class='rbtn kkey' data-k='&quot;'>&quot;</button><button type='button' class='rbtn kkey' data-k='_'>_</button><button type='button' class='rbtn kkey' data-k='+'>+</button><button type='button' class='rbtn kkey' data-k='<'>&lt;</button><button type='button' class='rbtn kkey' data-k='>'>&gt;</button><button type='button' class='rbtn kkey' data-k='{'>{</button><button type='button' class='rbtn kkey' data-k='}'>}</button><button type='button' class='rbtn kkey' data-k='|'>|</button><button type='button' class='rbtn kkey' data-k='~'>~</button></div>"
             body += "</div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr 3fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn laybtn' id='btn-num' data-lay='num' style='font-size:17px;padding:15px 2px'>123</button><button type='button' class='rbtn laybtn' id='btn-ar' data-lay='ar' style='font-size:17px;padding:15px 2px'>عربي</button><button type='button' class='rbtn kkey' data-k='__LEFT__'>◀</button><button type='button' class='rbtn kkey' data-k='__RIGHT__'>▶</button><button type='button' class='rbtn kkey' data-k='__SPACE__'>مسافة</button><button type='button' class='rbtn kkey' data-k='__BS__'>⌫</button><button type='button' class='rbtn kkey c-ok' data-k='__ENTER__'>⏎</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr 3fr 1fr 1fr;margin-top:2px'><button type='button' class='rbtn laybtn' id='btn-num' data-lay='num' style='font-size:17px;padding:15px 2px'>123</button><button type='button' class='rbtn laybtn' id='btn-ar' data-lay='ar' style='font-size:17px;padding:15px 2px'>عربي</button><button type='button' class='rbtn kkey' data-k='__LEFT__'>◀</button><button type='button' class='rbtn kkey' data-k='__RIGHT__'>▶</button><button type='button' class='rbtn kkey' data-k='__SPACE__'>مسافة</button><button type='button' class='rbtn kkey' data-k='__BS__'>⌫</button><button type='button' class='rbtn kkey c-ok' data-k='__ENTER__'>⏎</button></div>"
             body += "<div class='kbd-note' style='margin-top:4px'>ريموت سريع - للتحكم في القوايم من غير ما تطلع من الكيبورد</div>"
             body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr'><div></div><button type='button' class='rbtn kkey rckey' data-rc='103'>▲</button><div></div><button type='button' class='rbtn kkey rckey' data-rc='105'>◀</button><button type='button' class='rbtn kkey c-ok rckey' data-rc='352'>OK</button><button type='button' class='rbtn kkey rckey' data-rc='106'>▶</button><div></div><button type='button' class='rbtn kkey rckey' data-rc='108'>▼</button><div></div></div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey rckey' data-rc='139'>MENU</button><button type='button' class='rbtn kkey rckey' data-rc='174'>EXIT</button></div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr;margin-top:3px'><button type='button' class='rbtn kkey rckey' data-rc='398' style='color:#ef5350'>RED</button><button type='button' class='rbtn kkey rckey' data-rc='399' style='color:#66bb6a'>GREEN</button><button type='button' class='rbtn kkey rckey' data-rc='400' style='color:#ffee58'>YELLOW</button><button type='button' class='rbtn kkey rckey' data-rc='401' style='color:#42a5f5'>BLUE</button></div>"
-            body += "<div class='rgrid' style='grid-template-columns:1fr;margin-top:3px'><button type='button' class='rbtn kkey' data-k='__CLEAR__'>مسح الشاشة</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:2px'><button type='button' class='rbtn kkey rckey' data-rc='139'>MENU</button><button type='button' class='rbtn kkey rckey' data-rc='174'>EXIT</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr;margin-top:2px'><button type='button' class='rbtn kkey rckey' data-rc='398' style='color:#ef5350'>RED</button><button type='button' class='rbtn kkey rckey' data-rc='399' style='color:#66bb6a'>GREEN</button><button type='button' class='rbtn kkey rckey' data-rc='400' style='color:#ffee58'>YELLOW</button><button type='button' class='rbtn kkey rckey' data-rc='401' style='color:#42a5f5'>BLUE</button></div>"
+            body += "<div class='rgrid' style='grid-template-columns:1fr;margin-top:2px'><button type='button' class='rbtn kkey' data-k='__CLEAR__'>مسح الشاشة</button></div>"
             body += "</div>"
-            body += "<script>var KBCAPS=false,KBLAY='gb',KBASE='gb',KBMODE='stock';var LATIN=['gb','us','au','fr'];function setLay(l){if(l==='num'){KBLAY='num';}else{KBLAY=l;KBASE=l;}['gb','us','au','fr','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===KBLAY?'block':'none');});['btn-gb','btn-us','btn-au','btn-fr','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+KBLAY);});}function setMode(m){KBMODE=m;var s=document.getElementById('btn-mode-stock'),n=document.getElementById('btn-mode-nvkb');if(s)s.classList.toggle('c-ok',m==='stock');if(n)n.classList.toggle('c-ok',m==='nvkb');}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;var lay=(KBLAY==='num'?KBASE:KBLAY);if(LATIN.indexOf(KBLAY)>=0&&KBCAPS&&/^[a-zà-ÿ]$/.test(ch))ch=ch.toUpperCase();var url=(KBMODE==='nvkb'?'/keyboard/nvkb?k='+encodeURIComponent(ch)+'&lay='+lay:'/keyboard/key?k='+encodeURIComponent(ch)+'&lay='+lay);fetch(url).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.classList.contains('shiftbtn')){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){if(b.dataset.mode){setMode(b.dataset.mode);return;}setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});fetch('/keyboard/status').then(function(r){return r.json();}).then(function(j){var s=document.getElementById('kbdstat');if(s){s.textContent=j.ready?'الكيبورد جاهز - افتح مربع نص على التليفزيون واكتب.':'الكيبورد مش جاهز - /dev/uinput مش موجود على الرسيفر.';}}).catch(function(){});</script>"
+            body += "<script>var KBCAPS=false,KBLAY='gb',KBASE='gb',KBMODE='stock';var LATIN=['gb','us','au','fr'];function setLay(l){if(l==='num'){KBLAY='num';}else{KBLAY=l;KBASE=l;}['gb','us','au','fr','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===KBLAY?'block':'none');});['btn-gb','btn-us','btn-au','btn-fr','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+KBLAY);});refreshCaps();}function refreshCaps(){document.querySelectorAll('.kkey[data-k]').forEach(function(b){var k=b.dataset.k;if(k.indexOf('__')===0)return;if(/^[a-z\u00e0-\u00ff]$/.test(k)){b.textContent=KBCAPS?k.toUpperCase():k;}});}function setMode(m){KBMODE=m;var s=document.getElementById('btn-mode-stock'),n=document.getElementById('btn-mode-nvkb');if(s)s.classList.toggle('c-ok',m==='stock');if(n)n.classList.toggle('c-ok',m==='nvkb');}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;var lay=(KBLAY==='num'?KBASE:KBLAY);if(LATIN.indexOf(KBLAY)>=0&&KBCAPS&&/^[a-zà-ÿ]$/.test(ch))ch=ch.toUpperCase();var url=(KBMODE==='nvkb'?'/keyboard/nvkb?k='+encodeURIComponent(ch)+'&lay='+lay:'/keyboard/key?k='+encodeURIComponent(ch)+'&lay='+lay);fetch(url).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.classList.contains('shiftbtn')){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);refreshCaps();return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){if(b.dataset.mode){setMode(b.dataset.mode);return;}setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});refreshCaps();fetch('/keyboard/status').then(function(r){return r.json();}).then(function(j){var s=document.getElementById('kbdstat');if(s){s.textContent=j.ready?'الكيبورد جاهز - افتح مربع نص على التليفزيون واكتب.':'الكيبورد مش جاهز - /dev/uinput مش موجود على الرسيفر.';}}).catch(function(){});</script>"
             body += _back_link()
             self.send_html(body); return
         if u.path == "/keyboard/key":
@@ -5624,6 +5668,40 @@ class H(BaseHTTPRequestHandler):
                 txt = "(no log yet)"
             self.send_html("<h1>Last Log</h1><pre>%s</pre><a href='/'>Back</a>" % html.escape(txt)); return
 
+        if u.path == "/multiboot/flash-multi":
+            cs = current_slot()
+            _slots = q.get("slot") or []
+            _imgs = q.get("img") or []
+            _typed = (q.get("typed") or [""])[0]
+            if not _slots or _typed.strip().upper() != "FLASH" or len(_slots) != len(_imgs):
+                _all_imgs = image_entries()
+                _slot_opts = ""
+                for _n in sorted(set(multiboot_slots()) | set(range(1, 51))):
+                    if _n == 5: _slot_opts += "<option value='5' disabled>SLOT 5 (hidden switcher)</option>"
+                    elif str(_n) == cs: _slot_opts += "<option value='%d' disabled>SLOT %d (running)</option>" % (_n, _n)
+                    else: _slot_opts += "<option value='%d'>SLOT %d</option>" % (_n, _n)
+                _img_opts = "".join("<option value='%s'>%s</option>" % (html.escape(_p, quote=True), html.escape(os.path.basename(_p))) for _p in _all_imgs)
+                _row = "<div class='mfsrow' style='display:flex;gap:8px;margin-bottom:8px'><select name='slot' style='flex:1'>%s</select><select name='img' style='flex:2'>%s</select><button type='button' onclick='this.parentElement.remove()'>✕</button></div>" % (_slot_opts, _img_opts)
+                body = "<h1>Flash Multiple Slots</h1><div class='card'>Pick a slot + an image per row. They flash one by one, in order. Each target slot is ERASED completely. Current slot can never be flashed.</div>"
+                if not _all_imgs:
+                    body += "<div class='card'>No images found - download one first from Download Image.</div>"
+                else:
+                    body += "<form method='get' action='/multiboot/flash-multi'><div id='mfs_rows'>%s</div><button type='button' onclick='mfs_add()'>+ Add slot</button><label class='small'>Type FLASH to confirm all:</label><input name='typed' placeholder='FLASH'><button class='danger'>FLASH ALL</button></form><div id='mfs_tpl' style='display:none'>%s</div><script>function mfs_add(){var t=document.getElementById('mfs_tpl');var d=document.createElement('div');d.innerHTML=t.innerHTML;document.getElementById('mfs_rows').appendChild(d.firstElementChild);}</script>" % (_row, _row)
+                body += "<a href='/multiboot'>Back to Multiboot Manager</a>" + _back_link()
+                self.send_html(body); return
+            _pairs = []; _seen = set()
+            for _s, _p in zip(_slots, _imgs):
+                _ap = valid_image_path(_p)
+                if not _s or not _s.isdigit() or not (1 <= int(_s) <= 50) or int(_s) == 5 or _s == cs or _s in _seen or not _ap or not os.path.exists(_ap):
+                    self.send_html("<h1>Bad slot or image</h1><a href='/multiboot/flash-multi'>Back</a>", code=400); return
+                _seen.add(_s); _pairs.append((_s, _ap))
+            _mf = "/tmp/upanel_flash_multi_%s.txt" % uuid.uuid4().hex[:8]
+            with open(_mf, "w") as _f:
+                for _s, _ap in _pairs: _f.write("%s|%s\n" % (_s, _ap))
+            jid = uuid.uuid4().hex[:8]
+            JOBS[jid] = {"action": "flash-image", "kind": "flash-multi", "flash_multi_file": _mf, "status": "starting", "output": "", "started": ""}
+            threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
+            self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
         if u.path == "/multiboot/slots":
             # FIX V4.64: dedicated Panel UI slots page - slots list on its own, sub-actions below it (mirror shell boot_slot_manager 1-10/R)
             cs = current_slot()
@@ -5657,7 +5735,7 @@ class H(BaseHTTPRequestHandler):
               "/setting": ("U-Panel Setting", "Same items as Terminal U-Panel Setting.", [("1) Device Setting", "/setting/device", ""), ("2) Lock By Mac", "/setting/mac", ""), ("3) Owner PIN", "/setting/pin-note", ""), ("4) Self-Test", "/run?action=self-test", ""), ("5) Panel Control", "/setting/web", ""), ("6) Theme setting", "/setting/theme-setting", ""), ("7) Language setting", "/setting/language", "")]),
               "/backup-manager": ("Backup Manager - List / Cleanup / Rollback", "Exact items from Terminal Backup Manager.", [("1) List All Backups", "/run?action=backup-manager-list", ""), ("List / Download / Delete backups", "/backups", ""), ("2) Cleanup - Keep Last 3 Per Group", "/run?action=backup-manager-cleanup", ""), ("3) Rollback Files (Latest BeforeRestore)", "/run?action=backup-manager-rollback", ""), ("4) Rollback Plugins (Latest BeforeRestore)", "/run?action=backup-manager-rollback-plugins", ""), ("5) Change Backup Location - HDD", "/run?action=backup-location-hdd", ""), ("5) Change Backup Location - USB", "/run?action=backup-location-usb", "")]),
               "/backup-image": ("Backup Image", "Full Image backup - same as Terminal Backup Image.", [("Backup Image now", "/run?action=backup-image", ""), ("Download / Flash Image", "/images", "")]),
-              "/multiboot": ("Boot Slot Manager", "Exact items from Terminal Boot Slot Manager. Show Slots opens the Panel UI slots list (current slot + image per slot) - NOT Receiver Status, NOT shell.", [("Disk Slots Formatting", "/multiboot/slots-disk-management", ""), ("## Slots", "", ""), ("2) Show Slots", "/multiboot/slots", ""), ("3) Reboot to Selected Slot", "/multiboot/switch", ""), ("4) Backup Current Slot", "/run?action=multiboot-backup", ""), ("5) Restore to Slot", "/multiboot/restore", ""), ("6) Diagnose Slots", "/run?action=multiboot-diagnose", ""), ("7) Test Switch", "/run?action=multiboot-probe", ""), ("R) Rename a slot", "/multiboot/rename", ""), ("Wipe Slots", "/multiboot/wipe-slots", ""), ("10) Rollback guard", "/run?action=multiboot-rollback", ""), ("## Images", "", ""), ("8) Install Image to Selected Slot (plugin install_image)", "/images", ""), ("9) Download Image from Internet", "/download-image", ""), ("## Recovery", "", ""), ("12a) Recovery Slot Names - Hide empty slots in Recovery", "/multiboot/recovery-hide", ""), ("12b) Recovery Slot Names - Apply names to ALL slots", "/multiboot/recovery-apply", ""), ("12c) Check internal slots (shared partition)", "/multiboot/internal-check", ""), ("## Repair", "", ""), ("Repair Slots + Bootmenu (All Steps)", "/multiboot/repair", ""), ("Fix Bootmenu", "/multiboot/fix-bootmenu", "")]),
+              "/multiboot": ("Boot Slot Manager", "Exact items from Terminal Boot Slot Manager. Show Slots opens the Panel UI slots list (current slot + image per slot) - NOT Receiver Status, NOT shell.", [("Disk Slots Formatting", "/multiboot/slots-disk-management", ""), ("## Slots", "", ""), ("2) Show Slots", "/multiboot/slots", ""), ("3) Reboot to Selected Slot", "/multiboot/switch", ""), ("4) Backup Current Slot", "/run?action=multiboot-backup", ""), ("5) Restore to Slot", "/multiboot/restore", ""), ("6) Diagnose Slots", "/run?action=multiboot-diagnose", ""), ("7) Test Switch", "/run?action=multiboot-probe", ""), ("R) Rename a slot", "/multiboot/rename", ""), ("Wipe Slots", "/multiboot/wipe-slots", ""), ("10) Rollback guard", "/run?action=multiboot-rollback", ""), ("## Images", "", ""), ("8) Install Image to Selected Slot (plugin install_image)", "/images", ""), ("Flash Multiple Slots", "/multiboot/flash-multi", ""), ("9) Download Image from Internet", "/download-image", ""), ("## Recovery", "", ""), ("12a) Recovery Slot Names - Hide empty slots in Recovery", "/multiboot/recovery-hide", ""), ("12b) Recovery Slot Names - Apply names to ALL slots", "/multiboot/recovery-apply", ""), ("12c) Check internal slots (shared partition)", "/multiboot/internal-check", ""), ("## Repair", "", ""), ("Repair Slots + Bootmenu (All Steps)", "/multiboot/repair", ""), ("Fix Bootmenu", "/multiboot/fix-bootmenu", "")]),
             }
             _title, _desc, _items = _PAGES[u.path]
             body = "<h1>%s</h1><p class='small'>%s</p>" % (html.escape(_tr(_title) if _title in UI_TEXT else _title), html.escape(_tr(_desc) if _desc in UI_TEXT else _desc))
@@ -6389,7 +6467,7 @@ class H(BaseHTTPRequestHandler):
         _devbox_m, _devbox_b = _device_header()
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'>" + _device_logo_svg(_devbox_b) + "<b>" + html.escape(_devbox_m) + "</b></div>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.110"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.127"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -6460,9 +6538,9 @@ class H(BaseHTTPRequestHandler):
             _step = 1
             try: _step = int((parse_qs(u.query).get("step") or ["1"])[0] or 1)
             except Exception: _step = 1
-            _step = max(1, min(5, _step))
+            _step = max(1, min(3, _step))
             _argv = ["--web-basics-step", str(_step)]
-            _next = "/basics?step=%d" % min(_step + 1, 5)
+            _next = "/basics?step=%d" % min(_step + 1, 3)
             _nlabel = "Next step"
             if _step == 2:
                 _plugs = " ".join(_f.get("plugin", []))
@@ -6471,10 +6549,6 @@ class H(BaseHTTPRequestHandler):
                 BASICS_STATE["plugins"] = _plugs
                 _argv.append(_plugs)
             elif _step == 3:
-                _ch = (_f.get("channel", ["khaled"])[0] or "khaled")
-                BASICS_STATE["channel"] = _ch
-                _argv.append(_ch)
-            elif _step == 5:
                 _res = " ".join(_f.get("restore", []))
                 BASICS_STATE["restore"] = _res
                 _argv.append(_res)
@@ -6797,19 +6871,173 @@ PYEOF
 web_ip() { hostname -I 2>/dev/null | cut -d' ' -f1; }
 # V5.41 TRANSITION: kill BOTH the new server and a V5.39-or-older server (u-script-web.py) - the old one keeps port 8080
 web_pids() { for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then echo "${_d#/proc/}"; fi; done; }
-web_kill_servers() { for _p in $(web_pids); do kill "$_p" 2>/dev/null; done; } # V6.57: NO pkill -f - it matched any cmdline mentioning the name, including jobs
+web_kill_servers() { for _p in $(web_pids); do kill "$_p" 2>/dev/null; done; for _p in $(web_reconnect_pids); do kill "$_p" 2>/dev/null; done; } # V6.57: NO pkill -f - it matched any cmdline mentioning the name, including jobs
 web_is_running() { [ -n "$(web_pids)" ] || pgrep -f "u-panel-web.py" >/dev/null 2>&1 || pgrep -f "u-script-web.py" >/dev/null 2>&1; }  # V5.41 TRANSITION: a V5.39-or-older server also counts as running; V5.95: /proc scan first (works without pgrep)
+web_reconnect_pids() { pgrep -f "u-panel-reconnect.py" 2>/dev/null; }
+web_reconnect_kill() { for _p in $(web_reconnect_pids); do kill "$_p" 2>/dev/null; done; }
+web_write_reconnect_py() {
+  cat > /tmp/u-panel-reconnect.py <<'UPANEL_RECONNECT_PY_EOF'
+#!/usr/bin/env python3
+# U-Panel Reconnect server - serves ONLY the Reconnect page while the main Panel server is down.
+# Started by the watchdog when the main server process is gone. Holds port 8080 so the browser
+# shows the Reconnect page instead of its own "Web page not available" error.
+# /version -> 502 while down. POST /__reconnect -> restart main server, then exit so it can bind 8080.
+import os, subprocess, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+SCRIPT = os.environ.get("U_PANEL_SCRIPT", "")
+PORT = int(os.environ.get("U_PANEL_WEB_PORT", "8080"))
+BIND = os.environ.get("U_PANEL_WEB_BIND", "0.0.0.0") or "0.0.0.0"
+
+PAGE = '''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>U-Panel - Reconnect</title><style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden;position:relative}
+.bg-blur{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg-blur i{position:absolute;display:block;background:#1c1c1c;border-radius:20px;filter:blur(16px);opacity:.35}
+.bg-blur i:nth-child(1){top:52%;left:6%;right:6%;height:70px}
+.bg-blur i:nth-child(2){top:64%;left:6%;right:6%;height:70px}
+.bg-blur i:nth-child(3){top:76%;left:6%;right:6%;height:46px}
+header{position:relative;z-index:2;display:flex;align-items:center;gap:14px;padding:34px 24px 0}
+.logo{width:56px;height:56px;min-width:56px;border:3px solid rgba(255,255,255,.92);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;box-shadow:0 0 18px rgba(255,255,255,.15)}
+header span{font-size:30px;font-weight:700;letter-spacing:.2px}
+.wave-wrap{position:relative;z-index:1;margin-top:22px;overflow:hidden}
+.wave-svg{width:100%;height:32vh;display:block}
+.braid{animation:braidmove 20s ease-in-out infinite alternate}
+@keyframes braidmove{from{transform:translate(-1.5%,-5px)}to{transform:translate(1.5%,5px)}}
+body.reconnecting .braid{animation-duration:6s}
+.card{position:relative;z-index:3;width:min(90vw,430px);margin:5vh auto 0;background:linear-gradient(180deg,#1c1c1c,#050505);border:1px solid rgba(255,255,255,.28);border-radius:26px;padding:34px 24px 28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 34px rgba(90,162,255,.12)}
+.card h1{margin:0 0 16px;font-size:clamp(22px,7vw,28px);font-weight:800;white-space:nowrap}
+.card .sub{margin:0 0 34px;color:#9a9a9a;font-size:16.5px;line-height:1.4}
+button{width:100%;padding:17px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:linear-gradient(180deg,#2b2b2b,#000);color:#fff;font-size:21px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 26px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.25)}
+button:disabled{opacity:.75;cursor:wait}
+button svg{width:26px;height:26px}
+.auto{margin:20px 0 0;color:#8f8f8f;font-size:16px}
+</style></head><body>
+<div class="bg-blur"><i></i><i></i><i></i></div>
+<header><div class="logo">U</div><span>U-Panel Control</span></header>
+<div class="wave-wrap"><svg class="wave-svg" viewBox="0 0 1200 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<g class="braid">
+<path d="M-60.0 108.0 L-55.0 110.9 L-50.0 114.0 L-45.0 117.6 L-40.0 121.4 L-35.0 125.6 L-30.0 130.0 L-25.0 134.6 L-20.0 139.5 L-15.0 144.5 L-10.0 149.6 L-5.0 154.8 L0.0 160.0 L5.0 165.2 L10.0 170.4 L15.0 175.5 L20.0 180.5 L25.0 185.4 L30.0 190.0 L35.0 194.4 L40.0 198.6 L45.0 202.4 L50.0 206.0 L55.0 209.1 L60.0 212.0 L65.0 214.4 L70.0 216.4 L75.0 218.0 L80.0 219.1 L85.0 219.8 L90.0 220.0 L95.0 219.8 L100.0 219.1 L105.0 218.0 L110.0 216.4 L115.0 214.4 L120.0 212.0 L125.0 209.1 L130.0 206.0 L135.0 202.4 L140.0 198.6 L145.0 194.4 L150.0 190.0 L155.0 185.4 L160.0 180.5 L165.0 175.5 L170.0 170.4 L175.0 165.2 L180.0 160.0 L185.0 154.8 L190.0 149.6 L195.0 144.5 L200.0 139.5 L205.0 134.6 L210.0 130.0 L215.0 125.6 L220.0 121.4 L225.0 117.6 L230.0 114.0 L235.0 110.9 L240.0 108.0 L245.0 105.6 L250.0 103.6 L255.0 102.0 L260.0 100.9 L265.0 100.2 L270.0 100.0 L275.0 100.2 L280.0 100.9 L285.0 102.0 L290.0 103.6 L295.0 105.6 L300.0 108.0 L305.0 110.9 L310.0 114.0 L315.0 117.6 L320.0 121.4 L325.0 125.6 L330.0 130.0 L335.0 134.6 L340.0 139.5 L345.0 144.5 L350.0 149.6 L355.0 154.8 L360.0 160.0 L365.0 165.2 L370.0 170.4 L375.0 175.5 L380.0 180.5 L385.0 185.4 L390.0 190.0 L395.0 194.4 L400.0 198.6 L405.0 202.4 L410.0 206.0 L415.0 209.1 L420.0 212.0 L425.0 214.4 L430.0 216.4 L435.0 218.0 L440.0 219.1 L445.0 219.8 L450.0 220.0 L455.0 219.8 L460.0 219.1 L465.0 218.0 L470.0 216.4 L475.0 214.4 L480.0 212.0 L485.0 209.1 L490.0 206.0 L495.0 202.4 L500.0 198.6 L505.0 194.4 L510.0 190.0 L515.0 185.4 L520.0 180.5 L525.0 175.5 L530.0 170.4 L535.0 165.2 L540.0 160.0 L545.0 154.8 L550.0 149.6 L555.0 144.5 L560.0 139.5 L565.0 134.6 L570.0 130.0 L575.0 125.6 L580.0 121.4 L585.0 117.6 L590.0 114.0 L595.0 110.9 L600.0 108.0 L605.0 105.6 L610.0 103.6 L615.0 102.0 L620.0 100.9 L625.0 100.2 L630.0 100.0 L635.0 100.2 L640.0 100.9 L645.0 102.0 L650.0 103.6 L655.0 105.6 L660.0 108.0 L665.0 110.9 L670.0 114.0 L675.0 117.6 L680.0 121.4 L685.0 125.6 L690.0 130.0 L695.0 134.6 L700.0 139.5 L705.0 144.5 L710.0 149.6 L715.0 154.8 L720.0 160.0 L725.0 165.2 L730.0 170.4 L735.0 175.5 L740.0 180.5 L745.0 185.4 L750.0 190.0 L755.0 194.4 L760.0 198.6 L765.0 202.4 L770.0 206.0 L775.0 209.1 L780.0 212.0 L785.0 214.4 L790.0 216.4 L795.0 218.0 L800.0 219.1 L805.0 219.8 L810.0 220.0 L815.0 219.8 L820.0 219.1 L825.0 218.0 L830.0 216.4 L835.0 214.4 L840.0 212.0 L845.0 209.1 L850.0 206.0 L855.0 202.4 L860.0 198.6 L865.0 194.4 L870.0 190.0 L875.0 185.4 L880.0 180.5 L885.0 175.5 L890.0 170.4 L895.0 165.2 L900.0 160.0 L905.0 154.8 L910.0 149.6 L915.0 144.5 L920.0 139.5 L925.0 134.6 L930.0 130.0 L935.0 125.6 L940.0 121.4 L945.0 117.6 L950.0 114.0 L955.0 110.9 L960.0 108.0 L965.0 105.6 L970.0 103.6 L975.0 102.0 L980.0 100.9 L985.0 100.2 L990.0 100.0 L995.0 100.2 L1000.0 100.9 L1005.0 102.0 L1010.0 103.6 L1015.0 105.6 L1020.0 108.0 L1025.0 110.9 L1030.0 114.0 L1035.0 117.6 L1040.0 121.4 L1045.0 125.6 L1050.0 130.0 L1055.0 134.6 L1060.0 139.5 L1065.0 144.5 L1070.0 149.6 L1075.0 154.8 L1080.0 160.0 L1085.0 165.2 L1090.0 170.4 L1095.0 175.5 L1100.0 180.5 L1105.0 185.4 L1110.0 190.0 L1115.0 194.4 L1120.0 198.6 L1125.0 202.4 L1130.0 206.0 L1135.0 209.1 L1140.0 212.0 L1145.0 214.4 L1150.0 216.4 L1155.0 218.0 L1160.0 219.1 L1165.0 219.8 L1170.0 220.0 L1175.0 219.8 L1180.0 219.1 L1185.0 218.0 L1190.0 216.4 L1195.0 214.4 L1200.0 212.0 L1205.0 209.1 L1210.0 206.0 L1215.0 202.4 L1220.0 198.6 L1225.0 194.4 L1230.0 190.0 L1235.0 185.4 L1240.0 180.5 L1245.0 175.5 L1250.0 170.4 L1255.0 165.2 L1260.0 160.0 L1265.0 154.8 L1270.0 149.6 L1275.0 144.5 L1280.0 139.5 L1285.0 134.6 L1290.0 130.0 L1295.0 125.6 L1300.0 121.4" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M-60.0 212.0 L-55.0 214.4 L-50.0 216.4 L-45.0 218.0 L-40.0 219.1 L-35.0 219.8 L-30.0 220.0 L-25.0 219.8 L-20.0 219.1 L-15.0 218.0 L-10.0 216.4 L-5.0 214.4 L0.0 212.0 L5.0 209.1 L10.0 206.0 L15.0 202.4 L20.0 198.6 L25.0 194.4 L30.0 190.0 L35.0 185.4 L40.0 180.5 L45.0 175.5 L50.0 170.4 L55.0 165.2 L60.0 160.0 L65.0 154.8 L70.0 149.6 L75.0 144.5 L80.0 139.5 L85.0 134.6 L90.0 130.0 L95.0 125.6 L100.0 121.4 L105.0 117.6 L110.0 114.0 L115.0 110.9 L120.0 108.0 L125.0 105.6 L130.0 103.6 L135.0 102.0 L140.0 100.9 L145.0 100.2 L150.0 100.0 L155.0 100.2 L160.0 100.9 L165.0 102.0 L170.0 103.6 L175.0 105.6 L180.0 108.0 L185.0 110.9 L190.0 114.0 L195.0 117.6 L200.0 121.4 L205.0 125.6 L210.0 130.0 L215.0 134.6 L220.0 139.5 L225.0 144.5 L230.0 149.6 L235.0 154.8 L240.0 160.0 L245.0 165.2 L250.0 170.4 L255.0 175.5 L260.0 180.5 L265.0 185.4 L270.0 190.0 L275.0 194.4 L280.0 198.6 L285.0 202.4 L290.0 206.0 L295.0 209.1 L300.0 212.0 L305.0 214.4 L310.0 216.4 L315.0 218.0 L320.0 219.1 L325.0 219.8 L330.0 220.0 L335.0 219.8 L340.0 219.1 L345.0 218.0 L350.0 216.4 L355.0 214.4 L360.0 212.0 L365.0 209.1 L370.0 206.0 L375.0 202.4 L380.0 198.6 L385.0 194.4 L390.0 190.0 L395.0 185.4 L400.0 180.5 L405.0 175.5 L410.0 170.4 L415.0 165.2 L420.0 160.0 L425.0 154.8 L430.0 149.6 L435.0 144.5 L440.0 139.5 L445.0 134.6 L450.0 130.0 L455.0 125.6 L460.0 121.4 L465.0 117.6 L470.0 114.0 L475.0 110.9 L480.0 108.0 L485.0 105.6 L490.0 103.6 L495.0 102.0 L500.0 100.9 L505.0 100.2 L510.0 100.0 L515.0 100.2 L520.0 100.9 L525.0 102.0 L530.0 103.6 L535.0 105.6 L540.0 108.0 L545.0 110.9 L550.0 114.0 L555.0 117.6 L560.0 121.4 L565.0 125.6 L570.0 130.0 L575.0 134.6 L580.0 139.5 L585.0 144.5 L590.0 149.6 L595.0 154.8 L600.0 160.0 L605.0 165.2 L610.0 170.4 L615.0 175.5 L620.0 180.5 L625.0 185.4 L630.0 190.0 L635.0 194.4 L640.0 198.6 L645.0 202.4 L650.0 206.0 L655.0 209.1 L660.0 212.0 L665.0 214.4 L670.0 216.4 L675.0 218.0 L680.0 219.1 L685.0 219.8 L690.0 220.0 L695.0 219.8 L700.0 219.1 L705.0 218.0 L710.0 216.4 L715.0 214.4 L720.0 212.0 L725.0 209.1 L730.0 206.0 L735.0 202.4 L740.0 198.6 L745.0 194.4 L750.0 190.0 L755.0 185.4 L760.0 180.5 L765.0 175.5 L770.0 170.4 L775.0 165.2 L780.0 160.0 L785.0 154.8 L790.0 149.6 L795.0 144.5 L800.0 139.5 L805.0 134.6 L810.0 130.0 L815.0 125.6 L820.0 121.4 L825.0 117.6 L830.0 114.0 L835.0 110.9 L840.0 108.0 L845.0 105.6 L850.0 103.6 L855.0 102.0 L860.0 100.9 L865.0 100.2 L870.0 100.0 L875.0 100.2 L880.0 100.9 L885.0 102.0 L890.0 103.6 L895.0 105.6 L900.0 108.0 L905.0 110.9 L910.0 114.0 L915.0 117.6 L920.0 121.4 L925.0 125.6 L930.0 130.0 L935.0 134.6 L940.0 139.5 L945.0 144.5 L950.0 149.6 L955.0 154.8 L960.0 160.0 L965.0 165.2 L970.0 170.4 L975.0 175.5 L980.0 180.5 L985.0 185.4 L990.0 190.0 L995.0 194.4 L1000.0 198.6 L1005.0 202.4 L1010.0 206.0 L1015.0 209.1 L1020.0 212.0 L1025.0 214.4 L1030.0 216.4 L1035.0 218.0 L1040.0 219.1 L1045.0 219.8 L1050.0 220.0 L1055.0 219.8 L1060.0 219.1 L1065.0 218.0 L1070.0 216.4 L1075.0 214.4 L1080.0 212.0 L1085.0 209.1 L1090.0 206.0 L1095.0 202.4 L1100.0 198.6 L1105.0 194.4 L1110.0 190.0 L1115.0 185.4 L1120.0 180.5 L1125.0 175.5 L1130.0 170.4 L1135.0 165.2 L1140.0 160.0 L1145.0 154.8 L1150.0 149.6 L1155.0 144.5 L1160.0 139.5 L1165.0 134.6 L1170.0 130.0 L1175.0 125.6 L1180.0 121.4 L1185.0 117.6 L1190.0 114.0 L1195.0 110.9 L1200.0 108.0 L1205.0 105.6 L1210.0 103.6 L1215.0 102.0 L1220.0 100.9 L1225.0 100.2 L1230.0 100.0 L1235.0 100.2 L1240.0 100.9 L1245.0 102.0 L1250.0 103.6 L1255.0 105.6 L1260.0 108.0 L1265.0 110.9 L1270.0 114.0 L1275.0 117.6 L1280.0 121.4 L1285.0 125.6 L1290.0 130.0 L1295.0 134.6 L1300.0 139.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M-60.0 160.0 L-55.0 154.8 L-50.0 149.6 L-45.0 144.5 L-40.0 139.5 L-35.0 134.6 L-30.0 130.0 L-25.0 125.6 L-20.0 121.4 L-15.0 117.6 L-10.0 114.0 L-5.0 110.9 L0.0 108.0 L5.0 105.6 L10.0 103.6 L15.0 102.0 L20.0 100.9 L25.0 100.2 L30.0 100.0 L35.0 100.2 L40.0 100.9 L45.0 102.0 L50.0 103.6 L55.0 105.6 L60.0 108.0 L65.0 110.9 L70.0 114.0 L75.0 117.6 L80.0 121.4 L85.0 125.6 L90.0 130.0 L95.0 134.6 L100.0 139.5 L105.0 144.5 L110.0 149.6 L115.0 154.8 L120.0 160.0 L125.0 165.2 L130.0 170.4 L135.0 175.5 L140.0 180.5 L145.0 185.4 L150.0 190.0 L155.0 194.4 L160.0 198.6 L165.0 202.4 L170.0 206.0 L175.0 209.1 L180.0 212.0 L185.0 214.4 L190.0 216.4 L195.0 218.0 L200.0 219.1 L205.0 219.8 L210.0 220.0 L215.0 219.8 L220.0 219.1 L225.0 218.0 L230.0 216.4 L235.0 214.4 L240.0 212.0 L245.0 209.1 L250.0 206.0 L255.0 202.4 L260.0 198.6 L265.0 194.4 L270.0 190.0 L275.0 185.4 L280.0 180.5 L285.0 175.5 L290.0 170.4 L295.0 165.2 L300.0 160.0 L305.0 154.8 L310.0 149.6 L315.0 144.5 L320.0 139.5 L325.0 134.6 L330.0 130.0 L335.0 125.6 L340.0 121.4 L345.0 117.6 L350.0 114.0 L355.0 110.9 L360.0 108.0 L365.0 105.6 L370.0 103.6 L375.0 102.0 L380.0 100.9 L385.0 100.2 L390.0 100.0 L395.0 100.2 L400.0 100.9 L405.0 102.0 L410.0 103.6 L415.0 105.6 L420.0 108.0 L425.0 110.9 L430.0 114.0 L435.0 117.6 L440.0 121.4 L445.0 125.6 L450.0 130.0 L455.0 134.6 L460.0 139.5 L465.0 144.5 L470.0 149.6 L475.0 154.8 L480.0 160.0 L485.0 165.2 L490.0 170.4 L495.0 175.5 L500.0 180.5 L505.0 185.4 L510.0 190.0 L515.0 194.4 L520.0 198.6 L525.0 202.4 L530.0 206.0 L535.0 209.1 L540.0 212.0 L545.0 214.4 L550.0 216.4 L555.0 218.0 L560.0 219.1 L565.0 219.8 L570.0 220.0 L575.0 219.8 L580.0 219.1 L585.0 218.0 L590.0 216.4 L595.0 214.4 L600.0 212.0 L605.0 209.1 L610.0 206.0 L615.0 202.4 L620.0 198.6 L625.0 194.4 L630.0 190.0 L635.0 185.4 L640.0 180.5 L645.0 175.5 L650.0 170.4 L655.0 165.2 L660.0 160.0 L665.0 154.8 L670.0 149.6 L675.0 144.5 L680.0 139.5 L685.0 134.6 L690.0 130.0 L695.0 125.6 L700.0 121.4 L705.0 117.6 L710.0 114.0 L715.0 110.9 L720.0 108.0 L725.0 105.6 L730.0 103.6 L735.0 102.0 L740.0 100.9 L745.0 100.2 L750.0 100.0 L755.0 100.2 L760.0 100.9 L765.0 102.0 L770.0 103.6 L775.0 105.6 L780.0 108.0 L785.0 110.9 L790.0 114.0 L795.0 117.6 L800.0 121.4 L805.0 125.6 L810.0 130.0 L815.0 134.6 L820.0 139.5 L825.0 144.5 L830.0 149.6 L835.0 154.8 L840.0 160.0 L845.0 165.2 L850.0 170.4 L855.0 175.5 L860.0 180.5 L865.0 185.4 L870.0 190.0 L875.0 194.4 L880.0 198.6 L885.0 202.4 L890.0 206.0 L895.0 209.1 L900.0 212.0 L905.0 214.4 L910.0 216.4 L915.0 218.0 L920.0 219.1 L925.0 219.8 L930.0 220.0 L935.0 219.8 L940.0 219.1 L945.0 218.0 L950.0 216.4 L955.0 214.4 L960.0 212.0 L965.0 209.1 L970.0 206.0 L975.0 202.4 L980.0 198.6 L985.0 194.4 L990.0 190.0 L995.0 185.4 L1000.0 180.5 L1005.0 175.5 L1010.0 170.4 L1015.0 165.2 L1020.0 160.0 L1025.0 154.8 L1030.0 149.6 L1035.0 144.5 L1040.0 139.5 L1045.0 134.6 L1050.0 130.0 L1055.0 125.6 L1060.0 121.4 L1065.0 117.6 L1070.0 114.0 L1075.0 110.9 L1080.0 108.0 L1085.0 105.6 L1090.0 103.6 L1095.0 102.0 L1100.0 100.9 L1105.0 100.2 L1110.0 100.0 L1115.0 100.2 L1120.0 100.9 L1125.0 102.0 L1130.0 103.6 L1135.0 105.6 L1140.0 108.0 L1145.0 110.9 L1150.0 114.0 L1155.0 117.6 L1160.0 121.4 L1165.0 125.6 L1170.0 130.0 L1175.0 134.6 L1180.0 139.5 L1185.0 144.5 L1190.0 149.6 L1195.0 154.8 L1200.0 160.0 L1205.0 165.2 L1210.0 170.4 L1215.0 175.5 L1220.0 180.5 L1225.0 185.4 L1230.0 190.0 L1235.0 194.4 L1240.0 198.6 L1245.0 202.4 L1250.0 206.0 L1255.0 209.1 L1260.0 212.0 L1265.0 214.4 L1270.0 216.4 L1275.0 218.0 L1280.0 219.1 L1285.0 219.8 L1290.0 220.0 L1295.0 219.8 L1300.0 219.1" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M14.0 174.5 L18.0 178.5 L22.0 182.5 L26.0 186.3 L30.0 190.0 L34.0 193.6 L38.0 196.9 L42.0 200.1 L46.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M74.0 116.8 L78.0 119.9 L82.0 123.1 L86.0 126.4 L90.0 130.0 L94.0 133.7 L98.0 137.5 L102.0 141.5 L106.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M134.0 174.5 L138.0 178.5 L142.0 182.5 L146.0 186.3 L150.0 190.0 L154.0 193.6 L158.0 196.9 L162.0 200.1 L166.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M194.0 116.8 L198.0 119.9 L202.0 123.1 L206.0 126.4 L210.0 130.0 L214.0 133.7 L218.0 137.5 L222.0 141.5 L226.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M254.0 174.5 L258.0 178.5 L262.0 182.5 L266.0 186.3 L270.0 190.0 L274.0 193.6 L278.0 196.9 L282.0 200.1 L286.0 203.2" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M314.0 116.8 L318.0 119.9 L322.0 123.1 L326.0 126.4 L330.0 130.0 L334.0 133.7 L338.0 137.5 L342.0 141.5 L346.0 145.5" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M374.0 174.5 L378.0 178.5 L382.0 182.5 L386.0 186.3 L390.0 190.0 L394.0 193.6 L398.0 196.9 L402.0 200.1 L406.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M434.0 116.8 L438.0 119.9 L442.0 123.1 L446.0 126.4 L450.0 130.0 L454.0 133.7 L458.0 137.5 L462.0 141.5 L466.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M494.0 174.5 L498.0 178.5 L502.0 182.5 L506.0 186.3 L510.0 190.0 L514.0 193.6 L518.0 196.9 L522.0 200.1 L526.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M554.0 116.8 L558.0 119.9 L562.0 123.1 L566.0 126.4 L570.0 130.0 L574.0 133.7 L578.0 137.5 L582.0 141.5 L586.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M614.0 174.5 L618.0 178.5 L622.0 182.5 L626.0 186.3 L630.0 190.0 L634.0 193.6 L638.0 196.9 L642.0 200.1 L646.0 203.2" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M674.0 116.8 L678.0 119.9 L682.0 123.1 L686.0 126.4 L690.0 130.0 L694.0 133.7 L698.0 137.5 L702.0 141.5 L706.0 145.5" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M734.0 174.5 L738.0 178.5 L742.0 182.5 L746.0 186.3 L750.0 190.0 L754.0 193.6 L758.0 196.9 L762.0 200.1 L766.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M794.0 116.8 L798.0 119.9 L802.0 123.1 L806.0 126.4 L810.0 130.0 L814.0 133.7 L818.0 137.5 L822.0 141.5 L826.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M854.0 174.5 L858.0 178.5 L862.0 182.5 L866.0 186.3 L870.0 190.0 L874.0 193.6 L878.0 196.9 L882.0 200.1 L886.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M914.0 116.8 L918.0 119.9 L922.0 123.1 L926.0 126.4 L930.0 130.0 L934.0 133.7 L938.0 137.5 L942.0 141.5 L946.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M974.0 174.5 L978.0 178.5 L982.0 182.5 L986.0 186.3 L990.0 190.0 L994.0 193.6 L998.0 196.9 L1002.0 200.1 L1006.0 203.2" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M1034.0 116.8 L1038.0 119.9 L1042.0 123.1 L1046.0 126.4 L1050.0 130.0 L1054.0 133.7 L1058.0 137.5 L1062.0 141.5 L1066.0 145.5" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1094.0 174.5 L1098.0 178.5 L1102.0 182.5 L1106.0 186.3 L1110.0 190.0 L1114.0 193.6 L1118.0 196.9 L1122.0 200.1 L1126.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1154.0 116.8 L1158.0 119.9 L1162.0 123.1 L1166.0 126.4 L1170.0 130.0 L1174.0 133.7 L1178.0 137.5 L1182.0 141.5 L1186.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1214.0 174.5 L1218.0 178.5 L1222.0 182.5 L1226.0 186.3 L1230.0 190.0 L1234.0 193.6 L1238.0 196.9 L1242.0 200.1 L1246.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1274.0 116.8 L1278.0 119.9 L1282.0 123.1 L1286.0 126.4 L1290.0 130.0 L1294.0 133.7 L1298.0 137.5 L1302.0 141.5 L1306.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M-60.0 100.0 L-55.0 102.9 L-50.0 106.0 L-45.0 109.6 L-40.0 113.4 L-35.0 117.6 L-30.0 122.0 L-25.0 126.6 L-20.0 131.5 L-15.0 136.5 L-10.0 141.6 L-5.0 146.8 L0.0 152.0 L5.0 157.2 L10.0 162.4 L15.0 167.5 L20.0 172.5 L25.0 177.4 L30.0 182.0 L35.0 186.4 L40.0 190.6 L45.0 194.4 L50.0 198.0 L55.0 201.1 L60.0 204.0 L65.0 206.4 L70.0 208.4 L75.0 210.0 L80.0 211.1 L85.0 211.8 L90.0 212.0 L95.0 211.8 L100.0 211.1 L105.0 210.0 L110.0 208.4 L115.0 206.4 L120.0 204.0 L125.0 201.1 L130.0 198.0 L135.0 194.4 L140.0 190.6 L145.0 186.4 L150.0 182.0 L155.0 177.4 L160.0 172.5 L165.0 167.5 L170.0 162.4 L175.0 157.2 L180.0 152.0 L185.0 146.8 L190.0 141.6 L195.0 136.5 L200.0 131.5 L205.0 126.6 L210.0 122.0 L215.0 117.6 L220.0 113.4 L225.0 109.6 L230.0 106.0 L235.0 102.9 L240.0 100.0 L245.0 97.6 L250.0 95.6 L255.0 94.0 L260.0 92.9 L265.0 92.2 L270.0 92.0 L275.0 92.2 L280.0 92.9 L285.0 94.0 L290.0 95.6 L295.0 97.6 L300.0 100.0 L305.0 102.9 L310.0 106.0 L315.0 109.6 L320.0 113.4 L325.0 117.6 L330.0 122.0 L335.0 126.6 L340.0 131.5 L345.0 136.5 L350.0 141.6 L355.0 146.8 L360.0 152.0 L365.0 157.2 L370.0 162.4 L375.0 167.5 L380.0 172.5 L385.0 177.4 L390.0 182.0 L395.0 186.4 L400.0 190.6 L405.0 194.4 L410.0 198.0 L415.0 201.1 L420.0 204.0 L425.0 206.4 L430.0 208.4 L435.0 210.0 L440.0 211.1 L445.0 211.8 L450.0 212.0 L455.0 211.8 L460.0 211.1 L465.0 210.0 L470.0 208.4 L475.0 206.4 L480.0 204.0 L485.0 201.1 L490.0 198.0 L495.0 194.4 L500.0 190.6 L505.0 186.4 L510.0 182.0 L515.0 177.4 L520.0 172.5 L525.0 167.5 L530.0 162.4 L535.0 157.2 L540.0 152.0 L545.0 146.8 L550.0 141.6 L555.0 136.5 L560.0 131.5 L565.0 126.6 L570.0 122.0 L575.0 117.6 L580.0 113.4 L585.0 109.6 L590.0 106.0 L595.0 102.9 L600.0 100.0 L605.0 97.6 L610.0 95.6 L615.0 94.0 L620.0 92.9 L625.0 92.2 L630.0 92.0 L635.0 92.2 L640.0 92.9 L645.0 94.0 L650.0 95.6 L655.0 97.6 L660.0 100.0 L665.0 102.9 L670.0 106.0 L675.0 109.6 L680.0 113.4 L685.0 117.6 L690.0 122.0 L695.0 126.6 L700.0 131.5 L705.0 136.5 L710.0 141.6 L715.0 146.8 L720.0 152.0 L725.0 157.2 L730.0 162.4 L735.0 167.5 L740.0 172.5 L745.0 177.4 L750.0 182.0 L755.0 186.4 L760.0 190.6 L765.0 194.4 L770.0 198.0 L775.0 201.1 L780.0 204.0 L785.0 206.4 L790.0 208.4 L795.0 210.0 L800.0 211.1 L805.0 211.8 L810.0 212.0 L815.0 211.8 L820.0 211.1 L825.0 210.0 L830.0 208.4 L835.0 206.4 L840.0 204.0 L845.0 201.1 L850.0 198.0 L855.0 194.4 L860.0 190.6 L865.0 186.4 L870.0 182.0 L875.0 177.4 L880.0 172.5 L885.0 167.5 L890.0 162.4 L895.0 157.2 L900.0 152.0 L905.0 146.8 L910.0 141.6 L915.0 136.5 L920.0 131.5 L925.0 126.6 L930.0 122.0 L935.0 117.6 L940.0 113.4 L945.0 109.6 L950.0 106.0 L955.0 102.9 L960.0 100.0 L965.0 97.6 L970.0 95.6 L975.0 94.0 L980.0 92.9 L985.0 92.2 L990.0 92.0 L995.0 92.2 L1000.0 92.9 L1005.0 94.0 L1010.0 95.6 L1015.0 97.6 L1020.0 100.0 L1025.0 102.9 L1030.0 106.0 L1035.0 109.6 L1040.0 113.4 L1045.0 117.6 L1050.0 122.0 L1055.0 126.6 L1060.0 131.5 L1065.0 136.5 L1070.0 141.6 L1075.0 146.8 L1080.0 152.0 L1085.0 157.2 L1090.0 162.4 L1095.0 167.5 L1100.0 172.5 L1105.0 177.4 L1110.0 182.0 L1115.0 186.4 L1120.0 190.6 L1125.0 194.4 L1130.0 198.0 L1135.0 201.1 L1140.0 204.0 L1145.0 206.4 L1150.0 208.4 L1155.0 210.0 L1160.0 211.1 L1165.0 211.8 L1170.0 212.0 L1175.0 211.8 L1180.0 211.1 L1185.0 210.0 L1190.0 208.4 L1195.0 206.4 L1200.0 204.0 L1205.0 201.1 L1210.0 198.0 L1215.0 194.4 L1220.0 190.6 L1225.0 186.4 L1230.0 182.0 L1235.0 177.4 L1240.0 172.5 L1245.0 167.5 L1250.0 162.4 L1255.0 157.2 L1260.0 152.0 L1265.0 146.8 L1270.0 141.6 L1275.0 136.5 L1280.0 131.5 L1285.0 126.6 L1290.0 122.0 L1295.0 117.6 L1300.0 113.4" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M-60.0 204.0 L-55.0 206.4 L-50.0 208.4 L-45.0 210.0 L-40.0 211.1 L-35.0 211.8 L-30.0 212.0 L-25.0 211.8 L-20.0 211.1 L-15.0 210.0 L-10.0 208.4 L-5.0 206.4 L0.0 204.0 L5.0 201.1 L10.0 198.0 L15.0 194.4 L20.0 190.6 L25.0 186.4 L30.0 182.0 L35.0 177.4 L40.0 172.5 L45.0 167.5 L50.0 162.4 L55.0 157.2 L60.0 152.0 L65.0 146.8 L70.0 141.6 L75.0 136.5 L80.0 131.5 L85.0 126.6 L90.0 122.0 L95.0 117.6 L100.0 113.4 L105.0 109.6 L110.0 106.0 L115.0 102.9 L120.0 100.0 L125.0 97.6 L130.0 95.6 L135.0 94.0 L140.0 92.9 L145.0 92.2 L150.0 92.0 L155.0 92.2 L160.0 92.9 L165.0 94.0 L170.0 95.6 L175.0 97.6 L180.0 100.0 L185.0 102.9 L190.0 106.0 L195.0 109.6 L200.0 113.4 L205.0 117.6 L210.0 122.0 L215.0 126.6 L220.0 131.5 L225.0 136.5 L230.0 141.6 L235.0 146.8 L240.0 152.0 L245.0 157.2 L250.0 162.4 L255.0 167.5 L260.0 172.5 L265.0 177.4 L270.0 182.0 L275.0 186.4 L280.0 190.6 L285.0 194.4 L290.0 198.0 L295.0 201.1 L300.0 204.0 L305.0 206.4 L310.0 208.4 L315.0 210.0 L320.0 211.1 L325.0 211.8 L330.0 212.0 L335.0 211.8 L340.0 211.1 L345.0 210.0 L350.0 208.4 L355.0 206.4 L360.0 204.0 L365.0 201.1 L370.0 198.0 L375.0 194.4 L380.0 190.6 L385.0 186.4 L390.0 182.0 L395.0 177.4 L400.0 172.5 L405.0 167.5 L410.0 162.4 L415.0 157.2 L420.0 152.0 L425.0 146.8 L430.0 141.6 L435.0 136.5 L440.0 131.5 L445.0 126.6 L450.0 122.0 L455.0 117.6 L460.0 113.4 L465.0 109.6 L470.0 106.0 L475.0 102.9 L480.0 100.0 L485.0 97.6 L490.0 95.6 L495.0 94.0 L500.0 92.9 L505.0 92.2 L510.0 92.0 L515.0 92.2 L520.0 92.9 L525.0 94.0 L530.0 95.6 L535.0 97.6 L540.0 100.0 L545.0 102.9 L550.0 106.0 L555.0 109.6 L560.0 113.4 L565.0 117.6 L570.0 122.0 L575.0 126.6 L580.0 131.5 L585.0 136.5 L590.0 141.6 L595.0 146.8 L600.0 152.0 L605.0 157.2 L610.0 162.4 L615.0 167.5 L620.0 172.5 L625.0 177.4 L630.0 182.0 L635.0 186.4 L640.0 190.6 L645.0 194.4 L650.0 198.0 L655.0 201.1 L660.0 204.0 L665.0 206.4 L670.0 208.4 L675.0 210.0 L680.0 211.1 L685.0 211.8 L690.0 212.0 L695.0 211.8 L700.0 211.1 L705.0 210.0 L710.0 208.4 L715.0 206.4 L720.0 204.0 L725.0 201.1 L730.0 198.0 L735.0 194.4 L740.0 190.6 L745.0 186.4 L750.0 182.0 L755.0 177.4 L760.0 172.5 L765.0 167.5 L770.0 162.4 L775.0 157.2 L780.0 152.0 L785.0 146.8 L790.0 141.6 L795.0 136.5 L800.0 131.5 L805.0 126.6 L810.0 122.0 L815.0 117.6 L820.0 113.4 L825.0 109.6 L830.0 106.0 L835.0 102.9 L840.0 100.0 L845.0 97.6 L850.0 95.6 L855.0 94.0 L860.0 92.9 L865.0 92.2 L870.0 92.0 L875.0 92.2 L880.0 92.9 L885.0 94.0 L890.0 95.6 L895.0 97.6 L900.0 100.0 L905.0 102.9 L910.0 106.0 L915.0 109.6 L920.0 113.4 L925.0 117.6 L930.0 122.0 L935.0 126.6 L940.0 131.5 L945.0 136.5 L950.0 141.6 L955.0 146.8 L960.0 152.0 L965.0 157.2 L970.0 162.4 L975.0 167.5 L980.0 172.5 L985.0 177.4 L990.0 182.0 L995.0 186.4 L1000.0 190.6 L1005.0 194.4 L1010.0 198.0 L1015.0 201.1 L1020.0 204.0 L1025.0 206.4 L1030.0 208.4 L1035.0 210.0 L1040.0 211.1 L1045.0 211.8 L1050.0 212.0 L1055.0 211.8 L1060.0 211.1 L1065.0 210.0 L1070.0 208.4 L1075.0 206.4 L1080.0 204.0 L1085.0 201.1 L1090.0 198.0 L1095.0 194.4 L1100.0 190.6 L1105.0 186.4 L1110.0 182.0 L1115.0 177.4 L1120.0 172.5 L1125.0 167.5 L1130.0 162.4 L1135.0 157.2 L1140.0 152.0 L1145.0 146.8 L1150.0 141.6 L1155.0 136.5 L1160.0 131.5 L1165.0 126.6 L1170.0 122.0 L1175.0 117.6 L1180.0 113.4 L1185.0 109.6 L1190.0 106.0 L1195.0 102.9 L1200.0 100.0 L1205.0 97.6 L1210.0 95.6 L1215.0 94.0 L1220.0 92.9 L1225.0 92.2 L1230.0 92.0 L1235.0 92.2 L1240.0 92.9 L1245.0 94.0 L1250.0 95.6 L1255.0 97.6 L1260.0 100.0 L1265.0 102.9 L1270.0 106.0 L1275.0 109.6 L1280.0 113.4 L1285.0 117.6 L1290.0 122.0 L1295.0 126.6 L1300.0 131.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M-60.0 152.0 L-55.0 146.8 L-50.0 141.6 L-45.0 136.5 L-40.0 131.5 L-35.0 126.6 L-30.0 122.0 L-25.0 117.6 L-20.0 113.4 L-15.0 109.6 L-10.0 106.0 L-5.0 102.9 L0.0 100.0 L5.0 97.6 L10.0 95.6 L15.0 94.0 L20.0 92.9 L25.0 92.2 L30.0 92.0 L35.0 92.2 L40.0 92.9 L45.0 94.0 L50.0 95.6 L55.0 97.6 L60.0 100.0 L65.0 102.9 L70.0 106.0 L75.0 109.6 L80.0 113.4 L85.0 117.6 L90.0 122.0 L95.0 126.6 L100.0 131.5 L105.0 136.5 L110.0 141.6 L115.0 146.8 L120.0 152.0 L125.0 157.2 L130.0 162.4 L135.0 167.5 L140.0 172.5 L145.0 177.4 L150.0 182.0 L155.0 186.4 L160.0 190.6 L165.0 194.4 L170.0 198.0 L175.0 201.1 L180.0 204.0 L185.0 206.4 L190.0 208.4 L195.0 210.0 L200.0 211.1 L205.0 211.8 L210.0 212.0 L215.0 211.8 L220.0 211.1 L225.0 210.0 L230.0 208.4 L235.0 206.4 L240.0 204.0 L245.0 201.1 L250.0 198.0 L255.0 194.4 L260.0 190.6 L265.0 186.4 L270.0 182.0 L275.0 177.4 L280.0 172.5 L285.0 167.5 L290.0 162.4 L295.0 157.2 L300.0 152.0 L305.0 146.8 L310.0 141.6 L315.0 136.5 L320.0 131.5 L325.0 126.6 L330.0 122.0 L335.0 117.6 L340.0 113.4 L345.0 109.6 L350.0 106.0 L355.0 102.9 L360.0 100.0 L365.0 97.6 L370.0 95.6 L375.0 94.0 L380.0 92.9 L385.0 92.2 L390.0 92.0 L395.0 92.2 L400.0 92.9 L405.0 94.0 L410.0 95.6 L415.0 97.6 L420.0 100.0 L425.0 102.9 L430.0 106.0 L435.0 109.6 L440.0 113.4 L445.0 117.6 L450.0 122.0 L455.0 126.6 L460.0 131.5 L465.0 136.5 L470.0 141.6 L475.0 146.8 L480.0 152.0 L485.0 157.2 L490.0 162.4 L495.0 167.5 L500.0 172.5 L505.0 177.4 L510.0 182.0 L515.0 186.4 L520.0 190.6 L525.0 194.4 L530.0 198.0 L535.0 201.1 L540.0 204.0 L545.0 206.4 L550.0 208.4 L555.0 210.0 L560.0 211.1 L565.0 211.8 L570.0 212.0 L575.0 211.8 L580.0 211.1 L585.0 210.0 L590.0 208.4 L595.0 206.4 L600.0 204.0 L605.0 201.1 L610.0 198.0 L615.0 194.4 L620.0 190.6 L625.0 186.4 L630.0 182.0 L635.0 177.4 L640.0 172.5 L645.0 167.5 L650.0 162.4 L655.0 157.2 L660.0 152.0 L665.0 146.8 L670.0 141.6 L675.0 136.5 L680.0 131.5 L685.0 126.6 L690.0 122.0 L695.0 117.6 L700.0 113.4 L705.0 109.6 L710.0 106.0 L715.0 102.9 L720.0 100.0 L725.0 97.6 L730.0 95.6 L735.0 94.0 L740.0 92.9 L745.0 92.2 L750.0 92.0 L755.0 92.2 L760.0 92.9 L765.0 94.0 L770.0 95.6 L775.0 97.6 L780.0 100.0 L785.0 102.9 L790.0 106.0 L795.0 109.6 L800.0 113.4 L805.0 117.6 L810.0 122.0 L815.0 126.6 L820.0 131.5 L825.0 136.5 L830.0 141.6 L835.0 146.8 L840.0 152.0 L845.0 157.2 L850.0 162.4 L855.0 167.5 L860.0 172.5 L865.0 177.4 L870.0 182.0 L875.0 186.4 L880.0 190.6 L885.0 194.4 L890.0 198.0 L895.0 201.1 L900.0 204.0 L905.0 206.4 L910.0 208.4 L915.0 210.0 L920.0 211.1 L925.0 211.8 L930.0 212.0 L935.0 211.8 L940.0 211.1 L945.0 210.0 L950.0 208.4 L955.0 206.4 L960.0 204.0 L965.0 201.1 L970.0 198.0 L975.0 194.4 L980.0 190.6 L985.0 186.4 L990.0 182.0 L995.0 177.4 L1000.0 172.5 L1005.0 167.5 L1010.0 162.4 L1015.0 157.2 L1020.0 152.0 L1025.0 146.8 L1030.0 141.6 L1035.0 136.5 L1040.0 131.5 L1045.0 126.6 L1050.0 122.0 L1055.0 117.6 L1060.0 113.4 L1065.0 109.6 L1070.0 106.0 L1075.0 102.9 L1080.0 100.0 L1085.0 97.6 L1090.0 95.6 L1095.0 94.0 L1100.0 92.9 L1105.0 92.2 L1110.0 92.0 L1115.0 92.2 L1120.0 92.9 L1125.0 94.0 L1130.0 95.6 L1135.0 97.6 L1140.0 100.0 L1145.0 102.9 L1150.0 106.0 L1155.0 109.6 L1160.0 113.4 L1165.0 117.6 L1170.0 122.0 L1175.0 126.6 L1180.0 131.5 L1185.0 136.5 L1190.0 141.6 L1195.0 146.8 L1200.0 152.0 L1205.0 157.2 L1210.0 162.4 L1215.0 167.5 L1220.0 172.5 L1225.0 177.4 L1230.0 182.0 L1235.0 186.4 L1240.0 190.6 L1245.0 194.4 L1250.0 198.0 L1255.0 201.1 L1260.0 204.0 L1265.0 206.4 L1270.0 208.4 L1275.0 210.0 L1280.0 211.1 L1285.0 211.8 L1290.0 212.0 L1295.0 211.8 L1300.0 211.1" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M14.0 166.5 L18.0 170.5 L22.0 174.5 L26.0 178.3 L30.0 182.0 L34.0 185.6 L38.0 188.9 L42.0 192.1 L46.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M74.0 108.8 L78.0 111.9 L82.0 115.1 L86.0 118.4 L90.0 122.0 L94.0 125.7 L98.0 129.5 L102.0 133.5 L106.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M134.0 166.5 L138.0 170.5 L142.0 174.5 L146.0 178.3 L150.0 182.0 L154.0 185.6 L158.0 188.9 L162.0 192.1 L166.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M194.0 108.8 L198.0 111.9 L202.0 115.1 L206.0 118.4 L210.0 122.0 L214.0 125.7 L218.0 129.5 L222.0 133.5 L226.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M254.0 166.5 L258.0 170.5 L262.0 174.5 L266.0 178.3 L270.0 182.0 L274.0 185.6 L278.0 188.9 L282.0 192.1 L286.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M314.0 108.8 L318.0 111.9 L322.0 115.1 L326.0 118.4 L330.0 122.0 L334.0 125.7 L338.0 129.5 L342.0 133.5 L346.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M374.0 166.5 L378.0 170.5 L382.0 174.5 L386.0 178.3 L390.0 182.0 L394.0 185.6 L398.0 188.9 L402.0 192.1 L406.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M434.0 108.8 L438.0 111.9 L442.0 115.1 L446.0 118.4 L450.0 122.0 L454.0 125.7 L458.0 129.5 L462.0 133.5 L466.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M494.0 166.5 L498.0 170.5 L502.0 174.5 L506.0 178.3 L510.0 182.0 L514.0 185.6 L518.0 188.9 L522.0 192.1 L526.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M554.0 108.8 L558.0 111.9 L562.0 115.1 L566.0 118.4 L570.0 122.0 L574.0 125.7 L578.0 129.5 L582.0 133.5 L586.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M614.0 166.5 L618.0 170.5 L622.0 174.5 L626.0 178.3 L630.0 182.0 L634.0 185.6 L638.0 188.9 L642.0 192.1 L646.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M674.0 108.8 L678.0 111.9 L682.0 115.1 L686.0 118.4 L690.0 122.0 L694.0 125.7 L698.0 129.5 L702.0 133.5 L706.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M734.0 166.5 L738.0 170.5 L742.0 174.5 L746.0 178.3 L750.0 182.0 L754.0 185.6 L758.0 188.9 L762.0 192.1 L766.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M794.0 108.8 L798.0 111.9 L802.0 115.1 L806.0 118.4 L810.0 122.0 L814.0 125.7 L818.0 129.5 L822.0 133.5 L826.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M854.0 166.5 L858.0 170.5 L862.0 174.5 L866.0 178.3 L870.0 182.0 L874.0 185.6 L878.0 188.9 L882.0 192.1 L886.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M914.0 108.8 L918.0 111.9 L922.0 115.1 L926.0 118.4 L930.0 122.0 L934.0 125.7 L938.0 129.5 L942.0 133.5 L946.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M974.0 166.5 L978.0 170.5 L982.0 174.5 L986.0 178.3 L990.0 182.0 L994.0 185.6 L998.0 188.9 L1002.0 192.1 L1006.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M1034.0 108.8 L1038.0 111.9 L1042.0 115.1 L1046.0 118.4 L1050.0 122.0 L1054.0 125.7 L1058.0 129.5 L1062.0 133.5 L1066.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1094.0 166.5 L1098.0 170.5 L1102.0 174.5 L1106.0 178.3 L1110.0 182.0 L1114.0 185.6 L1118.0 188.9 L1122.0 192.1 L1126.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1154.0 108.8 L1158.0 111.9 L1162.0 115.1 L1166.0 118.4 L1170.0 122.0 L1174.0 125.7 L1178.0 129.5 L1182.0 133.5 L1186.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1214.0 166.5 L1218.0 170.5 L1222.0 174.5 L1226.0 178.3 L1230.0 182.0 L1234.0 185.6 L1238.0 188.9 L1242.0 192.1 L1246.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1274.0 108.8 L1278.0 111.9 L1282.0 115.1 L1286.0 118.4 L1290.0 122.0 L1294.0 125.7 L1298.0 129.5 L1302.0 133.5 L1306.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+</g>
+</svg></div>
+<div class="card"><h1>Server Disconnected</h1><p class="sub">The connection to the receiver was lost.</p><button id="rc"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="rc-t">Reconnect Server</span></button><p class="auto" id="auto">Auto retry in 10s</p></div>
+<script>
+var btn=document.getElementById('rc'), lbl=document.getElementById('rc-t'), auto=document.getElementById('auto'), busy=false, n=10;
+setInterval(function(){ n=n-1; if(n<=0) n=10; auto.textContent='Auto retry in '+n+'s'; },1000);
+function poll(){ fetch('/version',{cache:'no-store'}).then(function(r){ if(r.ok){ location.href='/panel'; return; } setTimeout(poll,2000); }).catch(function(){ setTimeout(poll,2000); }); }
+btn.onclick=function(){ if(busy) return; busy=true; document.body.classList.add('reconnecting'); btn.disabled=true; lbl.textContent='Reconnecting...'; fetch('/__reconnect',{method:'POST'}).catch(function(){}); };
+poll();
+</script></body></html>'''
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _send(self, code, body, ctype="text/html; charset=utf-8"):
+        b = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+    def do_GET(self):
+        if self.path.startswith("/version"):
+            self._send(502, '{"status":"down"}', "application/json")
+            return
+        self._send(200, PAGE)
+    def do_POST(self):
+        if self.path.startswith("/__reconnect"):
+            try: ln = int(self.headers.get("Content-Length", "0") or 0)
+            except Exception: ln = 0
+            if ln: self.rfile.read(ln)
+            self._send(200, '{"status":"restarting"}', "application/json")
+            threading.Thread(target=_restart, daemon=True).start()
+            return
+        self._send(404, '{"error":"not-found"}', "application/json")
+
+def _restart():
+    time.sleep(0.5)
+    if SCRIPT:
+        try:
+            subprocess.Popen(["sh", "-c", "sleep 1; sh '" + SCRIPT.replace("'", "") + "' --web-start-bg"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
+        except Exception: pass
+    time.sleep(0.5)
+    os._exit(0)
+
+if __name__ == "__main__":
+    try:
+        ThreadingHTTPServer((BIND, PORT), H).serve_forever()
+    except OSError:
+        pass
+UPANEL_RECONNECT_PY_EOF
+}
+web_reconnect_bg() {
+  # V6.117: start the tiny Reconnect server on 8080 - ONLY when the main server is really gone.
+  # It holds 8080 so the browser shows the Reconnect page (moving waves) instead of its own error page.
+  [ -n "$(web_reconnect_pids)" ] && return 0
+  [ -n "$(web_pids)" ] && return 0
+  web_write_reconnect_py
+  _BND="$(web_bind_get)"
+  U_PANEL_SCRIPT="$(upanel_persistent_script_path)" U_PANEL_WEB_PORT=8080 U_PANEL_WEB_BIND="$_BND" setsid nohup python3 /tmp/u-panel-reconnect.py > /tmp/u-panel-reconnect.log 2>&1 < /dev/null &
+}
 web_watchdog_bg() {
   # V6.72: watchdog restarts ONLY a DEAD server - NEVER a busy one.
   # Old bug: one failed /version curl (server busy in a long job) -> --web-start-bg -> KILLED the live server mid-job = "server disconnects".
-  # New rule: if the server PROCESS exists in /proc, it is alive (maybe busy) -> do nothing. Only when NO PID exists for 2 consecutive checks (60s) -> restart.
+  # New rule: if the server PROCESS exists in /proc, it is alive (maybe busy) -> do nothing. Only when NO PID exists for 2 consecutive checks (20s) -> restart.
+  # V6.117: after 1 dead check (10s) start the Reconnect server on 8080 so the browser shows the Reconnect page (waves) instead of its own error page. After 2 dead checks restart the main server (kills Reconnect first).
   # V6.72: an OLD watchdog (V6.57-V6.64, kill-on-one-failure) may still be running on this box - kill it first, or it keeps killing the server. The new one is started fresh below.
   for _owd in $(pgrep -f "upanel_watchdog" 2>/dev/null); do [ "$_owd" != "$$" ] && kill "$_owd" 2>/dev/null; done
   sleep 1
   _WD_SP=$(upanel_persistent_script_path)
   _WD="$(dirname "$_WD_SP")/upanel_watchdog.sh"
   touch "$_WD" 2>/dev/null || _WD="/tmp/upanel_watchdog.sh"
-  printf '%s\n' '#!/bin/sh' '# V6.72 watchdog: restart ONLY if server process is GONE (2 consecutive dead checks). A live-but-busy server is NEVER killed.' '_WD_FAIL=0' 'while true; do' '  sleep 30' '  _WD_ALIVE=0' '  for _wd in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_wd/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_wd/cmdline" 2>/dev/null; then _WD_ALIVE=1; break; fi; done' '  if [ "$_WD_ALIVE" = "1" ]; then _WD_FAIL=0; continue; fi' '  _WD_FAIL=$((_WD_FAIL+1))' '  if [ "$_WD_FAIL" -ge 2 ]; then' "    sh \"$_WD_SP\" --web-start-bg >/dev/null 2>&1" '    _WD_FAIL=0' '  fi' 'done' > "$_WD"
+  printf '%s\n' '#!/bin/sh' '# V6.117 watchdog: 10s checks. 1 dead check -> start Reconnect server on 8080. 2 dead checks -> restart main server. A live-but-busy server is NEVER killed.' '_WD_FAIL=0' 'while true; do' '  sleep 10' '  _WD_ALIVE=0' '  for _wd in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_wd/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_wd/cmdline" 2>/dev/null; then _WD_ALIVE=1; break; fi; done' '  if [ "$_WD_ALIVE" = "1" ]; then _WD_FAIL=0; continue; fi' '  _WD_FAIL=$((_WD_FAIL+1))' '  if [ "$_WD_FAIL" -eq 1 ]; then' "    sh \"$_WD_SP\" --web-reconnect-bg >/dev/null 2>&1" '  fi' '  if [ "$_WD_FAIL" -ge 2 ]; then' "    sh \"$_WD_SP\" --web-start-bg >/dev/null 2>&1" '    _WD_FAIL=0' '  fi' 'done' > "$_WD"
   chmod +x "$_WD"
   setsid nohup sh -c 'exec -a upanel_watchdog sh "$0"' "$_WD" > /dev/null 2>&1 < /dev/null &
 }
@@ -6824,6 +7052,7 @@ web_start_bg() {
   _k=0; while [ $_k -lt 5 ] && web_is_running; do sleep 1; _k=$((_k+1)); done
   if web_is_running; then echo "[WEB-RESTART] Old server did not die - force kill..."; for _p in $(web_pids); do kill -9 "$_p" 2>/dev/null; done; fi
   _k=0; while [ $_k -lt 5 ] && web_is_running; do sleep 1; _k=$((_k+1)); done
+  _k=0; while [ $_k -lt 3 ] && [ -n "$(web_reconnect_pids)" ]; do sleep 1; _k=$((_k+1)); done
   if web_is_running; then echo "[WEB-RESTART] FAILED - old server still alive - port 8080 still held"; tail -5 /tmp/u-panel-web.log 2>/dev/null; return 1; fi
   if curl -s --max-time 2 "http://$_CHK:8080/version" 2>/dev/null | grep -q "version"; then echo "[WEB-RESTART] FAILED - something still answers on port 8080"; return 1; fi
   echo "[WEB-RESTART] Old server dead - port 8080 free - starting new server from $_MYPATH ..."
@@ -11254,12 +11483,15 @@ remote_edit_button() {
 }
 
 build_with_basics() {
-  # V6.84 AUTO: NO prompts at all - Snapshot -> Packages -> ALL plugins ONE BY ONE (verified)
-  # -> Khaled Ali channel list -> BootLogo Auto. Restore is SKIPPED in auto mode (it needs a
-  # choice) - run Smart Restore separately if you need your files back.
+  # V6.116 AUTO: NO prompts at all - Snapshot -> Packages -> ALL plugins ONE BY ONE (verified).
+  # Channel List + BootLogo are SKIPPED here - pick them manually from their own menus
+  # (Channel List menu / BootLogo menu). Abertis Astra (astra.conf) is NOT installed by
+  # Basics at all - it came via the external channel installer, gone with the Channel step.
+  # It stays manual in Enigma Tools > Abertis Astra. astra-sm package STAYS in Packages. Restore is
+  # SKIPPED in auto mode (it needs a choice) - run Smart Restore separately if you need files back.
   # Ends with finish_two_choices: [1] Restart Receiver / [2] Back to Panel. NO reboot/restart inside.
   setup_reboot_guard "Build With Basics"
-  show_banner; line; info "Build With Basics - AUTO - Packages -> ALL Plugins (one by one) -> Khaled Ali Channel -> BootLogo Auto - Reboot Guard ON - ONLINE only"
+  show_banner; line; info "Build With Basics - AUTO - Packages -> ALL Plugins (one by one) - No Channel List - No BootLogo - No Abertis - Reboot Guard ON - ONLINE only"
   check_hdd_space "Build With Basics" || return 1
   setup_reboot_guard "Build With Basics - Running"
   SETUP_BATCH=1; FORCE_REINSTALL=1
@@ -11271,9 +11503,9 @@ build_with_basics() {
   _FAILED=""; install_plugins_one_by_one "$SELECTED_ALL"; _FAILED="$ONE_BY_ONE_FAILED"
   if [ -n "$_FAILED" ]; then echo "[BASICS] Plugins FAILED to install:$_FAILED"; else ok "BASICS Plugins Installed One By One - No Reboot"; fi
   FORCE_REINSTALL=0
-  line; info "Step 3 - Khaled Ali Channel List - Enigma STAYS RUNNING (V6.87: no stop/start - list activates on YOUR manual Restart at the end)"; install_channel_list "khaled"; echo "Channel List Done - No Reboot"
-  line; info "Step 4 - BootLogo Auto - Novaler file = Novaler devices only, rest = general devices"
-  install_bootlogo "Auto"
+  echo "Channel List SKIPPED in Build With Basics - pick it manually from the Channel List menu."
+  echo "BootLogo SKIPPED in Build With Basics - pick it manually from the BootLogo menu."
+  echo "Abertis Astra file NOT installed by Basics - manual: Enigma Tools > Abertis Astra."
   echo "Restore skipped in auto mode - run Smart Restore separately if you need your files back."
   SETUP_BATCH=0
   echo ""; line; echo "Build With Basics Done - No Reboot - No Restart"
@@ -11324,19 +11556,20 @@ web_plugins_basket() {
   echo "Plugins Basket Installed - No Reboot - No Restart"
 }
 web_basics_step() {
-  # V6.81: WebUI Build With Basics wizard steps - same order as Terminal build_with_basics.
+  # V6.116: WebUI Build With Basics wizard steps - Packages -> Plugins -> Restore Files.
+  # No Channel List / BootLogo steps anymore - those are manual from their own menus.
   SETUP_BATCH=1
   _step="$1"
   case "$_step" in
     1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot" ;;
     2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
-    3) run_recorded_channel "$2"; echo "Channel List Done - No Reboot - Enigma was NEVER stopped" ;;
-    4) install_bootlogo "Auto"; echo "BootLogo Auto Done - No Reboot" ;;
-    5) run_recorded_restore "$2"; echo "Build With Basics Done - No Reboot - No Restart - Enigma was NEVER stopped" ;;
+    3) run_recorded_restore "$2"; echo "Build With Basics Done - No Reboot - No Restart - Enigma was NEVER stopped" ;;
   esac
 }
 web_basics_auto() {
-  # V6.84: WebUI Build With Basics AUTO - same steps as Terminal, no prompts.
+  # V6.116: WebUI Build With Basics AUTO - same steps as Terminal, no prompts.
+  # Channel List + BootLogo SKIPPED - pick them manually from their own menus.
+  # Abertis Astra (astra.conf) is NOT installed by Basics - manual in Enigma Tools > Abertis Astra.
   SETUP_BATCH=1
   setup_reboot_guard "Basics - Auto"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
@@ -11344,8 +11577,9 @@ web_basics_auto() {
   FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot"
   SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
   FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "BASICS Plugins Installed One By One - No Reboot"
-  run_recorded_channel "khaled"; echo "Channel List Done - No Reboot - Enigma was NEVER stopped"
-  install_bootlogo "Auto"; echo "BootLogo Auto Done - No Reboot"
+  echo "Channel List SKIPPED in Build With Basics - pick it manually from the Channel List menu."
+  echo "BootLogo SKIPPED in Build With Basics - pick it manually from the BootLogo menu."
+  echo "Abertis Astra file NOT installed by Basics - manual: Enigma Tools > Abertis Astra."
   echo "Restore skipped in auto mode - run Smart Restore separately if you need your files back."
   echo "Build With Basics Done - No Reboot - No Restart"
 }
@@ -11877,6 +12111,26 @@ upanel_unmount_device() { # $1=device - unmount ALL mountpoints of a device; ret
     sleep 1
   fi
   if grep -qF "$_UD " /proc/mounts 2>/dev/null; then return 1; fi
+  return 0
+}
+web_flash_multi() {
+  # V6.112: flash several slots one by one from a "slot|image-path" list file
+  # (env U_PANEL_FLASH_MULTI, written by the WebUI multi-flash form).
+  _MF="${U_PANEL_FLASH_MULTI:-/tmp/upanel_flash_multi.txt}"
+  [ -f "$_MF" ] || { echo "No multi-flash list."; return 1; }
+  _N=0; _OK=0; _FAIL=0
+  while IFS='|' read -r _S _P; do
+    [ -z "$_S" ] && continue; [ -z "$_P" ] && continue
+    _N=$((_N + 1))
+    echo "===== [$_N] Flashing $(basename "$_P") -> SLOT $_S ====="
+    if printf '\n%s\nFLASH\n\n\n\n\n\n\n\n' "$_S" | U_PANEL_FLASH_PATH="$_P" upanel_flash; then
+      _OK=$((_OK + 1))
+    else
+      _FAIL=$((_FAIL + 1)); echo "[FLASH-FAIL] SLOT $_S failed - continuing to next slot."
+    fi
+  done < "$_MF"
+  echo "===== Multi-flash done: $_OK ok, $_FAIL failed (of $_N) ====="
+  rm -f "$_MF"
   return 0
 }
 upanel_flash() {
@@ -14064,18 +14318,36 @@ upanel_plugin_remove_startup_file() { # $1=slot - plugin remove_startup_file
   rm -f "/boot/STARTUP_LINUX_$1" 2>/dev/null
   sync
 }
+upanel_plugin_inject_files() { # $1=mode $2=slot-rootfs mountpoint - copy multiboot plugin+engine+conf into a flashed slot, falling back to the other mode's files when this mode's plugin is not installed on the running image
+  _IF_MODE="$1"; _IF_MNT="$2"
+  case "$_IF_MODE" in hdd) _IF_OTHER=sd;; *) _IF_OTHER=hdd;; esac
+  _IF_PDIR=$(upanel_mode_plugin_dir "$_IF_MODE")
+  _IF_SRC_DIR=""; _IF_SRC_NOTE=""
+  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
+    _IF_CAND="/usr/lib/enigma2/python/Plugins/Extensions/$(upanel_mode_plugin_dir "$_IF_M")"
+    if [ -d "$_IF_CAND" ] && [ -n "$(ls -A "$_IF_CAND" 2>/dev/null)" ]; then _IF_SRC_DIR="$_IF_CAND"; [ "$_IF_M" != "$_IF_MODE" ] && _IF_SRC_NOTE=" (FALLBACK: $_IF_MODE plugin not installed on this image - using $_IF_OTHER plugin, install the proper $_IF_MODE plugin from the store for full management)"; break; fi
+  done
+  if [ -z "$_IF_SRC_DIR" ]; then echo "[INJECT-WARN] No multiboot plugin (NovalerMultiBoot / NovalerMultiBootHDD) on this image - NOTHING injected. Install the multiboot plugin from the store first, then flash again."; return 1; fi
+  mkdir -p "$_IF_MNT/usr/lib/enigma2/python/Plugins/Extensions/$_IF_PDIR"
+  cp -rf "$_IF_SRC_DIR"/* "$_IF_MNT/usr/lib/enigma2/python/Plugins/Extensions/$_IF_PDIR/" 2>/dev/null
+  echo "[INJECT] Plugin $(basename "$_IF_SRC_DIR") -> Slot $_IF_PDIR$_IF_SRC_NOTE"
+  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
+    _IF_ENG=$(upanel_mode_engine_path "$_IF_M")
+    if [ -f "$_IF_ENG" ]; then cp -f "$_IF_ENG" "$_IF_MNT$(upanel_mode_engine_path "$_IF_MODE")" 2>/dev/null; chmod 755 "$_IF_MNT$(upanel_mode_engine_path "$_IF_MODE")" 2>/dev/null; echo "[INJECT] Engine $(basename "$_IF_ENG") -> $(upanel_mode_engine_path "$_IF_MODE")"; break; fi
+  done
+  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
+    _IF_CF=$(upanel_mode_conf "$_IF_M")
+    if [ -f "$_IF_CF" ]; then cp -f "$_IF_CF" "$_IF_MNT$(upanel_mode_conf "$_IF_MODE")" 2>/dev/null; echo "[INJECT] Conf $(basename "$_IF_CF") -> $(upanel_mode_conf "$_IF_MODE")"; break; fi
+  done
+  return 0
+}
 upanel_plugin_inject_to_slot_mode() { # $1=mode $2=slot - plugin inject_plugin_to_slot
   _IJ_MODE="$1"; _IJ_N="$2"; _IJ_PI=$((_IJ_N - $(upanel_mode_offset "$_IJ_MODE"))); _IJ_DK=$(upanel_mode_disk "$_IJ_MODE"); _IJ_SP=$(upanel_plugin_sep "$_IJ_DK"); _IJ_DEV="/dev/${_IJ_DK}${_IJ_SP}$_IJ_PI"; _IJ_MNT="/mnt/sdcard_inject_$_IJ_N"; case "$_IJ_MODE" in hdd) _IJ_MNT="/mnt/hdd_inject_$_IJ_N";; esac
   [ -b "$_IJ_DEV" ] || return 1
   umount -f "$_IJ_DEV" 2>/dev/null; umount -f "$_IJ_MNT" 2>/dev/null
   mkdir -p "$_IJ_MNT"
   mount "$_IJ_DEV" "$_IJ_MNT" 2>/dev/null || { rm -rf "$_IJ_MNT" 2>/dev/null; return 1; }
-  _IJ_TGT="$_IJ_MNT/usr/lib/enigma2/python/Plugins/Extensions/$(upanel_mode_plugin_dir "$_IJ_MODE")"
-  mkdir -p "$_IJ_TGT"
-  cp -rf /usr/lib/enigma2/python/Plugins/Extensions/$(upanel_mode_plugin_dir "$_IJ_MODE")/* "$_IJ_TGT/" 2>/dev/null
-  cp -f "$(upanel_mode_engine_path "$_IJ_MODE")" "$_IJ_MNT/usr/bin/" 2>/dev/null
-  cp -f "$(upanel_mode_conf "$_IJ_MODE")" "$_IJ_MNT/etc/$(upanel_mode_conf_name "$_IJ_MODE")" 2>/dev/null
-  chmod 755 "$_IJ_MNT/usr/bin/$(upanel_mode_engine_name "$_IJ_MODE")" 2>/dev/null
+  upanel_plugin_inject_files "$_IJ_MODE" "$_IJ_MNT"
   umount -f "$_IJ_MNT" 2>/dev/null
   rm -rf "$_IJ_MNT" 2>/dev/null
   echo "[INJECT] Plugin injected to Slot $_IJ_N."
@@ -14334,12 +14606,7 @@ upanel_plugin_install_image_mode() { # $1=mode (sd|hdd) $2=slot $3=zip path - pl
   upanel_mode_update_slot_info "$_IM_MODE" "$_II_N" "$_II_DET"
   upanel_startup_plugin_format_mode "$_IM_MODE" "$_II_N"
   echo "[5/5] Injecting slot plugin ($_IM_MODE) to Slot $_II_N..."
-  _II_TGT="$_II_MNT/usr/lib/enigma2/python/Plugins/Extensions/$(upanel_mode_plugin_dir "$_IM_MODE")"
-  mkdir -p "$_II_TGT"
-  cp -rf /usr/lib/enigma2/python/Plugins/Extensions/$(upanel_mode_plugin_dir "$_IM_MODE")/* "$_II_TGT/" 2>/dev/null
-  cp -f "$(upanel_mode_engine_path "$_IM_MODE")" "$_II_MNT/usr/bin/" 2>/dev/null
-  cp -f "$(upanel_mode_conf "$_IM_MODE")" "$_II_MNT/etc/$(upanel_mode_conf_name "$_IM_MODE")" 2>/dev/null
-  chmod 755 "$_II_MNT/usr/bin/$(upanel_mode_engine_name "$_IM_MODE")" 2>/dev/null
+  upanel_plugin_inject_files "$_IM_MODE" "$_II_MNT"
   umount "$_II_MNT"
   sync
   echo "================================================="
@@ -16303,6 +16570,7 @@ case "$1" in
   --web-backup-files) lock_startup_check; backup_files; exit $?;;
   --web-smart-restore) lock_startup_check; web_smart_restore_all; exit $?;;
   --web-flash) lock_startup_check; upanel_flash; exit $?;;
+  --web-flash-multi) lock_startup_check; web_flash_multi; exit $?;;
     --web-storage-health) storage_health_nand; storage_health_disks; exit $?;;
   --web-channellist-renew) lock_startup_check; channellist_renew_now auto; exit $?;;
   --web-tools) lock_startup_check; web_tools_run "$2"; exit $?;;
@@ -16376,6 +16644,8 @@ case "$1" in
   --web-setup-step) lock_startup_check; web_setup_step "$2" "$3" "$4" "$5" "$6"; exit $?;;
   --web-basics-step) lock_startup_check; web_basics_step "$2" "$3"; exit $?;;
   --web-basics-auto) lock_startup_check; web_basics_auto; exit $?;;
+  --web-reconnect-bg) web_write_reconnect_py; web_reconnect_bg; exit $?;;
+  --web-reconnect-kill) web_reconnect_kill; exit $?;;
   --remote-settings) lock_startup_check; remote_settings_menu; exit $?;;
   --web-plugins-basket) lock_startup_check; web_plugins_basket "$2"; exit $?;;
   --web-multiboot-repair-all) lock_startup_check; web_multiboot_repair_all; exit $?;;
