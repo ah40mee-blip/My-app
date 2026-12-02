@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- طبقة اللوجو: اللوجو في النص على مساحة 66dp من 108dp (منطقة الأمان) - أي لانشر يقص الأطراف مش هيوصل للوجو -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:gravity="center"
-        android:drawable="@drawable/ic_app_icon" />
-</layer-list>
