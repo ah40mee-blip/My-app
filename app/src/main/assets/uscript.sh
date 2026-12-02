@@ -14,6 +14,7 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.96 (2 Dec): STORAGE HEALTH - Multiboot Manager [8] Storage Health: [1] internal flash NAND bad blocks (MTD bad_blocks + dmesg ECC errors - READ-ONLY, physical bad blocks can NEVER be repaired, only skipped by MTD/UBI), [2] slot partition scan (badblocks read-only + e2fsck -n), [3] disks SMART + kernel errors, [4] FIX slot partition (e2fsck -f -y + e2fsck -c -y marks bad blocks) - Fix REFUSES running slot + mounted partitions. Plus --web-storage-health non-interactive report. Also fixed the two remaining blind image scans (My Images + Boot Slot Manager [2]) to use the shared dynamic roots scan - they still used /media/hdd:/media/usb:/media/mmc only.
 # V6.95 (2 Dec): FLASH SCAN SEES REAL USB - upanel_flash + WebUI /images scanned only /media/hdd:/media/usb:/media/mmc top-level, so a USB mounted as /media/sda1, /media/usb1 or /media/<LABEL> (and images in a subfolder like /media/hdd/images/) were invisible - looked like "no image choice". Now both discover EVERY storage under /media from /proc/mounts + /media/*/, recurse 2 levels for .zip, canonicalize paths (same disk via /media/usb + /media/sda1 listed once). Empty result now prints the scanned storage so you can see the USB was detected.
 # V6.94 (2 Dec): FuryCaster (#46) removed from BASICS list (Basics now 19 plugins). Plugin itself NOT deleted: still #46 in PLUGINS + Streaming / IPTV category, installs fine manually. To bring it back: add 46 at the end of BASICS_PLUGINS.
 # V6.93 (2 Dec): TEMPORARY - Epg-Grabber (#8) removed from BASICS list (Basics now 20 plugins). Plugin itself NOT deleted: still in PLUGINS + categories, installs fine manually. To bring it back: add 8 after 22 in BASICS_PLUGINS.
@@ -55,7 +56,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.95 - U-PANEL"
+_SCRIPT_VERSION="V 6.96 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -2724,7 +2725,7 @@ def run_job(job):
     if not resolve_script():
         job["output"] = ("SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.\n"
                          "Run the script once from its real location, e.g.\n"
-                         "  sh /etc/enigma2/U-Panel-V6.95.sh\n"
+                         "  sh /etc/enigma2/U-Panel-V6.96.sh\n"
                          "then reload this page. No command was executed.\n")
         job["status"] = "done"
         return
@@ -3520,12 +3521,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.95"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.96"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
             if not _sp:
-                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.95.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
+                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.96.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
             def _do_restart():
                 time.sleep(2)
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4522,7 +4523,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.95").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.96").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -5859,7 +5860,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.95"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.96"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -11965,11 +11966,28 @@ images_cleanup_keep2() {
 }
 
 # ---- My Images manager (item 8) ----
+upanel_find_image_zips() {
+  # V6.96: shared image scan - EVERY storage under /media (USB = /media/sda1,
+  # /media/usb1, /media/<LABEL>), 2 levels deep, canonical paths, deduped.
+  rm -f /tmp/upanel_zroots.txt
+  for _r in /media/hdd /media/usb /media/mmc; do [ -d "$_r" ] && echo "$_r" >> /tmp/upanel_zroots.txt; done
+  awk '$2 ~ /^\/media\// {print $2}' /proc/mounts 2>/dev/null | sort -u >> /tmp/upanel_zroots.txt
+  for _d in /media/*/; do [ -d "$_d" ] && echo "${_d%/}" >> /tmp/upanel_zroots.txt; done
+  sort -u /tmp/upanel_zroots.txt > /tmp/upanel_zroots_u.txt; mv /tmp/upanel_zroots_u.txt /tmp/upanel_zroots.txt
+  while IFS= read -r _root; do
+    [ -d "$_root" ] || continue
+    find "$_root" -maxdepth 2 -type f -name '*.zip' 2>/dev/null | sort | while IFS= read -r _z; do
+      _ZC=$(readlink -f "$_z" 2>/dev/null || echo "$_z"); echo "$_ZC"
+    done
+  done < /tmp/upanel_zroots.txt | sort -u
+}
+
 my_images_menu() {
   while true; do
     show_banner; line; info "My Images - downloaded images (HDD / USB / MMC)"
     rm -f /tmp/my_images.txt; touch /tmp/my_images.txt
-    for _Z in /media/hdd/*.zip /media/usb/*.zip /media/mmc/*.zip "$UPANEL_ROOT/Downloads"/*.zip; do
+    upanel_find_image_zips >> /tmp/my_images.txt
+    for _Z in "$UPANEL_ROOT/Downloads"/*.zip; do
       [ -f "$_Z" ] || continue
       echo "$_Z" >> /tmp/my_images.txt
     done
@@ -13774,8 +13792,8 @@ upanel_format_flash_now() { # V6.35: mode from U_PANEL_FORMAT_MODE (sd|hdd) - sl
   _FF_MODE="${U_PANEL_FORMAT_MODE:-sd}"; _FF_BASE=$(upanel_mode_base "$_FF_MODE"); _FF_MAX=$(upanel_mode_max "$_FF_MODE")
   _FF_IMG="$U_PANEL_FORMAT_FLASH_IMG"; _FF_SLOT="$U_PANEL_FORMAT_FLASH_SLOT"
   if [ -z "$_FF_IMG" ]; then
-    _FF_LIST=""; for _Z in /media/hdd/*.zip /media/usb/*.zip /media/mmc/*.zip; do [ -f "$_Z" ] && _FF_LIST="$_FF_LIST $_Z"; done
-    [ -z "$_FF_LIST" ] && { echo "[FLASH] No .zip images found on /media/hdd, /media/usb or /media/mmc - skipping flash."; return 1; }
+    _FF_LIST=$(upanel_find_image_zips | tr '\n' ' ')
+    [ -z "$_FF_LIST" ] && { echo "[FLASH] No .zip images found on any connected storage (HDD / USB / SD) - skipping flash."; return 1; }
     echo "Images (pick one):"; _FF_I=0; for _Z in $_FF_LIST; do _FF_I=$((_FF_I + 1)); echo "  [$_FF_I] $_Z"; done
     printf "Pick image number (0 = skip flash): "; read _FF_PICK
     case "$_FF_PICK" in *[!0-9]*|"") echo "Bad pick."; return 1;; 0) echo "Skipped."; return 1;; esac
@@ -14928,6 +14946,93 @@ upanel_web_slot_disk() { # $1=slot - echoes 1 (SD) or 2 (HDD) for the WebUI wrap
 # Numbering: SD 6..20, HDD/SSD 21..50 - no overlap.
 # SD format = slots ONLY (no storage partition). HDD format = slots +
 # storage split. Both offer flash + inject + forced reboot.
+# ---- Storage Health - Bad Blocks / Bad Sectors (V6.96) ----
+# TRUTH: internal flash = NAND. Bad BLOCKS are NORMAL - MTD/UBI marks them and
+# skips them automatically. A physical bad block can NEVER be repaired - only
+# marked + avoided. HDD/USB/SD = bad SECTORS: filesystem errors CAN be fixed
+# (fsck), bad sectors get marked so the fs never uses them. Scan = READ-ONLY.
+# Fix runs ONLY on an UNMOUNTED, NON-RUNNING slot partition.
+storage_health_nand() {
+  show_banner; line; info "Internal Flash - NAND Bad Blocks"
+  _TOT=0; _BAD=0
+  for _m in /sys/class/mtd/mtd*; do
+    [ -d "$_m" ] || continue
+    _N=$(cat "$_m/name" 2>/dev/null); _B=$(cat "$_m/bad_blocks" 2>/dev/null)
+    [ -z "$_B" ] && _B="?"
+    echo "  $(basename "$_m") - ${_N:-?} - bad_blocks: $_B"
+    case "$_B" in *[!0-9]*|"") ;; *) _BAD=$((_BAD+_B));; esac
+    _TOT=$((_TOT+1))
+  done
+  [ "$_TOT" = "0" ] && echo "  No MTD devices (this box uses eMMC, not raw NAND - its controller manages bad blocks internally, invisible to us)."
+  echo ""
+  echo "  Kernel bad-block / ECC errors (dmesg):"
+  _DE=$(dmesg 2>/dev/null | grep -iE 'bad block|bad eraseblock|ECC|uncorrectable|I/O error' | tail -20 | sed 's/^/  /')
+  [ -n "$_DE" ] && echo "$_DE" || echo "  (none)"
+  echo ""
+  if [ "$_BAD" = "0" ]; then echo "  RESULT: NO bad blocks reported - internal flash looks healthy."; else echo "  RESULT: $_BAD bad block(s) total - NORMAL for NAND if the count is stable. NOT repairable; MTD/UBI already skips them. If the count KEEPS GROWING, the flash is dying - do not flash new images."; fi
+  echo "  NOTE: a slot stopping at 31% is almost never a bad block - it is a bad image / STARTUP / kernel. Run Repair Slots + Bootmenu first."
+}
+storage_health_resolve_slot() {
+  # $1 = slot -> sets _SH_RP (partition) or returns 1 with a REFUSED reason printed
+  _S="$1"; case "$_S" in ''|*[!0-9]*|0) echo "Cancelled."; return 1;; esac
+  if [ "$_S" = "$(upanel_current)" ]; then echo "REFUSED: SLOT $_S is RUNNING. Boot another slot first, then scan/fix this one."; return 1; fi
+  _RS=$(upanel_root "$_S"); case "$_RS" in *"|"*) _SH_RP="${_RS%%|*}"; _SH_SUB="${_RS#*|}";; *) _SH_RP="$_RS"; _SH_SUB="";; esac
+  [ -z "$_SH_RP" ] && { echo "No partition found for SLOT $_S."; return 1; }
+  if mount | grep -q "^$_SH_RP "; then echo "REFUSED: $_SH_RP is MOUNTED (shared partition). badblocks/fsck on a mounted fs is unsafe. Unmount it first, or use [3] Disk scan for the whole disk."; return 1; fi
+  echo "SLOT $_S -> $_SH_RP${_SH_SUB:+ (subdir $_SH_SUB)}"
+  return 0
+}
+storage_health_scan_slot() {
+  storage_health_resolve_slot "$1" || return 0
+  if command -v badblocks >/dev/null 2>&1; then echo "  badblocks READ-ONLY scan (can take a while on big partitions)..."; badblocks -sv -b 4096 -c 1024 "$_SH_RP" 2>&1 | tail -20 | sed 's/^/  /'; else echo "  badblocks not installed on this image."; fi
+  if command -v e2fsck >/dev/null 2>&1; then echo "  e2fsck READ-ONLY filesystem check..."; e2fsck -n "$_SH_RP" 2>&1 | tail -8 | sed 's/^/  /'; else echo "  e2fsck not installed on this image."; fi
+  echo "  RESULT: badblocks = physical sectors. e2fsck = filesystem errors. Filesystem errors CAN be fixed from [4]. Physical bad blocks can only be marked."
+}
+storage_health_disks() {
+  show_banner; line; info "Disks - SMART + kernel errors"
+  for _d in /sys/block/sd* /sys/block/mmcblk* /sys/block/nvme*; do
+    [ -d "$_d" ] || continue
+    _DN="/dev/$(basename "$_d")"; _REM=$(cat "$_d/removable" 2>/dev/null)
+    echo "  $_DN - removable: ${_REM:-?}"
+    if command -v smartctl >/dev/null 2>&1; then smartctl -H "$_DN" 2>/dev/null | grep -iE 'health|result|passed|failed' | sed 's/^/    SMART: /'; fi
+    dmesg 2>/dev/null | grep -i "$(basename "$_d")" | grep -iE 'error|fail|bad|reset|timeout' | tail -3 | sed 's/^/    KERNEL: /'
+  done
+  echo "  NOTE: USB flash sticks have NO SMART. For them, [2] on a slot partition is the real test."
+}
+storage_health_fix_slot() {
+  storage_health_resolve_slot "$1" || return 0
+  echo "  THIS WILL: e2fsck -f -y (repair filesystem errors) + e2fsck -c -y (scan + MARK bad blocks so the fs never uses them)."
+  echo "  THIS WILL NOT: repair physical damage. A growing bad-block count = dying disk, replace it."
+  printf "Type FIX to confirm: "; read _CF; if confirm_word "$_CF" "fix"; then :; else echo "Cancelled."; return 0; fi
+  command -v e2fsck >/dev/null 2>&1 || { echo "e2fsck not installed on this image - cannot fix."; return 0; }
+  echo "  [FIX] Repairing filesystem errors..."; e2fsck -f -y "$_SH_RP" 2>&1 | tail -10 | sed 's/^/  /'
+  echo "  [FIX] Scanning + marking bad blocks..."; e2fsck -c -y "$_SH_RP" 2>&1 | tail -10 | sed 's/^/  /'
+  echo "  DONE. Re-flash the slot if it still fails to boot - filesystem repair cannot fix a broken image."
+}
+storage_health_menu() {
+  while true; do
+    show_banner; line; info "Storage Health - Bad Blocks / Bad Sectors"
+    echo "  Internal flash = NAND: bad blocks are NORMAL, MTD/UBI skips them. They can NEVER be repaired."
+    echo "  HDD / USB / SD = bad sectors: filesystem errors CAN be fixed, bad sectors get marked."
+    echo "  Scan = READ-ONLY. Fix runs ONLY on an UNMOUNTED, NON-RUNNING slot partition."
+    echo ""
+    echo "  [1] Scan internal flash (NAND bad blocks + kernel errors)"
+    echo "  [2] Scan a slot partition (badblocks read-only + fsck read-only)"
+    echo "  [3] Scan disks (SMART + kernel errors)"
+    echo "  [4] FIX a slot partition (fsck repair + mark bad blocks) - UNMOUNTED slot only"
+    echo "  [0] Back"
+    printf "Your choice: "; read _SH || return 0
+    case "$_SH" in
+      0) return 0 ;;
+      1) storage_health_nand; printf "Press ENTER... "; read _b ;;
+      2) printf "Which SLOT to scan (0 = cancel)? "; read _SS; storage_health_scan_slot "$_SS"; printf "Press ENTER... "; read _b ;;
+      3) storage_health_disks; printf "Press ENTER... "; read _b ;;
+      4) printf "Which SLOT to FIX (0 = cancel)? "; read _SF; storage_health_fix_slot "$_SF"; printf "Press ENTER... "; read _b ;;
+      *) wrong_choice ;;
+    esac
+  done
+}
+
 boot_slot_manager() {
   while true; do
     show_banner; line; info "Boot Slot Manager - Box: $BOX - Machine: $MACHINE"
@@ -14943,6 +15048,7 @@ boot_slot_manager() {
     echo "  [5] Inject Plugin to All Installed Slots"
     echo "  [6] Fix Bootmenu - rebuild + sync + hide empty + names (NO re-partition)"
     echo "  [7] Repair Slots + Bootmenu - Fix + Sync + Internal + Diagnose (NO re-partition)"
+    echo "  [8] Storage Health - Bad Blocks / Bad Sectors Scan + Fix"
     echo "  [0] Back"
     printf "Your choice: "; read _BC || return 0
     case "$_BC" in
@@ -14953,8 +15059,8 @@ boot_slot_manager() {
         upanel_mode_pick_slot "$_PICKED_DISK" "Install to which SLOT ($(upanel_mode_base "$_PICKED_DISK")-$(upanel_mode_max "$_PICKED_DISK"), 0 = cancel)? " || { printf "Press ENTER... "; read _b; continue; }
         [ "$_PICKED_SLOT" = "0" ] && continue
         if [ "$_PICKED_SLOT" = "$(upanel_current)" ]; then echo "REFUSED: SLOT $_PICKED_SLOT is the running slot."; printf "Press ENTER... "; read _b; continue; fi
-        _BM_ZIPS=""; for _Z in /media/hdd/*.zip /media/usb/*.zip /media/mmc/*.zip; do [ -f "$_Z" ] && _BM_ZIPS="$_BM_ZIPS $_Z"; done
-        if [ -z "$_BM_ZIPS" ]; then echo "[FLASH] No .zip images found on /media/hdd, /media/usb or /media/mmc - skipping flash."; printf "Press ENTER... "; read _b; continue; fi
+        _BM_ZIPS=$(upanel_find_image_zips | tr '\n' ' ')
+        if [ -z "$_BM_ZIPS" ]; then echo "[FLASH] No .zip images found on any connected storage (HDD / USB / SD) - skipping flash."; printf "Press ENTER... "; read _b; continue; fi
         echo "Images (pick one):"; _BM_I=0; for _Z in $_BM_ZIPS; do _BM_I=$((_BM_I + 1)); echo "  [$_BM_I] $_Z"; done
         printf "Pick image number (0 = cancel): "; read _BM_PICK
         case "$_BM_PICK" in *[!0-9]*|"") echo "Bad pick."; printf "Press ENTER... "; read _b; continue;; 0) continue;; esac
@@ -14991,6 +15097,7 @@ boot_slot_manager() {
         printf "Press ENTER... "; read _b ;;
       6) upanel_fix_bootmenu; printf "Press ENTER... "; read _b ;;
       7) upanel_repair_slots_menu; printf "Press ENTER... "; read _b ;;
+      8) storage_health_menu ;;
       *) wrong_choice ;;
     esac
   done
@@ -15247,6 +15354,7 @@ case "$1" in
   --web-backup-files) lock_startup_check; backup_files; exit $?;;
   --web-smart-restore) lock_startup_check; web_smart_restore_all; exit $?;;
   --web-flash) lock_startup_check; upanel_flash; exit $?;;
+    --web-storage-health) storage_health_nand; storage_health_disks; exit $?;;
   --web-channellist-renew) lock_startup_check; channellist_renew_now auto; exit $?;;
   --web-tools) lock_startup_check; web_tools_run "$2"; exit $?;;
   --web-device-pin) lock_startup_check; web_device_pin; exit $?;;
