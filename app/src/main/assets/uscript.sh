@@ -14,6 +14,7 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.95 (2 Dec): FLASH SCAN SEES REAL USB - upanel_flash + WebUI /images scanned only /media/hdd:/media/usb:/media/mmc top-level, so a USB mounted as /media/sda1, /media/usb1 or /media/<LABEL> (and images in a subfolder like /media/hdd/images/) were invisible - looked like "no image choice". Now both discover EVERY storage under /media from /proc/mounts + /media/*/, recurse 2 levels for .zip, canonicalize paths (same disk via /media/usb + /media/sda1 listed once). Empty result now prints the scanned storage so you can see the USB was detected.
 # V6.94 (2 Dec): FuryCaster (#46) removed from BASICS list (Basics now 19 plugins). Plugin itself NOT deleted: still #46 in PLUGINS + Streaming / IPTV category, installs fine manually. To bring it back: add 46 at the end of BASICS_PLUGINS.
 # V6.93 (2 Dec): TEMPORARY - Epg-Grabber (#8) removed from BASICS list (Basics now 20 plugins). Plugin itself NOT deleted: still in PLUGINS + categories, installs fine manually. To bring it back: add 8 after 22 in BASICS_PLUGINS.
 # V6.92 (2 Dec): PACKAGES NEVER ABORT ON opkg update - the old install_packages gate returned 1 when opkg update failed, so ZERO packages were attempted on BlackHole + OpenViX (one dead feed / one bad signature fails the whole update even with working net + usable cached lists). Now: warn + CONTINUE, each package retries update itself. opkg update wrapped in timeout 90 so a dead feed cannot hang the step. is_installed now checks ALL opkg status paths (/var/lib, /usr/lib, /etc).
@@ -54,7 +55,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.94 - U-PANEL"
+_SCRIPT_VERSION="V 6.95 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -2723,7 +2724,7 @@ def run_job(job):
     if not resolve_script():
         job["output"] = ("SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.\n"
                          "Run the script once from its real location, e.g.\n"
-                         "  sh /etc/enigma2/U-Panel-V6.94.sh\n"
+                         "  sh /etc/enigma2/U-Panel-V6.95.sh\n"
                          "then reload this page. No command was executed.\n")
         job["status"] = "done"
         return
@@ -2926,19 +2927,40 @@ def image_entries():
                 seen.add(z); out.append(z)
     return out
 
+def flash_scan_roots():
+    # V6.95: same fix as shell upanel_flash - discover EVERY storage under
+    # /media from /proc/mounts + /media/*/ (USB = /media/sda1, /media/usb1,
+    # /media/<LABEL>), not only the 3 fixed roots.
+    roots = []
+    try:
+        with open("/proc/mounts") as _f:
+            for _ln in _f:
+                _p = _ln.split()
+                if len(_p) >= 2 and _p[1].startswith("/media/"):
+                    roots.append(_p[1])
+    except Exception:
+        pass
+    for _d in sorted(glob.glob("/media/*/")):
+        roots.append(_d.rstrip("/"))
+    for _r in FLASH_SCAN_ROOTS:
+        roots.append(_r)
+    out = []
+    for _r in roots:
+        if _r and _r not in out and os.path.isdir(_r):
+            out.append(_r)
+    return out
+
 def flash_image_list():
     out = []
     skip = {"timeshift", "movie", "movies", "lost+found", "picon"}
-    for root in FLASH_SCAN_ROOTS:
-        if not os.path.isdir(root):
-            continue
+    for root in flash_scan_roots():
         for d in sorted(glob.glob(os.path.join(root, "*/"))):
             bn = os.path.basename(d.rstrip("/"))
             if bn.startswith("U-Panel-Backup-") or bn in skip or bn.startswith("EPG"):
                 continue
             out.append(("DIR", d))
-    for root in FLASH_SCAN_ROOTS:
-        for z in sorted(glob.glob(os.path.join(root, "*.zip"))):
+    for root in flash_scan_roots():
+        for z in sorted(glob.glob(os.path.join(root, "*.zip")) + glob.glob(os.path.join(root, "*/*.zip"))):
             out.append(("ZIP", z))
     for z in sorted(glob.glob(os.path.join(downloads_dir(), "*.zip"))):
         if ("ZIP", z) not in out:
@@ -3498,12 +3520,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.94"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.95"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
             if not _sp:
-                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.94.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
+                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.95.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
             def _do_restart():
                 time.sleep(2)
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4500,7 +4522,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.94").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.95").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -5837,7 +5859,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.94"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.95"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -11078,18 +11100,31 @@ upanel_unmount_device() { # $1=device - unmount ALL mountpoints of a device; ret
 upanel_flash() {
   show_banner; line; info "Flash Image to Slot - installs a downloaded image from HDD into any slot (1-14)"
   _CS=$(upanel_current)
-  rm -f /tmp/upanel_imgs.txt
-  for _d in /media/hdd/*/ /media/usb/*/ /media/mmc/*/; do
-    [ -d "$_d" ] || continue
-    _bn=$(basename "$_d")
-    case "$_bn" in U-Panel-Backup-*|timeshift|movie|movies|lost+found|picon|EPG*) continue;; esac
-    echo "DIR|$_d" >> /tmp/upanel_imgs.txt
-  done
-  for _z in /media/hdd/*.zip /media/usb/*.zip /media/mmc/*.zip; do
-    [ -f "$_z" ] || continue
-    echo "ZIP|$_z" >> /tmp/upanel_imgs.txt
-  done
-  if [ ! -s /tmp/upanel_imgs.txt ]; then echo "No images found on /media/hdd - download an image first (Menu > Image Manager / Multiboot Download)."; printf "Press ENTER... "; read _b; return 0; fi
+  # V6.95: discover EVERY storage under /media - a USB stick mounts as
+  # /media/sda1, /media/usb1 or /media/<LABEL>, NOT only /media/usb. The old
+  # fixed roots made images on a real USB invisible ("panel has no image
+  # choice"). Also recurse 2 levels for .zip (images often sit in
+  # /media/hdd/images/ or /media/usb/downloads/). Canonical paths dedupe
+  # the same disk seen via /media/usb + /media/sda1.
+  rm -f /tmp/upanel_imgs.txt /tmp/upanel_roots.txt
+  for _r in /media/hdd /media/usb /media/mmc; do [ -d "$_r" ] && echo "$_r" >> /tmp/upanel_roots.txt; done
+  awk '$2 ~ /^\/media\// {print $2}' /proc/mounts 2>/dev/null | sort -u >> /tmp/upanel_roots.txt
+  for _d in /media/*/; do [ -d "$_d" ] && echo "${_d%/}" >> /tmp/upanel_roots.txt; done
+  sort -u /tmp/upanel_roots.txt > /tmp/upanel_roots_u.txt; mv /tmp/upanel_roots_u.txt /tmp/upanel_roots.txt
+  while IFS= read -r _root; do
+    [ -d "$_root" ] || continue
+    for _d in "$_root"/*/; do
+      [ -d "$_d" ] || continue
+      _bn=$(basename "$_d")
+      case "$_bn" in U-Panel-Backup-*|timeshift|movie|movies|lost+found|picon|EPG*) continue;; esac
+      _DC=$(readlink -f "$_d" 2>/dev/null || echo "$_d"); echo "DIR|$_DC" >> /tmp/upanel_imgs.txt
+    done
+    find "$_root" -maxdepth 2 -type f -name '*.zip' 2>/dev/null | sort | while IFS= read -r _z; do
+      _ZC=$(readlink -f "$_z" 2>/dev/null || echo "$_z"); echo "ZIP|$_ZC" >> /tmp/upanel_imgs.txt
+    done
+  done < /tmp/upanel_roots.txt
+  sort -u /tmp/upanel_imgs.txt > /tmp/upanel_imgs_u.txt; mv /tmp/upanel_imgs_u.txt /tmp/upanel_imgs.txt
+  if [ ! -s /tmp/upanel_imgs.txt ]; then echo "No images found. Scanned storage:"; cat /tmp/upanel_roots.txt | sed 's/^/  /'; echo "Copy a .zip image to one of them first (Menu > Image Manager / Multiboot Download)."; printf "Press ENTER... "; read _b; return 0; fi
   echo "Downloaded images:"
   _i=0; while IFS='|' read -r _T _P; do _i=$((_i+1)); echo "  [$_i] $(basename "$_P")  <$_T>"; done < /tmp/upanel_imgs.txt
   if [ -n "$U_PANEL_FLASH_PATH" ]; then
