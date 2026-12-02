@@ -14,9 +14,35 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.82 (2 Dec): Remote Control Settings - NEW page /remote-settings + Terminal Main Menu 15 - ALL remote buttons, Short Press + Long Press per button - TWO profiles: Novaler (49 buttons, exact Novaler remote incl. Keyboard K / >| section) + Generic (standard Enigma2 remote) - auto-detect by /proc/stb/info/model, manual profile switch - saves to /etc/enigma2/upanel_remote.conf + keymap override /etc/enigma2/keymap.xml (backup .upanel-bak, Reset restores it) - NO auto reboot/restart, apply with manual Restart Enigma button
+# V6.81 (2 Dec): Build With Basics (Main Menu 2 + WebUI 2nd card) - Packages -> Plugins basket -> Khaled Ali channel -> BootLogo Auto -> optional Restore - ends with TWO buttons [1] Restart [2] Back to Panel, NO auto reboot/restart. BootLogo Auto BACK in Setup your Enigma + Ur Favourite Setup (Manual menu untouched). Panel Menu RENAMED to Expert Menu. Manual plugin install (WebUI) now uses basket selection like Setup (/plugins/select). Multiboot Manager gains Repair Slots + Bootmenu menu (Fix + Sync + Internal + Diagnose + All). No change to Backup/Restore logic.
+# V6.80 (1 Dec): REBOOT LOCK V7 - NO restart AT ALL from ANY plugin install, manual included: init/telinit shims now block EVERY level (init 3/4 too - V6.79 let them through, so an installer/postinst could still restart Enigma). busybox init blocked too. Panel's OWN code still works (absolute /sbin/init for its own stops/starts: channel lists, restore, backup); manual Reboot button still works (absolute /sbin/reboot); Restart Enigma button still works (absolute /sbin/init, user-initiated).
+# V6.79 (1 Dec): REBOOT LOCK V6 - reboot is now blocked FINALLY inside the panel: secure_run NO LONGER strips /tmp/no-reboot from PATH (reversal of V6.60 - that strip let any installer reboot the box mid-Setup). New shims: pkill / pidof / service. systemctl + busybox shims now block *enigma* targets too. init/telinit shims now ALLOW init 3/4 (Enigma stop/start - installers + panel need it to copy files) and block init 0/1/2/5/6/q. Reboot button above Back to Panel now shows at the end of Setup + Ur Favourite Setup + Backup (Data/Files/Image) + Restore (Smart/Custom/Manager Rollback) job pages. The ONLY reboot left is the manual Reboot button (absolute-path /sbin/reboot).
+# V6.78 (1 Dec): REMOVE Image with Essentials ENTIRELY - image_build_essentials() + ESSENTIALS_PLUGINS + web route /image-essentials + ACTIONS web-image-essentials + CLI --web-image-essentials + Terminal menu 21 + translation keys all deleted. Ur Favourite Setup takes its place on the MAIN screen: DASHBOARD slot 2 (full-width under Panel Menu, was Essentials) - Favourite stays in PANEL_SECTIONS INSTALLATION and Terminal menu 2 too.
+# V6.77 (1 Dec): FRESH REINSTALL - if the panel reads a package/plugin as already installed, it now installs it FRESH as if not present - but ONLY in install flows (Setup your Enigma / Ur Favourite Setup / Image Build / Packages Only / Update-All force): Packages use opkg --force-reinstall (apt --reinstall), plugins get their old Extensions dir removed (exact-name match) before the installer runs, opkg plugins (Chromium, Novaler-Multiboot) use --force-reinstall. Restore flows keep the skip (fast). Also fixed 2 bare "ONLINE only" lines (favourite_setup + setup_your_enigma) that printed "command not found" at runtime.
+# V6.76 (1 Dec): VERIFY STRICT + FEED-SKIP
+# V6.75 (1 Dec): ONLINE ONLY
+# V6.74 (1 Dec): BOOTLOGO MANUAL ONLY
+# V6.73 (1 Dec): REBOOT LOCK V5 - reboot is BLOCKED inside Setup your Enigma / Ur Favourite Setup / Image Build with Essentials - NO auto reboot at the end of Essentials anymore - the ONLY way to reboot is the Reboot Receiver button above Back to Panel on the job Done page (WebUI) or Main Menu > Reboot (Terminal). Guard hardened: shims for [STRIPPED 66 bytes] + SysRq disabled during guard + _run_live forces /tmp/no-reboot FIRST in every job PATH. Holes closed: telinit / systemctl reboot / busybox reboot / sysrq-trigger - the V4 guard only blocked plain reboot/shutdown/init by name.
+# V6.72 (30 Nov): BOOT-SAFETY (31% boot-stuck fix) - after the Essentials plugins step, the script now backs up /etc/enigma2/settings and DELETES config.skin.primary_skin= so the first boot uses the IMAGE default skin. A newly installed skin (FurySkin) that hijacks the skin setting was the prime suspect for a boot stuck at ~31% (Enigma2 loads plugins/skins around 31%). FurySkin stays INSTALLED - pick it manually from Menu > Setup > Skin after a clean boot. Note: Essentials 'verified' only means the plugin files exist on disk, NOT that the plugin loads - a verified plugin can still crash Enigma2 on boot.
+# V6.72 (30 Nov): PIN LOGOS - top PIN logo was a HEXAGON (clip-path polygon) - now a CIRCLE like the reference: 230px glossy black sphere, radial gradient, white glass ellipse top-left, inner dark circle behind the U, pinshine sweep kept. Bottom hexagonal Enigma2 logo was MISSING from the PIN page - added: gradient fuchsia/purple hexagon frame + black inner hexagon + Enigma2 text + glow. Subtitle is now a pill (Control Ur Enigma) and the By Eng Ahmed Abdel-Moati line is now a pill bar, like the reference splash.
+# V6.72 (30 Nov): CHECKBOX-ALIGN FIX - plugin/restore checkboxes were shifted one row down in the WebUI (screenshot): the base CSS had a global input{width:100%} so every checkbox became a full-width row of its own BELOW its name. Fixed: (1) base CSS now scopes width:100% to input:not([type=checkbox]):not([type=radio]), (2) label{display:flex;align-items:center;gap:10px} + checkbox width:auto so box and name share one row, (3) the Setup Step 2 (plugins) and Step 3 (restore) checkbox rows also carry the same rules inline so alignment holds no matter which CSS block wins. The SELECTION itself was always correct (checkbox value = its own plugin) - only the display was shifted, so after this fix what you see is what gets installed.
+# V6.72 (30 Nov): IMAGE-WITH-ESSENTIALS REBUILT FROM SCRATCH - new flow: 1) Packages -> 2) Essentials Plugins one-by-one, each verified on disk before the next starts -> 3) BootLogo Auto (Online+Offline, Image x Device, V6.72 logic) -> 4) Channel List: user picks from the channel-list menu (Emil/Mnasr/Khaled/Hazem/keep) instead of fixed Khaled -> 5) ONE restart at the end. Safety Snapshot REMOVED (build starts at Packages). Reboot Guard ON the whole run, removed only before the final restart. ESSENTIALS list: REMOVED 24 NewVirtualKeyBoard, ADDED 30 quran + 28 hisnmuslim (حصن المسلم) + 35 FurySkin - 27 -> 29 plugins. Web mode: channel choice has no keyboard, so it keeps current channels.
+# V6.72 (30 Nov): BOOTLOGO ONLINE+OFFLINE - install_bootlogo() now does BOTH: (1) OFFLINE first - if offline-cache/bootlogo/<same file the online command would download> exists, extract it with tar -xzf <cache> -C / (no internet). (2) ONLINE - no cache -> the user's 14 VERBATIM commands run: cd / && wget <url> && tar -xzf <file>. If cache exists but extract fails, falls back to the online command. If offline mode is ON and no cache, skips without trying the net. Setup Ur Enigma + Ur Favourite Setup both go through install_bootlogo_auto -> install_bootlogo, so both get Online+Offline.
+# V6.72 (30 Nov): BOOTLOGO-REPLACE-VERBATIM - install_bootlogo() now runs the user's 14 commands VERBATIM: cd / && wget <raw.githubusercontent URL> && tar -xzf <file>. secure_fetch_file wrapper REMOVED from the install path, and the SMART/OFFLINE cache-first bypass REMOVED - the user's command runs every time BootLogo installs (Setup Ur Enigma + Ur Favourite Setup both go through install_bootlogo_auto -> install_bootlogo). Mapping still IMAGE x DEVICE via get_bootlogo_file(): Novaler -> *-Novaler file, other devices -> generic file; PLi-Novaler uses BootLogoPLi.tar.gz and TeamBlue-generic uses BootLogoTeamBlue-Novaler (only files sent for those images). Duplicate BootLogoBH.tar.gz line from the user's list kept once. No rm after extract (user's commands have none) - tarball stays in /. Offline-cache builder (cache_offline_assets) still pre-downloads the same file into offline-cache - that is cache building, not install.
+# V6.72 (30 Nov): BOOTLOGO-REPLACE - all BootLogo download commands replaced with the user's 14 wget commands (same URLs, via secure_fetch_file = same wget + -O/timeout/no-check-certificate + gzip/LFS-pointer verification). New mapping IMAGE x DEVICE: Novaler (BOX=Novaler* / multibox*) -> *-Novaler file, other devices -> generic file. PLi now has its own BootLogoPLi.tar.gz (was ATV-Novaler fallback); TeamBlue generic uses TeamBlue-Novaler (only file sent); PLi-Novaler uses BootLogoPLi.tar.gz (only file sent). Fixed online extract: was 'tar -xzf file file -C /' (member filter, extracted nothing) -> 'tar -xzf file -C /'. Central install_bootlogo() only - Setup Ur Enigma + Ur Favourite Setup both call install_bootlogo_auto() so both get the new mapping. Old per-image case branches removed.
+# V6.72 (30 Nov): SERVER-DISCONNECT FIX - the watchdog itself was killing the server: one failed /version curl (3s timeout) while the server was BUSY in a long job (plugin install / Image Build / Live TV) made it run --web-start-bg, which KILLS the old server. Same bug in web_ensure_running (any script run while the server was busy killed it). Fixed: watchdog + ensure now restart ONLY when the server PROCESS is gone (/proc scan finds no u-panel-web.py PID) - a live-but-busy server is NEVER killed; watchdog needs 2 consecutive dead checks (60s) before restarting. Watchdog script now lives next to the persistent panel script (not /tmp, so a /tmp wipe does not kill it). Init-script stop) no longer uses pkill -f (could match any cmdline mentioning the name) - kills only exact PIDs from /proc scan.
+# V6.64 (30 Nov): ONE-BY-ONE EVERYWHERE - single central helper install_plugins_one_by_one() now drives ALL plugin install paths: manual basket (S) + Setup Ur Enigma + Image Build with Essentials + Ur Favourite Setup + Install All. Every path now: one plugin at a time, install_plugin_by_num verifies it on disk (Extensions/opkg//usr/share/enigma2//usr/bin), next starts only after the previous finishes, on failure it STOPS and asks Continue to next? (y/n), and the failed list is reported at the end (no more silent 'ok Installed' after failures). Update-All uses the matching force_reinstall_plugins_one_by_one() helper. Restore retry loops were already sequential + verified, left as-is.
+# V6.63 (30 Nov): REMOVED MohamedStore + NeoBoot-Fury + Auto-ChannelList entirely (user request) - PLUGINS 48 -> 45, all category lists / CAT_WEB / ESSENTIALS_PLUGINS renumbered (old 42->41 ServerColoring, 43->42 sherlockmod, 44->43 BouquetMaker, 47->44 LukaConnect, 48->45 audioselectionpatcher), install cases + update-URL mapping + device gating + Channel List menu option 4 + Web channellist-install-plugin action + self-test gating updated. Also fixed: audioselectionpatcher added to PLUGINS_WEB (was Terminal-only in V6.62). NeoBoot was Vu+ only; after removal Vu+ has no multiboot plugin (Novaler-Multiboot stays hidden on Vu+).
+# V6.62 (30 Nov): LINKS AUDIT vs user file (45 links) + ONE-BY-ONE - (1) myhits / oscam-by-lenuxsat / JediMakerXtream were in the 47 list but had NO installer case, so they always hit 'No direct installer - Skipped' - now wired to the user's exact links. (2) Epg-Grabber URL fixed to the user's link (ziko-ZR1/Epg-plugin) - script had a different dreambox4u URL. (3) audioselectionpatcher added as plugin #48 (was in user file but not in PLUGINS at all) - count 47 -> 48 everywhere. (4) Install is now ONE-BY-ONE: basket + Setup loop install one plugin, verify it, then move to the next; on any failure it STOPS and asks Continue to next? (y/n) instead of racing through all. (5) verify now tries several keys (full / first-5 / before-hyphen) + /usr/share/enigma2 + /usr/bin, so Epg-Grabber (dir Epg) and oscam (binary in /usr/bin) no longer VERIFY-FAIL on a false negative. (6) Novaler-Multiboot stays hidden unless Novaler/Zgemma/Octagon (already via plugin_allowed_by_device, kept).
+# V6.61 (30 Nov): TMP-COLLISION FIX (many-plugins bug) - all plugins sharing myinstaller.sh / installer.sh downloaded into the SAME /tmp/secure_PID_<name>.sh.tmp, and secure_fetch used wget -c resume, so each plugin APPENDED onto the previous plugin's leftover .tmp -> mixed/corrupt installer, and every later plugin with the same filename failed. Now secure_run uses a UNIQUE temp file per URL (URL-hash in the name) and secure_fetch ALWAYS deletes a stale .tmp at the start of a call - no resume across different URLs, no cross-plugin mixing. Also cleans stale /tmp/secure_*.tmp at secure_run start.
+# V6.60 (30 Nov): INSTALLER-ENV + VERIFY FIX - (1) Reboot Guard leaked into plugin installers: /tmp/no-reboot stayed first in PATH, so installers' own init/killall/reboot were faked/blocked and Enigma never stopped, so file copy failed silently. secure_run now strips /tmp/no-reboot from PATH before running any installer, so the installer gets the REAL system tools. (2) Installers often exit 0 even when opkg/download inside failed, so Done was a lie. install_plugin_by_num now VERIFIES the plugin really exists on disk (Extensions dir / opkg) after the installer, and reports VERIFY-FAIL + returns 1 if not found, instead of Done.
+# V6.59 (30 Nov): HASH-PIN FIX - secure_run pinned hash by FILENAME ONLY (myinstaller.sh), so dozens of different plugins sharing that filename all HASH-FAILed after the first one, and the cache file was also shared by filename so plugins overwrote each other. Pin key + cache file are now keyed by URL-hash + filename, so each installer has its own pin/cache. HASH mismatch no longer refuses forever (upstream installers update often): it prints HASH-UPDATE, re-pins the new hash and RUNS it. install_plugin_by_num no longer prints Done/EXIT 0 on failure - it returns the real rc and prints FAILED.
+# V6.58 (30 Nov): SETUP-UR-ENIGMA PLUGIN FIX - Setup used to only SAVE the basket to Favourite: install happened only if you pressed hidden S inside the plugins menu, and 0 (continue) skipped install entirely, so plugins never installed. Now Setup auto-installs the basket after the plugins menu (unless you already pressed S), with a FAILED list at the end; the plugins menu now SHOWS S) Install Basket as a visible item instead of a hidden key.
+# V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.56 - U-PANEL"
+_SCRIPT_VERSION="V 6.82 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -132,7 +158,7 @@ if [ -f /etc/u-panel-ui.conf ]; then _UIL=$(grep -E "^(UI_STYLE|UI_COLOR)=" /etc
 case "$UI_STYLE" in premium|classic|compact|minimal) ;; *) UI_STYLE="premium";; esac
 case "$UI_COLOR" in gold|blue|green|red|purple|mono) ;; *) UI_COLOR="gold";; esac
 # V34 ONE-FOLDER: EVERYTHING the script owns lives in ONE folder: $UPANEL_ROOT/
-#   Backups, Caches (Setup/Cross/Offline - separate, NO merge), CrossImage-Backups, Favourite, Custom Plugins,
+#   Backups, Caches (Cross only - Setup/Offline caches deleted V6.75), CrossImage-Backups, Favourite, Custom Plugins,
 #   Logs, Reports, Snapshots, Full-Image backups, Downloads - so the user sees ONE folder on the HDD
 #   and never deletes the wrong file. Legacy top-level files are MOVED in once (upanel_migrate_to_folder).
 UPANEL_ROOT="$BACKUP_ROOT/U-Panel"
@@ -783,6 +809,7 @@ DOWNLOADS_DIR = os.environ.get("U_PANEL_DOWNLOADS", "")
 FLASH_SCAN_ROOTS = os.environ.get("U_PANEL_FLASH_ROOTS", "/media/hdd:/media/usb:/media/mmc").split(":")
 JOBS = {}
 SETUP_STATE = {}
+BASICS_STATE = {}
 WEB_THEMES = {
   # label, btn_c1, btn_c2, body_bg, body_fg, tiles (dv, dr, dg, dp, dc, dt, dl) each (c1, c2)
   "upanel": ("U-Panel", "#7C3AED", "#C026D3", "#161638", "#ffffff", [("#7C3AED", "#C026D3"), ("#DB2777", "#F472B6"), ("#10B981", "#34D399"), ("#FB923C", "#FACC15"), ("#F59E0B", "#FBBF24"), ("#0EA5E9", "#22D3EE"), ("#2563EB", "#38BDF8")]),
@@ -1125,12 +1152,28 @@ UI_TEXT = {
   "Images": ("Images", "الصور", "Images"),
   "Protection": ("Protection", "الحماية", "Protection"),
   "Recovery": ("Recovery", "الريكفري", "Recovery"),
-  "Panel Menu": ("Panel Menu", "\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645", "Menu du panneau"),
+  "Panel Menu": ("Expert Menu", "قائمة الخبراء", "Menu Expert"),
   "U-Panel Setting": ("U-Panel Setting", "\u0625\u0639\u062f\u0627\u062f\u0627\u062a U-Panel", "Param\u00e8tres U-Panel"),
   "Language setting": ("Language setting", "\u0636\u0628\u0637 \u0627\u0644\u0644\u063a\u0629", "Param\u00e8tre de langue"),
   "Theme setting": ("Theme setting", "\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0634\u0643\u0644", "Param\u00e8tre du th\u00e8me"),
   "Back": ("Back", "\u0631\u062c\u0648\u0639", "Retour"),
-  "Back to Panel Menu": ("Back to Panel Menu", "\u0631\u062c\u0648\u0639 \u0644\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062d\u0643\u0645", "Retour au menu du panneau"),
+  "Back to Panel Menu": ("Back to Expert Menu", "رجوع لقائمة الخبراء", "Retour au menu Expert"),
+  "Build With Basics": ("Build With Basics", "بناء بالأساسيات", "Construction avec les bases"),
+  "Remote Control Settings": ("Remote Control Settings", "إعدادات الريموت", "Paramètres de la télécommande"),
+  "Remote Profile": ("Remote Profile", "بروفايل الريموت", "Profil de télécommande"),
+  "Short Press": ("Short Press", "ضغطة عادية", "Appui court"),
+  "Long Press": ("Long Press", "ضغطة طويلة", "Appui long"),
+  "Save Remote Settings": ("Save Remote Settings", "حفظ إعدادات الريموت", "Enregistrer les paramètres"),
+  "Reset to Default": ("Reset to Default", "رجوع للافتراضي", "Réinitialiser"),
+  "Keyboard Keys": ("Keyboard Keys", "زراير الكيبورد", "Touches clavier"),
+  "Remote settings saved": ("Remote settings saved", "تم حفظ إعدادات الريموت", "Paramètres enregistrés"),
+  "Remote settings reset": ("Remote settings reset", "تم رجوع إعدادات الريموت للافتراضي", "Paramètres réinitialisés"),
+  "Detected profile": ("Detected profile", "البروفايل المكتشف", "Profil détecté"),
+  "Apply with the manual Restart Enigma button - no auto reboot.": ("Apply with the manual Restart Enigma button - no auto reboot.", "التطبيق بزرار Restart Enigma اليدوي - مفيش ريبوت تلقائي.", "Appliquer avec le bouton manuel Redémarrer Enigma - pas de redémarrage auto."),
+  "Finish + BootLogo Auto": ("Finish + BootLogo Auto", "إنهاء + شعار تلقائي", "Terminer + Logo auto"),
+  "Repair Slots + Bootmenu": ("Repair Slots + Bootmenu", "إصلاح السلوتات وقايمة الإقلاع", "Réparer les slots et le menu de démarrage"),
+  "Install Plugins - Pick from List (like Setup)": ("Install Plugins - Pick from List (like Setup)", "تثبيت بلوجنات - اختر من القايمة (زي Setup)", "Installer des plugins - Choisir dans la liste (comme Setup)"),
+  "Build With Basics - Wizard": ("Build With Basics - Wizard", "معالج البناء بالأساسيات", "Assistant Construction avec les bases"),
   "Back to Panel": ("Back to Panel", "\u0631\u062c\u0648\u0639 \u0644\u0644\u0648\u0627\u062c\u0647\u0629", "Retour au panneau"),
   "Back to U-Panel Setting": ("Back to U-Panel Setting", "رجوع لإعدادات U-Panel", "Retour aux paramètres U-Panel"),
   "Device Setting": ("Device Setting", "\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u062c\u0647\u0627\u0632", "Param\u00e8tre de l\u2019appareil"),
@@ -1154,7 +1197,6 @@ UI_TEXT = {
   # English labels - they never went through _tr(), and most labels were not
   # in UI_TEXT at all, so switching to Arabic only flipped dir=rtl while every
   # label stayed English. All labels below are now in the dict.
-  "Image with Essentials": ("Image with Essentials", "صورة بالإضافات", "Image avec essentiels"),
   "Reboot Receiver": ("Reboot Receiver", "إعادة تشغيل الرسيفر", "Redémarrer le récepteur"),
   "Restart Enigma Only": ("Restart Enigma Only", "إعادة تشغيل إنيجما فقط", "Redémarrer Enigma uniquement"),
   "Disk Cleanup": ("Disk Cleanup", "تنظيف القرص", "Nettoyage du disque"),
@@ -1592,7 +1634,7 @@ UI_TEXT.update({
   "Smart Restore - 2) Files Only (LATEST backup)": ("Smart Restore - 2) Files Only (LATEST backup)", "استرجاع ذكي - ملفات بس (آخر نسخة)", "Restauration intelligente - Fichiers seulement (dernière sauvegarde)"),
   "Custom Restore - 1) Restore Plugins": ("Custom Restore - 1) Restore Plugins", "استرجاع مخصص - استرجاع الإضافات", "Restauration personnalisée - Restaurer les plugins"),
   "Custom Restore - 2) Restore Files": ("Custom Restore - 2) Restore Files", "استرجاع مخصص - استرجاع الملفات", "Restauration personnalisée - Restaurer les fichiers"),
-  "Custom Restore - 3) All (Plugins + Files + BootLogo)": ("Custom Restore - 3) All (Plugins + Files + BootLogo)", "استرجاع مخصص - الكل (إضافات + ملفات + شعار)", "Restauration personnalisée - Tout (plugins + fichiers + logo)"),
+  "Custom Restore - 3) All (Plugins + Files)": ("Custom Restore - 3) All (Plugins + Files)", "استرجاع مخصص - الكل (إضافات + ملفات)", "Restauration personnalisée - Tout (plugins + fichiers)"),
   "Backup Manager - 4) Rollback Plugins (Latest BeforeRestore)": ("Backup Manager - 4) Rollback Plugins (Latest BeforeRestore)", "مدير النسخ - استرجاع الإضافات (آخر BeforeRestore)", "Gestionnaire de sauvegardes - Restaurer les plugins (dernier BeforeRestore)"),
   "Backup Manager - 5) Backup Location: HDD": ("Backup Manager - 5) Backup Location: HDD", "مدير النسخ - مكان النسخ: HDD", "Gestionnaire de sauvegardes - Emplacement : HDD"),
   "Backup Manager - 5) Backup Location: USB": ("Backup Manager - 5) Backup Location: USB", "مدير النسخ - مكان النسخ: USB", "Gestionnaire de sauvegardes - Emplacement : USB"),
@@ -1620,21 +1662,18 @@ UI_TEXT.update({
   "Your saved favourite setup - runs in background as a job.": ("Your saved favourite setup - runs in background as a job.", "إعدادك المفضل المحفوظ - بيشتغل في الخلفية كمهمة.", "Votre configuration préférée enregistrée - s'exécute en arrière-plan."),
   "One tap starts it - no more pages.": ("One tap starts it - no more pages.", "دوسة واحدة بتشغّله - من غير صفحات تانية.", "Un appui le lance - plus d'autres pages."),
   "START - Ur Favourite Setup": ("START - Ur Favourite Setup", "ابدأ - إعدادك المفضل", "DÉMARRER - Votre configuration préférée"),
-  "Image with Essentials": ("Image with Essentials", "صورة مع الأساسيات", "Image avec les essentiels"),
-  "Full image build in one run: Packages -> Essentials Plugins -> BootLogo Auto -> Channel list -> ONE reboot at the very end only. Runs in background as a job.": ("Full image build in one run: Packages -> Essentials Plugins -> BootLogo Auto -> Channel list -> ONE reboot at the very end only. Runs in background as a job.", "بناء كامل للصورة في مرة واحدة: حزم - إضافات أساسية - شعار تلقائي - قايمة قنوات - إعادة تشغيل واحدة في الآخر بس. بيشتغل في الخلفية.", "Construction complète de l'image en une fois : paquets - plugins essentiels - logo auto - liste de chaînes - UN seul redémarrage à la toute fin. En arrière-plan."),
-  "START - Image with Essentials": ("START - Image with Essentials", "ابدأ - صورة مع الأساسيات", "DÉMARRER - Image avec les essentiels"),
   "Smart Restore - LATEST BACKUP ONLY": ("Smart Restore - LATEST BACKUP ONLY", "استرجاع ذكي - آخر نسخة بس", "Restauration intelligente - DERNIÈRE sauvegarde seulement"),
-  "Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. BootLogo: in All only, for the CURRENT image.": ("Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. BootLogo: in All only, for the CURRENT image.", "الوضع بيتحدد تلقائي: نفس الاسم + نفس البايثون = كامل، غير كده = آمن. الشعار: في الكل بس، للصورة الحالية.", "Mode auto-détecté : MÊME NOM + MÊME PYTHON = COMPLET, sinon SÛR. Logo : dans Tout seulement, pour l'image actuelle."),
+  "Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. ": ("Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. ", "الوضع بيتحدد تلقائي: نفس الاسم + نفس البايثون = كامل، غير كده = آمن. ", "Mode auto-détecté : MÊME NOM + MÊME PYTHON = COMPLET, sinon SÛR. "),
   "START - Packages and Plugins": ("START - Packages and Plugins", "ابدأ - حزم وإضافات", "DÉMARRER - Paquets et plugins"),
   "START - Files Only": ("START - Files Only", "ابدأ - ملفات بس", "DÉMARRER - Fichiers seulement"),
-  "START - All (Packages + Plugins + Files + BootLogo)": ("START - All (Packages + Plugins + Files + BootLogo)", "ابدأ - الكل (حزم + إضافات + ملفات + شعار)", "DÉMARRER - Tout (paquets + plugins + fichiers + logo)"),
+  "START - All (Packages + Plugins + Files)": ("START - All (Packages + Plugins + Files)", "ابدأ - الكل (حزم + إضافات + ملفات)", "DÉMARRER - Tout (paquets + plugins + fichiers)"),
   "Custom Restore": ("Custom Restore", "استرجاع مخصص", "Restauration personnalisée"),
-  "Items from Terminal Custom Restore. All = Plugins + Files + BootLogo Auto + Abertis.": ("Items from Terminal Custom Restore. All = Plugins + Files + BootLogo Auto + Abertis.", "عناصر الاسترجاع المخصص من التيرمينال. الكل = إضافات + ملفات + شعار تلقائي + أبيرتيس.", "Éléments de la restauration personnalisée du Terminal. Tout = plugins + fichiers + logo auto + Abertis."),
+  "Items from Terminal Custom Restore. All = Plugins + Files + Abertis.": ("Items from Terminal Custom Restore. All = Plugins + Files + Abertis.", "عناصر الاسترجاع المخصص من التيرمينال. الكل = إضافات + ملفات + أبيرتيس.", "Éléments de la restauration personnalisée du Terminal. Tout = plugins + fichiers + Abertis."),
   "START - Restore Plugins": ("START - Restore Plugins", "ابدأ - استرجاع الإضافات", "DÉMARRER - Restaurer les plugins"),
   "START - Restore Files": ("START - Restore Files", "ابدأ - استرجاع الملفات", "DÉMARRER - Restaurer les fichiers"),
   "START - All": ("START - All", "ابدأ - الكل", "DÉMARRER - Tout"),
   "Packages Only": ("Packages Only", "الحزم بس", "Paquets seulement"),
-  "Install system packages, no Plugins / Files / BootLogo - exact Terminal Packages Only.": ("Install system packages, no Plugins / Files / BootLogo - exact Terminal Packages Only.", "تثبيت حزم النظام، من غير إضافات / ملفات / شعار - زي الحزم بس في التيرمينال.", "Installer les paquets système, sans plugins / fichiers / logo - comme Paquets seulement du Terminal."),
+  "Install system packages, no Plugins / Files - exact Terminal Packages Only.": ("Install system packages, no Plugins / Files - exact Terminal Packages Only.", "تثبيت حزم النظام، من غير إضافات / ملفات - زي الحزم بس في التيرمينال.", "Installer les paquets système, sans plugins / fichiers - comme Paquets seulement du Terminal."),
   "Install Packages": ("Install Packages", "تثبيت الحزم", "Installer les paquets"),
   "Scheduled Backup": ("Scheduled Backup", "النسخ المجدول", "Sauvegarde programmée"),
   "Automatic backup while you sleep. Runs the same backup job.": ("Automatic backup while you sleep. Runs the same backup job.", "نسخ تلقائي وانت نايم. بيشغّل نفس مهمة النسخ.", "Sauvegarde automatique pendant votre sommeil. Même tâche de sauvegarde."),
@@ -1727,13 +1766,16 @@ UI_TEXT.update({
   "Back to Step 2": ("Back to Step 2", "رجوع للخطوة 2", "Retour à l'étape 2"),
   "Step 4 - BootLogo Auto": ("Step 4 - BootLogo Auto", "الخطوة 4 - الشعار التلقائي", "Étape 4 - Logo auto"),
   "Installs the right logo for your image automatically - no choice.": ("Installs the right logo for your image automatically - no choice.", "بيثبّت الشعار الصح لصورتك تلقائي - من غير اختيار.", "Installe automatiquement le bon logo pour votre image - pas de choix."),
-  "Install BootLogo Auto": ("Install BootLogo Auto", "تثبيت الشعار التلقائي", "Installer le logo auto"),
+  "Install BootLogo": ("Install BootLogo", "تثبيت شعار البداية", "Installer le logo"),
+  "BootLogo (Manual)": ("BootLogo (Manual)", "شعار البداية (يدوي)", "Logo de démarrage (manuel)"),
+  "Pick the logo for your image - installs now, shows after reboot.": ("Pick the logo for your image - installs now, shows after reboot.", "اختار شعار صورتك - بيتثبت دلوقتي وبيظهر بعد الريبوت.", "Choisissez le logo de votre image - installé maintenant, visible après redémarrage."),
+  "Auto = by your current image + device. Manual = you pick the image.": ("Auto = by your current image + device. Manual = you pick the image.", "تلقائي = حسب صورتك وجهازك الحاليين. يدوي = انت بتختار الصورة.", "Auto = selon votre image et appareil actuels. Manuel = vous choisissez l'image."),
   "Back to Step 3": ("Back to Step 3", "رجوع للخطوة 3", "Retour à l'étape 3"),
-  "Step 5 - Channel List": ("Step 5 - Channel List", "الخطوة 5 - قايمة القنوات", "Étape 5 - Liste des chaînes"),
+  "Step 4 - Channel List": ("Step 4 - Channel List", "الخطوة 4 - قايمة القنوات", "Étape 4 - Liste des chaînes"),
   "Enigma will stop and restart after installing the list.": ("Enigma will stop and restart after installing the list.", "إنيجما هتقف وتشتغل تاني بعد تثبيت القايمة.", "Enigma s'arrêtera et redémarrera après l'installation de la liste."),
   "Install Channel List": ("Install Channel List", "تثبيت قايمة القنوات", "Installer la liste des chaînes"),
   "Back to Step 4": ("Back to Step 4", "رجوع للخطوة 4", "Retour à l'étape 4"),
-  "Step 6 - Finish and Save": ("Step 6 - Finish and Save", "الخطوة 6 - إنهاء وحفظ", "Étape 6 - Terminer et enregistrer"),
+  "Step 5 - Finish and Save": ("Step 5 - Finish and Save", "الخطوة 5 - إنهاء وحفظ", "Étape 5 - Terminer et enregistrer"),
   "Saves your choices in Ur Favourite Setup.": ("Saves your choices in Ur Favourite Setup.", "بيحفظ اختياراتك في إعدادك المفضل.", "Enregistre vos choix dans votre configuration préférée."),
   "Make a Full Image Backup now": ("Make a Full Image Backup now", "اعمل نسخة كاملة للصورة دلوقتي", "Faire une sauvegarde complète de l'image maintenant"),
   "No - skip the backup": ("No - skip the backup", "لأ - تخطى النسخة", "Non - ignorer la sauvegarde"),
@@ -1889,7 +1931,7 @@ DEVICE_MODEL_NAMES = {'multibox': 'Novaler Multibox', 'multiboxse': 'Novaler Mul
 
 def _setup_wizard_html(step):
     st = SETUP_STATE
-    steps = ["1) " + _tr("Packages"), "2) " + _tr("Plugins"), "3) " + _tr("Restore Files"), "4) " + _tr("BootLogo Auto"), "5) " + _tr("Channel List"), "6) " + _tr("Finish")]
+    steps = ["1) " + _tr("Packages"), "2) " + _tr("Plugins"), "3) " + _tr("Restore Files"), "4) " + _tr("Channel List"), "5) " + _tr("Finish + BootLogo Auto")]
     head = "<h1>%s</h1><p class='small'>" % _tr("Setup your Enigma - Wizard") + " - ".join(steps) + "</p>"
     summ = "<div class='card'><b>%s</b><br><span class='small'>%s: %s<br>%s: %s<br>%s: %s</span></div>" % (_tr("Your choices so far:"), _tr("Plugins"), html.escape(st.get("plugins", "-") or "-"), _tr("Restore"), html.escape(st.get("restore", "-") or "-"), _tr("Channel"), html.escape(st.get("channel", "-") or "-"))
     if step == 1:
@@ -1901,30 +1943,228 @@ def _setup_wizard_html(step):
             for _n in _nums:
                 _nm = PLUGINS_WEB[_n-1] if 1 <= _n <= len(PLUGINS_WEB) else ("#%d" % _n)
                 _chk = " checked" if str(_n) in (" " + st.get("plugins", "") + " ").split() else ""
-                cats += "<label><input type='checkbox' name='plugin' value='%d'%s> %s</label><br>" % (_n, _chk, html.escape(_nm))
+                cats += "<label style='display:flex;align-items:center;gap:10px;margin:8px 0'><input type='checkbox' name='plugin' value='%d'%s style='width:auto;flex:0 0 auto;margin:0;padding:0'> %s</label><br>" % (_n, _chk, html.escape(_nm))
             cats += "</div>"
         body = head + summ + "<form method='post' action='/setup-run?step=2'><div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Step 2 - Pick Plugins"), _tr("Tick what you want - same plugin grouping as in the Terminal.")) + cats + "<button>%s</button></form><a href='/setup?step=1'>%s</a>" % (_tr("Install Selected Plugins"), _tr("Back to Step 1"))
     elif step == 3:
-        opts = [("all", _tr("Files - All (full files restore)")), ("channels", _tr("Channels Only (bouquets+lamedb)")), ("skin", _tr("Skin")), ("emu", _tr("Emu (Oscam config + binaries)")), ("keys", _tr("Keys (autosub/groqapi)")), ("network", _tr("Network (hostname/resolv/interfaces)")), ("bootlogo", _tr("BootLogo Auto"))]
+        opts = [("all", _tr("Files - All (full files restore)")), ("channels", _tr("Channels Only (bouquets+lamedb)")), ("skin", _tr("Skin")), ("emu", _tr("Emu (Oscam config + binaries)")), ("keys", _tr("Keys (autosub/groqapi)")), ("network", _tr("Network (hostname/resolv/interfaces)"))]
         boxes = ""
         _sel = st.get("restore", "").split()
         for _code, _desc in opts:
             _chk = " checked" if _code in _sel else ""
-            boxes += "<label><input type='checkbox' name='restore' value='%s'%s> %s</label><br>" % (_code, _chk, html.escape(_desc))
+            boxes += "<label style='display:flex;align-items:center;gap:10px;margin:8px 0'><input type='checkbox' name='restore' value='%s'%s style='width:auto;flex:0 0 auto;margin:0;padding:0'> %s</label><br>" % (_code, _chk, html.escape(_desc))
         body = head + summ + "<form method='post' action='/setup-run?step=3'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 3 - Restore Files"), _tr("From your backup. If there is no backup, this step is skipped automatically.")) + boxes + "</div><button>%s</button></form><a href='/setup?step=2'>%s</a>" % (_tr("Restore Selected Files"), _tr("Back to Step 2"))
     elif step == 4:
-        body = head + summ + "<div class='card'><b>%s</b><br><span class='small'>%s</span></div><form method='post' action='/setup-run?step=4'><button>%s</button></form><a href='/setup?step=3'>%s</a>" % (_tr("Step 4 - BootLogo Auto"), _tr("Installs the right logo for your image automatically - no choice."), _tr("Install BootLogo Auto"), _tr("Back to Step 3"))
-    elif step == 5:
         chans = [("emil", "Emil Nabil"), ("mnasr", "Mnasr"), ("khaled", "Khaled"), ("hazem", "Hazem Wahba"), ("none", _tr("No - keep current channel list"))]
         radios = ""
         for _code, _desc in chans:
             _chk = " checked" if st.get("channel", "none") == _code else ""
             radios += "<label><input type='radio' name='channel' value='%s'%s> %s</label><br>" % (_code, _chk, html.escape(_desc))
-        body = head + summ + "<form method='post' action='/setup-run?step=5'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 5 - Channel List"), _tr("Enigma will stop and restart after installing the list.")) + radios + "</div><button>%s</button></form><a href='/setup?step=4'>%s</a>" % (_tr("Install Channel List"), _tr("Back to Step 4"))
+        body = head + summ + "<form method='post' action='/setup-run?step=4'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 4 - Channel List"), _tr("Enigma will stop and restart after installing the list.")) + radios + "</div><button>%s</button></form><a href='/setup?step=3'>%s</a>" % (_tr("Install Channel List"), _tr("Back to Step 3"))
     else:
-        body = head + summ + "<form method='post' action='/setup-run?step=6'><div class='card'><b>%s</b><br><span class='small'>%s</span><br><label><input type='radio' name='fullbackup' value='y'> %s</label><br><label><input type='radio' name='fullbackup' value='n' checked> %s</label></div><button>%s</button></form><a href='/setup?step=5'>%s</a>" % (_tr("Step 6 - Finish and Save"), _tr("Saves your choices in Ur Favourite Setup."), _tr("Make a Full Image Backup now"), _tr("No - skip the backup"), _tr("Finish and Save the Favourite"), _tr("Back to Step 5"))
+        body = head + summ + "<form method='post' action='/setup-run?step=5'><div class='card'><b>%s</b><br><span class='small'>%s</span><br><label><input type='radio' name='fullbackup' value='y'> %s</label><br><label><input type='radio' name='fullbackup' value='n' checked> %s</label></div><button>%s</button></form><a href='/setup?step=4'>%s</a>" % (_tr("Step 5 - Finish and Save"), _tr("Saves your choices in Ur Favourite Setup."), _tr("Make a Full Image Backup now"), _tr("No - skip the backup"), _tr("Finish and Save the Favourite"), _tr("Back to Step 4"))
     return body
 
+
+
+
+# V6.82 REMOTE CONTROL SETTINGS - two profiles: Novaler (exact 49-button Novaler remote) + Generic (standard Enigma2 remote).
+# Assignments: /etc/enigma2/upanel_remote.conf  |  Applied keymap override: /etc/enigma2/keymap.xml (backup .upanel-bak, Reset restores it).
+# Keymap flags: m = short press (make), l = long press. NO auto reboot - user applies with manual Restart Enigma.
+REMOTE_CONF_PATH = "/etc/enigma2/upanel_remote.conf"
+REMOTE_KEYMAP_PATH = "/etc/enigma2/keymap.xml"
+REMOTE_KEYMAP_BAK = "/etc/enigma2/keymap.xml.upanel-bak"
+REMOTE_KEYCODES = {"power": "KEY_POWER", "mute": "KEY_MUTE", "audio": "KEY_AUDIO", "subtitle": "KEY_SUBTITLE", "aspect": "KEY_ZOOM", "help": "KEY_HELP",
+ "1": "KEY_1", "2": "KEY_2", "3": "KEY_3", "4": "KEY_4", "5": "KEY_5", "6": "KEY_6", "7": "KEY_7", "8": "KEY_8", "9": "KEY_9", "0": "KEY_0",
+ "kbd-k": "KEY_K", "kbd-next": "KEY_NEXT", "volup": "KEY_VOLUMEUP", "voldown": "KEY_VOLUMEDOWN", "chup": "KEY_CHANNELUP", "chdown": "KEY_CHANNELDOWN",
+ "list": "KEY_LIST", "menu": "KEY_MENU", "up": "KEY_UP", "down": "KEY_DOWN", "left": "KEY_LEFT", "right": "KEY_RIGHT", "ok": "KEY_OK",
+ "back": "KEY_BACK", "info": "KEY_INFO", "exit": "KEY_EXIT", "epg": "KEY_EPG", "red": "KEY_RED", "green": "KEY_GREEN", "yellow": "KEY_YELLOW",
+ "blue": "KEY_BLUE", "playpause": "KEY_PLAYPAUSE", "stop": "KEY_STOP", "rewind": "KEY_REWIND", "forward": "KEY_FASTFORWARD",
+ "record": "KEY_RECORD", "recordings": "KEY_PVR", "timer": "KEY_TIMER", "ttx": "KEY_TEXT", "fav": "KEY_FAVORITES",
+ "tv": "KEY_TV", "radio": "KEY_RADIO", "vod": "KEY_VIDEO"}
+REMOTE_ACTIONS = [("none", "No Action / Default", "بدون تغيير / افتراضي", "Aucune action / Défaut"),
+ ("showMenu", "Open Menu", "فتح القايمة", "Ouvrir le menu"), ("showEPG", "Open EPG", "فتح دليل البرامج", "Ouvrir l'EPG"),
+ ("showInfo", "Show Info", "عرض المعلومات", "Afficher les infos"), ("showChannelSelection", "Open Channel List", "فتح قايمة القنوات", "Ouvrir la liste des chaînes"),
+ ("showBouquets", "Open Bouquets", "فتح الباقات", "Ouvrir les bouquets"), ("showSatellites", "Open Satellites", "فتح الأقمار", "Ouvrir les satellites"),
+ ("showProviders", "Open Providers", "فتح الشركات", "Ouvrir les fournisseurs"), ("showFavourites", "Open Favourites", "فتح المفضلة", "Ouvrir les favoris"),
+ ("showPluginBrowser", "Open Plugin Browser", "فتح متصفح البلاجنات", "Ouvrir le navigateur de plugins"),
+ ("showTimerList", "Open Timers", "فتح المؤقتات", "Ouvrir les minuteurs"), ("showRecordings", "Open Recordings", "فتح التسجيلات", "Ouvrir les enregistrements"),
+ ("instantRecord", "Start Instant Record", "بدء التسجيل الفوري", "Démarrer l'enregistrement"),
+ ("toggleMute", "Mute / Unmute", "كتم / إلغاء الكتم", "Muet / Son"), ("volumeUp", "Volume Up", "رفع الصوت", "Volume +"),
+ ("volumeDown", "Volume Down", "خفض الصوت", "Volume -"), ("channelUp", "Channel Up", "القناة التالية", "Chaîne +"),
+ ("channelDown", "Channel Down", "القناة السابقة", "Chaîne -"), ("zapUp", "Zap Up", "تقليب لأعلى", "Zap +"),
+ ("zapDown", "Zap Down", "تقليب لأسفل", "Zap -"), ("historyBack", "Previous Channel", "القناة اللي قبلها", "Chaîne précédente"),
+ ("power", "Power / Standby", "تشغيل / استعداد", "Marche / Veille"), ("showMediaPlayer", "Open Media Player", "فتح مشغل الميديا", "Ouvrir le lecteur média"),
+ ("showVOD", "Open VOD", "فتح VOD", "Ouvrir VOD"), ("showRadio", "Open Radio", "فتح الراديو", "Ouvrir la radio"),
+ ("showTV", "Open TV", "فتح التليفزيون", "Ouvrir la TV"), ("toggleSubtitles", "Toggle Subtitles", "تشغيل / إيقاف الترجمة", "Sous-titres"),
+ ("toggleAudio", "Audio Track", "مسار الصوت", "Piste audio"), ("toggleAspect", "Aspect Ratio", "أبعاد الشاشة", "Format d'écran"),
+ ("toggleHelp", "Help", "مساعدة", "Aide"), ("openVirtualKeyboard", "Virtual Keyboard", "الكيبورد الافتراضي", "Clavier virtuel"),
+ ("restartEnigma", "Restart Enigma", "إعادة تشغيل Enigma", "Redémarrer Enigma")]
+# (group EN, group AR, [(keyid, label EN, label AR, kind)]) - kind: key = normal Enigma key, kbd = keyboard event key
+REMOTE_PROFILES = {
+ "novaler": [("Power / Sound", "الطاقة والصوت", [("power", "Power", "الباور", "key"), ("mute", "Mute", "كتم الصوت", "key")]),
+  ("Top Keys", "الصف العلوي", [("audio", "Audio", "الصوت", "key"), ("subtitle", "Subtitle", "الترجمة", "key"), ("aspect", "Aspect (Screen)", "تظبيط الشاشة", "key"), ("help", "Help (?)", "مساعدة (؟)", "key")]),
+  ("Numbers", "الأرقام", [("1", "1", "1", "key"), ("2", "2", "2", "key"), ("3", "3", "3", "key"), ("4", "4", "4", "key"), ("5", "5", "5", "key"), ("6", "6", "6", "key"), ("7", "7", "7", "key"), ("8", "8", "8", "key"), ("9", "9", "9", "key"), ("0", "0", "0", "key")]),
+  ("Keyboard Keys", "زراير الكيبورد", [("kbd-k", "K (Keyboard)", "K (كيبورد)", "kbd"), ("kbd-next", ">| (Keyboard)", ">| (كيبورد)", "kbd")]),
+  ("Volume / Channel", "الصوت والقنوات", [("volup", "Vol+", "الصوت +", "key"), ("voldown", "Vol-", "الصوت -", "key"), ("chup", "Ch Up", "القناة +", "key"), ("chdown", "Ch Down", "القناة -", "key"), ("list", "List", "القايمة", "key"), ("menu", "Menu", "القايمة الرئيسية", "key")]),
+  ("Navigation", "التنقل", [("up", "Up", "فوق", "key"), ("down", "Down", "تحت", "key"), ("left", "Left", "شمال", "key"), ("right", "Right", "يمين", "key"), ("ok", "OK", "موافق", "key"), ("back", "Back", "رجوع", "key"), ("info", "Info (i)", "معلومات (i)", "key")]),
+  ("Below Navigation", "تحت الدايرة", [("exit", "Exit", "خروج", "key"), ("epg", "EPG", "دليل البرامج", "key")]),
+  ("Color Keys", "الأزرار الملوّنة", [("red", "Red", "أحمر", "key"), ("green", "Green", "أخضر", "key"), ("yellow", "Yellow", "أصفر", "key"), ("blue", "Blue", "أزرق", "key")]),
+  ("Media", "الميديا", [("playpause", "Play / Pause", "تشغيل / إيقاف", "key"), ("stop", "Stop", "إيقاف", "key"), ("rewind", "Rewind", "إرجاع", "key"), ("forward", "Forward", "تقديم", "key")]),
+  ("Recording", "التسجيل", [("record", "Record", "تسجيل", "key"), ("timer", "Timer", "المؤقت", "key"), ("ttx", "TTX", "تيليتكست", "key"), ("fav", "FAV", "المفضلة", "key")]),
+  ("TV / Radio / VOD", "تليفزيون / راديو / VOD", [("recordings", "Recordings List", "قايمة التسجيلات", "key"), ("tv", "TV", "تليفزيون", "key"), ("radio", "Radio", "راديو", "key"), ("vod", "VOD", "فيديو حسب الطلب", "key")])],
+ "generic": [("Power / Sound", "الطاقة والصوت", [("power", "Power", "الباور", "key"), ("mute", "Mute", "كتم الصوت", "key")]),
+  ("Numbers", "الأرقام", [("1", "1", "1", "key"), ("2", "2", "2", "key"), ("3", "3", "3", "key"), ("4", "4", "4", "key"), ("5", "5", "5", "key"), ("6", "6", "6", "key"), ("7", "7", "7", "key"), ("8", "8", "8", "key"), ("9", "9", "9", "key"), ("0", "0", "0", "key")]),
+  ("Volume / Channel", "الصوت والقنوات", [("volup", "Vol+", "الصوت +", "key"), ("voldown", "Vol-", "الصوت -", "key"), ("chup", "Ch Up", "القناة +", "key"), ("chdown", "Ch Down", "القناة -", "key"), ("list", "List", "القايمة", "key")]),
+  ("Navigation", "التنقل", [("up", "Up", "فوق", "key"), ("down", "Down", "تحت", "key"), ("left", "Left", "شمال", "key"), ("right", "Right", "يمين", "key"), ("ok", "OK", "موافق", "key"), ("back", "Back", "رجوع", "key"), ("menu", "Menu", "القايمة الرئيسية", "key"), ("info", "Info", "معلومات", "key"), ("exit", "Exit", "خروج", "key"), ("epg", "EPG", "دليل البرامج", "key")]),
+  ("Color Keys", "الأزرار الملوّنة", [("red", "Red", "أحمر", "key"), ("green", "Green", "أخضر", "key"), ("yellow", "Yellow", "أصفر", "key"), ("blue", "Blue", "أزرق", "key")]),
+  ("Media", "الميديا", [("playpause", "Play / Pause", "تشغيل / إيقاف", "key"), ("stop", "Stop", "إيقاف", "key"), ("rewind", "Rewind", "إرجاع", "key"), ("forward", "Forward", "تقديم", "key"), ("record", "Record", "تسجيل", "key")]),
+  ("Function", "وظائف", [("audio", "Audio", "الصوت", "key"), ("subtitle", "Subtitle", "الترجمة", "key"), ("ttx", "TTX", "تيليتكست", "key"), ("help", "Help", "مساعدة", "key"), ("tv", "TV", "تليفزيون", "key"), ("radio", "Radio", "راديو", "key"), ("fav", "FAV", "المفضلة", "key"), ("timer", "Timer", "المؤقت", "key")])]}
+def _remote_profile_detect():
+    try:
+        _m = open("/proc/stb/info/model").read().strip().lower()
+    except Exception:
+        _m = ""
+    if "novaler" in _m or "multibox" in _m:
+        return "novaler"
+    return "generic"
+def _remote_assignments_load():
+    _a = {}
+    try:
+        for _ln in open(REMOTE_CONF_PATH):
+            _ln = _ln.strip()
+            if not _ln or _ln.startswith("#"):
+                continue
+            if "|" in _ln and "=" in _ln:
+                _k, _v = _ln.split("=", 1)
+                _a[_k.strip()] = _v.strip()
+    except Exception:
+        pass
+    return _a
+def _remote_keymap_xml(_assign):
+    _body = []
+    for _ctx in ("GlobalActions", "InfobarActions"):
+        _body.append('<map context="%s">' % _ctx)
+        for _k in sorted(_assign):
+            try:
+                _keyid, _press = _k.split("|", 1)
+            except Exception:
+                continue
+            _kc = REMOTE_KEYCODES.get(_keyid)
+            if not _kc:
+                continue
+            _flag = "m" if _press == "short" else "l"
+            _body.append('  <key id="%s" mapto="%s" flags="%s" />' % (_kc, _assign[_k], _flag))
+        _body.append('</map>')
+    return "<!-- U-Panel Remote Control Settings - keymap override. Delete this file (or Reset in Remote Control Settings) to restore default. -->\n<keymap>\n" + "\n".join(_body) + "\n</keymap>\n"
+def _remote_settings_write(_assign):
+    try:
+        if not os.path.exists(REMOTE_KEYMAP_BAK) and os.path.exists(REMOTE_KEYMAP_PATH):
+            import shutil as _sh
+            _sh.copyfile(REMOTE_KEYMAP_PATH, REMOTE_KEYMAP_BAK)
+    except Exception:
+        pass
+    try:
+        with open(REMOTE_CONF_PATH, "w") as _f:
+            for _k in sorted(_assign):
+                _f.write("%s=%s\n" % (_k, _assign[_k]))
+    except Exception:
+        pass
+    try:
+        with open(REMOTE_KEYMAP_PATH, "w") as _f:
+            _f.write(_remote_keymap_xml(_assign))
+    except Exception:
+        pass
+def _remote_settings_reset():
+    try:
+        if os.path.exists(REMOTE_KEYMAP_BAK):
+            import shutil as _sh
+            _sh.copyfile(REMOTE_KEYMAP_BAK, REMOTE_KEYMAP_PATH)
+        elif os.path.exists(REMOTE_KEYMAP_PATH):
+            os.remove(REMOTE_KEYMAP_PATH)
+    except Exception:
+        pass
+    try:
+        if os.path.exists(REMOTE_CONF_PATH):
+            os.remove(REMOTE_CONF_PATH)
+    except Exception:
+        pass
+def _remote_action_label(_val):
+    _lang = _panel_lang_current()
+    _idx = {"en": 1, "ar": 2, "fr": 3}.get(_lang, 1)
+    for _a in REMOTE_ACTIONS:
+        if _a[0] == _val:
+            return _a[_idx] or _a[1]
+    return _val
+def _remote_settings_html(_profile, _saved=False, _reset=False):
+    _assign = _remote_assignments_load()
+    _det = _remote_profile_detect()
+    _lang = _panel_lang_current()
+    _gidx = 1 if _lang == "en" else (2 if _lang == "ar" else 0)
+    _head = "<h1>%s</h1>" % _tr("Remote Control Settings")
+    if _saved:
+        _head += "<div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Remote settings saved"), _tr("Apply with the manual Restart Enigma button - no auto reboot."))
+    if _reset:
+        _head += "<div class='card'><b>%s</b></div>" % _tr("Remote settings reset")
+    _head += "<div class='card'><b>%s:</b> %s &nbsp;|&nbsp; <b>%s:</b> %s &nbsp;|&nbsp; <a href='/remote-settings?profile=novaler'>Novaler</a> &nbsp;|&nbsp; <a href='/remote-settings?profile=generic'>Generic</a> &nbsp;|&nbsp; <a href='/remote-settings?profile=%s&reset=1'>%s</a></div>" % (_tr("Detected profile"), _det, _tr("Remote Profile"), _profile, _profile, _tr("Reset to Default"))
+    _head += "<div class='card'><span class='small'>Novaler = exact Novaler remote (49 buttons incl. Keyboard K / &gt;|). Generic = standard Enigma2 remote (any other box). Keyboard keys send keyboard events, not normal Enigma keys.</span></div>"
+    _body = "<form method='post' action='/remote-settings-save'><input type='hidden' name='profile' value='%s'>" % _profile
+    for _gen, _gar, _btns in REMOTE_PROFILES[_profile]:
+        _glabel = _gen if _lang == "en" else (_gar if _lang == "ar" else _gen)
+        _body += "<div class='card'><b>%s</b><br>" % _glabel
+        for _keyid, _len, _lar, _kind in _btns:
+            _blabel = _len if _lang == "en" else (_lar if _lang == "ar" else _len)
+            if _kind == "kbd":
+                _blabel += " [Keyboard]"
+            _body += "<div style='margin:6px 0'><b>%s</b><br><span class='small'>%s:</span> <select name='short_%s'>" % (_blabel, _tr("Short Press"), _keyid)
+            for _a in REMOTE_ACTIONS:
+                _sel = " selected" if _assign.get(_keyid + "|short", "none") == _a[0] else ""
+                _body += "<option value='%s'%s>%s</option>" % (_a[0], _sel, _a[_gidx])
+            _body += "</select> &nbsp; <span class='small'>%s:</span> <select name='long_%s'>" % (_tr("Long Press"), _keyid)
+            for _a in REMOTE_ACTIONS:
+                _sel = " selected" if _assign.get(_keyid + "|long", "none") == _a[0] else ""
+                _body += "<option value='%s'%s>%s</option>" % (_a[0], _sel, _a[_gidx])
+            _body += "</select></div>"
+        _body += "</div>"
+    _body += "<button>%s</button></form><a href='/panel'>%s</a>" % (_tr("Save Remote Settings"), _tr("Back to Panel"))
+    return _head + _body
+
+
+def _basics_wizard_html(step):
+    st = BASICS_STATE
+    steps = ["1) " + _tr("Packages"), "2) " + _tr("Plugins"), "3) " + _tr("Channel List"), "4) " + _tr("BootLogo Auto"), "5) " + _tr("Restore Files")]
+    head = "<h1>%s</h1><p class='small'>" % _tr("Build With Basics - Wizard") + " - ".join(steps) + "</p>"
+    summ = "<div class='card'><b>%s</b><br><span class='small'>%s: %s<br>%s: %s<br>%s: %s</span></div>" % (_tr("Your choices so far:"), _tr("Plugins"), html.escape(st.get("plugins", "-") or "-"), _tr("Channel List"), html.escape(st.get("channel", "-") or "-"), _tr("Restore"), html.escape(st.get("restore", "-") or "-"))
+    if step == 1:
+        body = head + "<div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Step 1 - Packages + Safety Snapshot"), _tr("Takes a safety snapshot (BeforeSetup) and installs system packages. No choice here - press Start.")) + summ + "<form method='post' action='/basics-run?step=1'><button>" + _tr("START - Step 1") + "</button></form><a href='/'>" + _tr("Back to Panel") + "</a>"
+    elif step == 2:
+        cats = ""
+        for _cid, _title, _nums in CAT_WEB:
+            cats += "<div class='card'><b>%s</b><br>" % html.escape(_title)
+            for _n in _nums:
+                _nm = PLUGINS_WEB[_n-1] if 1 <= _n <= len(PLUGINS_WEB) else ("#%d" % _n)
+                _chk = " checked" if str(_n) in (" " + st.get("plugins", "") + " ").split() else ""
+                cats += "<label style='display:flex;align-items:center;gap:10px;margin:8px 0'><input type='checkbox' name='plugin' value='%d'%s style='width:auto;flex:0 0 auto;margin:0;padding:0'> %s</label><br>" % (_n, _chk, html.escape(_nm))
+            cats += "</div>"
+        body = head + summ + "<form method='post' action='/basics-run?step=2'><div class='card'><b>%s</b><br><span class='small'>%s</span></div>" % (_tr("Step 2 - Pick Plugins"), _tr("Tick what you want - same plugin grouping as in the Terminal.")) + cats + "<button>" + _tr("Install Plugins - Next") + "</button></form><a href='/basics?step=1'>" + _tr("Back") + "</a>"
+    elif step == 3:
+        chans = [("khaled", "Khaled Ali"), ("none", _tr("No - keep current channel list"))]
+        radios = ""
+        for _code, _desc in chans:
+            _chk = " checked" if st.get("channel", "khaled") == _code else ""
+            radios += "<label><input type='radio' name='channel' value='%s'%s> %s</label><br>" % (_code, _chk, html.escape(_desc))
+        body = head + summ + "<form method='post' action='/basics-run?step=3'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 3 - Channel List"), _tr("Khaled Ali channel list. Enigma stops and starts again - no reboot.")) + radios + "</div><button>" + _tr("Install Channel List - Next") + "</button></form><a href='/basics?step=2'>" + _tr("Back") + "</a>"
+    elif step == 4:
+        body = head + summ + "<form method='post' action='/basics-run?step=4'><div class='card'><b>%s</b><br><span class='small'>%s</span></div><button>" % (_tr("Step 4 - BootLogo Auto"), _tr("Auto by your image + device. A file with Novaler in its name is for Novaler devices only - the rest are for general devices. No choice here - press Start.")) + _tr("Install BootLogo Auto - Next") + "</button></form><a href='/basics?step=3'>" + _tr("Back") + "</a>"
+    else:
+        opts = [("all", _tr("Files - All (full files restore)")), ("channels", _tr("Channels Only (bouquets+lamedb)")), ("skin", _tr("Skin")), ("emu", _tr("Emu (Oscam config + binaries)")), ("keys", _tr("Keys (autosub/groqapi)")), ("network", _tr("Network (hostname/resolv/interfaces)"))]
+        boxes = ""
+        _sel = st.get("restore", "").split()
+        for _code, _desc in opts:
+            _chk = " checked" if _code in _sel else ""
+            boxes += "<label style='display:flex;align-items:center;gap:10px;margin:8px 0'><input type='checkbox' name='restore' value='%s'%s style='width:auto;flex:0 0 auto;margin:0;padding:0'> %s</label><br>" % (_code, _chk, html.escape(_desc))
+        body = head + summ + "<form method='post' action='/basics-run?step=5'><div class='card'><b>%s</b><br><span class='small'>%s</span><br>" % (_tr("Step 5 - Restore Files (optional)"), _tr("From your backup. Tick nothing to skip restore.")) + boxes + "</div><button>" + _tr("Finish - Restore (optional)") + "</button></form><a href='/basics?step=4'>" + _tr("Back") + "</a>"
+    return body
 
 ACTIONS = {
     # only true /run actions - page links live in PANEL below
@@ -1988,7 +2228,6 @@ ACTIONS = {
     "iptv-free": ("IPTV - Download free legal IPTV (iptv-org Egypt)", True, ["--web-iptv", "free"]),
     "channellist-auto-on": ("Channel List - Auto-renew ON (every Friday 05:00 + renew now)", True, ["--web-channellist", "auto-on"]),
     "channellist-auto-off": ("Channel List - Auto-renew OFF", True, ["--web-channellist", "auto-off"]),
-    "channellist-install-plugin": ("Channel List - Install Auto-ChannelList Plugin", True, ["--web-channellist", "install-plugin"]),
     "images-cleanup": ("My Images - Cleanup (keep newest 2)", True, ["--web-images-cleanup"]),
     "bouquet-list": ("Bouquet Editor - List bouquets", False, ["--web-bouquet", "list"]),
     "skin-backup": ("Skin Changer - Backup current skin setting", False, ["--web-skin-backup"]),
@@ -2008,7 +2247,7 @@ ACTIONS = {
     "smart-restore-files": ("Smart Restore - 2) Files Only (LATEST backup)", True, ["--web-smart-restore-part", "files"]),
     "custom-restore-plugins": ("Custom Restore - 1) Restore Plugins", True, ["--web-custom-restore-part", "plugins"]),
     "custom-restore-files": ("Custom Restore - 2) Restore Files", True, ["--web-custom-restore-part", "files"]),
-    "custom-restore-all": ("Custom Restore - 3) All (Plugins + Files + BootLogo)", True, ["--web-custom-restore-part", "all"]),
+    "custom-restore-all": ("Custom Restore - 3) All (Plugins + Files)", True, ["--web-custom-restore-part", "all"]),
     "backup-manager-rollback-plugins": ("Backup Manager - 4) Rollback Plugins (Latest BeforeRestore)", True, ["--web-backup-manager-rollback-plugins"]),
     "backup-location-hdd": ("Backup Manager - 5) Backup Location: HDD", False, ["--web-backup-location", "1"]),
     "backup-location-usb": ("Backup Manager - 5) Backup Location: USB", False, ["--web-backup-location", "2"]),
@@ -2027,10 +2266,10 @@ ACTIONS = {
     "image-diagnose": ("Download Image - 4) Diagnose", False, ["--web-image-diagnose"]),
     "web-setup": ("Setup your Enigma", True, ["--web-setup"]),
     "web-fav": ("Ur Favourite Setup", True, ["--web-fav"]),
-    "web-image-essentials": ("Image with Essentials", True, ["--web-image-essentials"]),
+    "bootlogo": ("BootLogo (Manual)", True, ["--web-bootlogo"]),
 }
-PLUGINS_WEB = ["MyStreamer","novalerdownloader","AJPanel","SubsSupportPro","internet-speedtest","EmuInstaller","IPAudioPro","Epg-Grabber","EmilRemovePackage","customchannelselection","crashlogviewer","cacheflush","bitrate","AutoZap-Recovery","ArabicSavior","SimplySports","buttonpatcher","FootOnsat","LukaTV","novalerStore","ipaudiplus","Aglare","RaedQuickSignal","NewVirtualKeyBoard","AutoBiss","auto-dcw-key-add","FuryBiss","hisnmuslim","netusagepro","quran","myhits","oscam-by-lenuxsat","AutoSub","SubExtractorLite","FurySkin","lukaatv-skin","JediMakerXtream","EnigmaPlay-Repo","Chromium","Novaler-Multiboot","MohamedStore","ServerColoring-Fury","sherlockmod","BouquetMakerXtream","NeoBoot-Fury","Auto-ChannelList","LukaConnect"]
-CAT_WEB = [(1,"Streaming / IPTV",[1,19,31,37,39,44,47]),(2,"Sport",[7,16,18,21]),(3,"Sat and TV",[8,10,14,23,25,27,42,26,46]),(4,"Subtitles",[4,33,34]),(5,"Skins & UI",[22,35,36]),(6,"Emu & Keys & Biss",[6,32]),(7,"System & Tools",[2,5,9,11,12,13,15,17,24,29,40]),(8,"Stores",[3,20,38,41,43]),(9,"Islamic",[28,30]),(10,"Multiboot",[2,40,45])]
+PLUGINS_WEB = ["MyStreamer", "novalerdownloader", "AJPanel", "SubsSupportPro", "internet-speedtest", "EmuInstaller", "IPAudioPro", "Epg-Grabber", "EmilRemovePackage", "customchannelselection", "crashlogviewer", "cacheflush", "bitrate", "AutoZap-Recovery", "ArabicSavior", "SimplySports", "buttonpatcher", "FootOnsat", "LukaTV", "novalerStore", "ipaudiplus", "Aglare", "RaedQuickSignal", "NewVirtualKeyBoard", "AutoBiss", "auto-dcw-key-add", "FuryBiss", "hisnmuslim", "netusagepro", "quran", "myhits", "oscam-by-lenuxsat", "AutoSub", "SubExtractorLite", "FurySkin", "lukaatv-skin", "JediMakerXtream", "EnigmaPlay-Repo", "Chromium", "Novaler-Multiboot", "ServerColoring-Fury", "sherlockmod", "BouquetMakerXtream", "LukaConnect", "audioselectionpatcher"]
+CAT_WEB = [(1,"Streaming / IPTV",[1,19,31,37,39,43,44]), (2,"Sport",[7,16,18,21]), (3,"Sat and TV",[8,10,14,23,25,27,41,26]), (4,"Subtitles",[4,33,34]), (5,"Skins & UI",[22,35,36]), (6,"Emu & Keys & Biss",[6,32]), (7,"System & Tools",[2,5,9,11,12,13,15,17,24,29,40]), (8,"Stores",[3,20,38,42]), (9,"Islamic",[28,30]), (10,"Multiboot",[2,40])]
 for _n,_nm in enumerate(PLUGINS_WEB,1):
     ACTIONS["plugin-install-%d" % _n] = ("Install Plugin [%d] %s" % (_n,_nm), True, ["--web-plugin-install", str(_n)])
     ACTIONS["plugin-update-%d" % _n] = ("Update Plugin [%d] %s (Force Reinstall)" % (_n,_nm), True, ["--web-plugin-update", str(_n)])
@@ -2067,8 +2306,10 @@ ICONS = {
 # Panel buttons, exact approved order: (kind, label, href-or-action-key, glass class, icon)
 DASHBOARD = [
     ("link", "Panel Menu", "/panel", "dc", "grid"),
-    ("link", "Image with Essentials", "/image-essentials", "dv", "star"),
+    ("link", "Build With Basics", "/basics", "dv", "star"),
+    ("link", "Ur Favourite Setup", "/fav", "dv", "star"),
     ("link", "Virtual Remote", "/remote", "dv", "tv"),
+    ("link", "Remote Control Settings", "/remote-settings", "dv", "wrench"),
     ("link", "Receiver Keyboard", "/keyboard", "dv", "kbd"),
     ("link", "Live TV", "/live", "dl", "play"),
     ("action", "Reboot Receiver", "reboot", "dg", "power"),
@@ -2095,10 +2336,11 @@ DASHBOARD = [
 PANEL_SECTIONS = [
     ("INSTALLATION", "sec", [
         ("link", "Setup your Enigma", "/setup", "dv", "wrench"),
+        ("link", "Build With Basics", "/basics", "dv", "wrench"),
         ("link", "Ur Favourite Setup", "/fav", "dv", "star"),
-        ("link", "Image with Essentials", "/image-essentials", "dv", "star"),
         ("link", "Plugins Manual", "/plugins", "dv", "plus"),
         ("link", "Packages Only", "/packages", "dv", "folder"),
+        ("link", "BootLogo (Manual)", "/bootlogo", "dv", "star"),
     ]),
     ("BACKUP AND RESTORE", "sec r", [
         ("link", "Backup Your Data", "/panel/run?go=backup-data", "dr", "download"),
@@ -2111,6 +2353,7 @@ PANEL_SECTIONS = [
         ("link", "Streaming", "/streaming", "dg", "play"),
         ("link", "Picons", "/picons", "dg", "grid"),
         ("link", "EPG", "/epg-download", "dg", "refresh"),
+        ("link", "Remote Control Settings", "/remote-settings", "dg", "wrench"),
     ]),
     ("TOOLS & MANAGEMENT", "sec d", [
         ("link", "Multiboot Manager", "/multiboot", "dt", "grid"),
@@ -2274,6 +2517,11 @@ def _run_live(job, cmd, shell=False, input_data="", timeout=3600, env=None):
     # so the /job page shows live progress instead of a blank "Running..." page.
     import os as _os2, select as _sel2
     buf = ""
+    # V6.73 REBOOT LOCK: every job runs with the reboot shim FIRST in PATH - even if the web server
+    # was started standalone (not from the panel shell). Intentional reboots use absolute paths
+    # (/sbin/reboot, /sbin/init) so they still work - only name-based auto-reboots are blocked.
+    if env is None: env = dict(_os2.environ)
+    env = dict(env); env["PATH"] = "/tmp/no-reboot:" + env.get("PATH", "")
     try:
         p = subprocess.Popen(cmd, shell=shell, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=False, bufsize=0, env=env)
         try:
@@ -2329,7 +2577,7 @@ def run_job(job):
     if not resolve_script():
         job["output"] = ("SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.\n"
                          "Run the script once from its real location, e.g.\n"
-                         "  sh /etc/enigma2/U-Panel-V6.56.sh\n"
+                         "  sh /etc/enigma2/U-Panel-V6.82.sh\n"
                          "then reload this page. No command was executed.\n")
         job["status"] = "done"
         return
@@ -3000,7 +3248,7 @@ def valid_backup_path(path):
 PWA_ICON_B64 = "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"
 PWA_MANIFEST = '{"name":"U-Panel","short_name":"U-Panel","display":"standalone","start_url":"/","scope":"/","background_color":"#080808","theme_color":"#080808","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}'
 PWA_HEAD = "<link rel='manifest' href='/manifest.json'><meta name='theme-color' content='#080808'><meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'><meta name='apple-mobile-web-app-title' content='U-Panel'><link rel='apple-touch-icon' href='/apple-touch-icon.png'>"
-PAGE_CSS = "<style>body{background:#080808;color:#eee;font-family:'Century Gothic','URW Gothic','Segoe UI',Tahoma,sans-serif;margin:0;padding:16px}h1{color:#fff;font-size:22px}a,button{display:block;background:linear-gradient(135deg,#006d77,#00b4c4);color:#fff;border:0;border-radius:10px;padding:16px;margin:10px 0;font-size:18px;text-align:center;text-decoration:none;width:100%;box-sizing:border-box}a,button{white-space:normal;overflow-wrap:anywhere}button.danger,a.danger{background:linear-gradient(135deg,#5c1212,#c0392b)}a.green,button.green{background:linear-gradient(135deg,#0f7a38,#22c55e)}a.signal,button.signal{background:linear-gradient(135deg,#4c1d95,#a855f7,#ec4899)}select{width:100%;padding:14px;font-size:18px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;box-sizing:border-box}.pill{display:inline-block;width:auto;padding:8px 18px;border-radius:20px;background:#333;margin:4px 4px 4px 0;font-size:15px}.pill.on{background:#7c3aed}.sigbar{height:16px;background:#333;border-radius:8px;overflow:hidden;margin:8px 0}.sigbar>div{height:100%}.sigwrap{display:flex;gap:8px;flex-wrap:wrap}.sigwrap a{flex:1}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.grid2 a{margin:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:88px;padding:18px 14px;font-size:17px;font-weight:bold;border-radius:22px;border:1px solid rgba(255,255,255,.3);text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 10px 22px rgba(0,0,0,.5)}.grid2 a.center{justify-content:center;text-align:center}.grid2 a.wide{grid-column:span 2;min-height:92px;padding:18px;font-size:19px}.ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:50%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);box-shadow:0 2px 6px rgba(0,0,0,.3)}.ic svg{width:22px;height:22px;display:block;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}a.dv{background:linear-gradient(135deg,#6a1b9a,#8e24aa 35%,#d81b96 65%,#ff2d78)}a.dr{background:linear-gradient(135deg,#e53935,#ff7043)}a.dg{background:linear-gradient(135deg,#3d5a80,#6b8cae)}a.dp{background:linear-gradient(135deg,#c2185b,#f06292)}a.dc{background:linear-gradient(135deg,#f9d423,#ff8c00)}a.dt{background:linear-gradient(135deg,#37474f,#101010)}a.dl{background:linear-gradient(135deg,#ff2d78,#8e24aa)}a.dc,a.dv,a.dr,a.dg,a.dp,a.dt,a.dl{position:relative;overflow:hidden;box-shadow:inset 0 -6px 12px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.45)}.banner{text-align:center;padding:4px 0 2px;margin:0}.banner .t{font-size:24px;font-weight:700;letter-spacing:3px;color:#fff}.banner .line{height:2px;background:linear-gradient(90deg,#6a1b9a,#ff2d78,#ff7043);border-radius:2px;margin:8px auto 4px;max-width:280px}.banner .sub{font-size:12px;color:#aaa}.sec{font-size:15px;font-weight:700;letter-spacing:1px;color:#c9c9ff;margin:14px 2px 6px}.sec.r{color:#ffb3a0}.sec.g{color:#9ec3e8}.sec.d{color:#aaa}.badge-new{display:inline-block;background:#f9d423;color:#000;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle}.card{background:#1c1c1c;border-radius:16px;padding:14px;margin:10px 0}.ok{color:#7dd87d}.small{font-size:13px;color:#aaa}pre{white-space:pre;overflow-x:auto;background:#000;padding:12px;border-radius:8px;font-size:13px}input{width:100%;padding:14px;font-size:18px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;box-sizing:border-box}</style>"
+PAGE_CSS = "<style>body{background:#080808;color:#eee;font-family:'Century Gothic','URW Gothic','Segoe UI',Tahoma,sans-serif;margin:0;padding:16px}h1{color:#fff;font-size:22px}a,button{display:block;background:linear-gradient(135deg,#006d77,#00b4c4);color:#fff;border:0;border-radius:10px;padding:16px;margin:10px 0;font-size:18px;text-align:center;text-decoration:none;width:100%;box-sizing:border-box}a,button{white-space:normal;overflow-wrap:anywhere}button.danger,a.danger{background:linear-gradient(135deg,#5c1212,#c0392b)}a.green,button.green{background:linear-gradient(135deg,#0f7a38,#22c55e)}a.signal,button.signal{background:linear-gradient(135deg,#4c1d95,#a855f7,#ec4899)}select{width:100%;padding:14px;font-size:18px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;box-sizing:border-box}.pill{display:inline-block;width:auto;padding:8px 18px;border-radius:20px;background:#333;margin:4px 4px 4px 0;font-size:15px}.pill.on{background:#7c3aed}.sigbar{height:16px;background:#333;border-radius:8px;overflow:hidden;margin:8px 0}.sigbar>div{height:100%}.sigwrap{display:flex;gap:8px;flex-wrap:wrap}.sigwrap a{flex:1}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.grid2 a{margin:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:88px;padding:18px 14px;font-size:17px;font-weight:bold;border-radius:22px;border:1px solid rgba(255,255,255,.3);text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 10px 22px rgba(0,0,0,.5)}.grid2 a.center{justify-content:center;text-align:center}.grid2 a.wide{grid-column:span 2;min-height:92px;padding:18px;font-size:19px}.ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:50%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);box-shadow:0 2px 6px rgba(0,0,0,.3)}.ic svg{width:22px;height:22px;display:block;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}a.dv{background:linear-gradient(135deg,#6a1b9a,#8e24aa 35%,#d81b96 65%,#ff2d78)}a.dr{background:linear-gradient(135deg,#e53935,#ff7043)}a.dg{background:linear-gradient(135deg,#3d5a80,#6b8cae)}a.dp{background:linear-gradient(135deg,#c2185b,#f06292)}a.dc{background:linear-gradient(135deg,#f9d423,#ff8c00)}a.dt{background:linear-gradient(135deg,#37474f,#101010)}a.dl{background:linear-gradient(135deg,#ff2d78,#8e24aa)}a.dc,a.dv,a.dr,a.dg,a.dp,a.dt,a.dl{position:relative;overflow:hidden;box-shadow:inset 0 -6px 12px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.45)}.banner{text-align:center;padding:4px 0 2px;margin:0}.banner .t{font-size:24px;font-weight:700;letter-spacing:3px;color:#fff}.banner .line{height:2px;background:linear-gradient(90deg,#6a1b9a,#ff2d78,#ff7043);border-radius:2px;margin:8px auto 4px;max-width:280px}.banner .sub{font-size:12px;color:#aaa}.sec{font-size:15px;font-weight:700;letter-spacing:1px;color:#c9c9ff;margin:14px 2px 6px}.sec.r{color:#ffb3a0}.sec.g{color:#9ec3e8}.sec.d{color:#aaa}.badge-new{display:inline-block;background:#f9d423;color:#000;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle}.card{background:#1c1c1c;border-radius:16px;padding:14px;margin:10px 0}.ok{color:#7dd87d}.small{font-size:13px;color:#aaa}pre{white-space:pre;overflow-x:auto;background:#000;padding:12px;border-radius:8px;font-size:13px}input:not([type=checkbox]):not([type=radio]){width:100%;padding:14px;font-size:18px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;box-sizing:border-box}label{display:flex;align-items:center;gap:10px;margin:8px 0}label input[type=checkbox]{width:auto;flex:0 0 auto;margin:0;padding:0}</style>"
 
 PREMIUM_CSS = "<style>body{background:radial-gradient(600px 300px at 85% -50px,rgba(0,102,255,.45),transparent),radial-gradient(500px 300px at 0% 0%,rgba(123,47,247,.4),transparent),#161638;color:#fff;max-width:480px;margin:0 auto;padding:16px 16px 96px;min-height:100vh}h1{color:#fff;font-size:24px;font-weight:800;letter-spacing:.3px}a,button{background:#1E1E4A;color:#fff;border:1px solid rgba(0,150,255,.45);border-radius:18px;padding:16px;margin:10px 0;font-size:17px;font-weight:600;text-align:center;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}a.primary,button.primary{background:linear-gradient(135deg,#2563EB,#38BDF8);color:#fff;border:0;box-shadow:0 0 20px rgba(56,189,248,.5),inset 0 1px 0 rgba(255,255,255,.4)}a.gold,button.gold{background:linear-gradient(135deg,#F59E0B,#FBBF24);color:#1A1405;border:0}a.danger,button.danger{background:linear-gradient(135deg,#E11D48,#FB7185);color:#fff;border:0;box-shadow:0 0 20px rgba(225,29,72,.4)}a.green,button.green{background:linear-gradient(135deg,#059669,#34D399);color:#fff;border:0;box-shadow:0 0 20px rgba(5,150,105,.4)}a.signal,button.signal{background:linear-gradient(135deg,#7C3AED,#C026D3);color:#fff;border:0;box-shadow:0 0 20px rgba(124,58,237,.4)}.card{background:linear-gradient(135deg,#1A1A3E,#22224A);border:1px solid rgba(0,150,255,.55);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 0 20px rgba(0,102,255,.3),0 8px 24px rgba(0,0,0,.4)}.sec{font-size:12px;font-weight:800;letter-spacing:2px;color:#7DD3FC;text-transform:uppercase;margin:20px 2px 8px}.sec.r{color:#F9A8D4}.sec.g{color:#67E8F9}.sec.d{color:#8FA3C4}.small{color:#A8B8D4;font-size:13px}.banner{text-align:center;padding:12px 0 4px;margin:0}.banner .t{font-size:28px;font-weight:900;letter-spacing:3px;color:#FFFFFF;text-shadow:0 0 24px rgba(56,189,248,.9),0 2px 8px rgba(0,0,0,.5)}.banner .line{height:4px;background:linear-gradient(90deg,#38BDF8,#818CF8,#C026D3);border-radius:2px;margin:12px auto 8px;max-width:280px;box-shadow:0 0 16px rgba(56,189,248,.8)}.banner .sub{font-size:13px;font-weight:600;color:#7DD3FC}.grid2 a{margin:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:88px;padding:18px 14px;font-size:16px;font-weight:700;border-radius:18px;color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px rgba(0,0,0,.4)}.grid2 a::after{display:none}.grid2 a.center{justify-content:center;text-align:center}.grid2 a.dv{background:linear-gradient(135deg,#7C3AED,#C026D3);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(192,38,211,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dr{background:linear-gradient(135deg,#DB2777,#F472B6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(244,114,182,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dg{background:linear-gradient(135deg,#10B981,#34D399);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(52,211,153,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dp{background:linear-gradient(135deg,#FB923C,#FACC15);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(250,204,21,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dc{background:linear-gradient(135deg,#F59E0B,#FBBF24);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(251,191,36,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dt{background:linear-gradient(135deg,#0EA5E9,#22D3EE);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(34,211,238,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.dl{background:linear-gradient(135deg,#2563EB,#38BDF8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 20px rgba(56,189,248,.45),0 8px 20px rgba(0,0,0,.4)}.grid2 a.wide{background:linear-gradient(135deg,#7C3AED,#C026D3);color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 24px rgba(192,38,211,.5),0 8px 24px rgba(0,0,0,.45);grid-column:span 2;min-height:96px;padding:20px;font-size:19px}.grid2 a.wide.dc{background:linear-gradient(135deg,#7C3AED,#C026D3)}.grid2 a.wide.dv{background:linear-gradient(135deg,#2563EB,#38BDF8);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 24px rgba(56,189,248,.5),0 8px 24px rgba(0,0,0,.45)}.ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 auto;border-radius:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}.ic svg{width:22px;height:22px;display:block;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.grid2 a.dv .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dv .ic svg{stroke:#fff}.grid2 a.dr .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dr .ic svg{stroke:#fff}.grid2 a.dg .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dg .ic svg{stroke:#fff}.grid2 a.dp .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dp .ic svg{stroke:#fff}.grid2 a.dc .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dc .ic svg{stroke:#fff}.grid2 a.dt .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dt .ic svg{stroke:#fff}.grid2 a.dl .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}.grid2 a.dl .ic svg{stroke:#fff}.grid2 a.wide .ic{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}.grid2 a.wide .ic svg{stroke:#fff}.grid2 a.wide .badge-new{background:linear-gradient(135deg,#FDE047,#F59E0B);color:#1A1405}select,input{background:#1E1E4A;color:#fff;border:1px solid rgba(0,150,255,.55);border-radius:14px}.pill{background:#1E1E4A;color:#fff}.pill.on{background:linear-gradient(135deg,#2563EB,#38BDF8);color:#fff}.sigbar{background:#2A2A5A}.up-head{display:flex;justify-content:space-between;align-items:center;padding:10px 2px 14px;position:sticky;top:0;background:rgba(22,22,56,.95);border-bottom:1px solid rgba(0,150,255,.35);z-index:10}.up-logo{font-size:21px;font-weight:900;letter-spacing:3px;color:#FFFFFF;text-shadow:0 0 16px rgba(56,189,248,.9)}.up-online{display:flex;align-items:center;gap:6px;font-size:12px;color:#C7D2FE;background:#1E1E4A;border:1px solid rgba(0,150,255,.55);padding:6px 12px;border-radius:999px}.up-online i{display:block;width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 10px rgba(34,197,94,.8)}.up-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:4px;justify-content:space-around;background:#12122E;border-top:1px solid rgba(0,150,255,.35);padding:10px 8px calc(10px + env(safe-area-inset-bottom))}.up-tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:8px 10px;font-size:11px;font-weight:700;color:#8FA3C4;background:none;border:0;box-shadow:none;border-radius:12px}.up-tabs a.on{color:#38BDF8;text-shadow:0 0 12px rgba(56,189,248,.8)}.badge-new{background:linear-gradient(135deg,#FDE047,#F59E0B);color:#1A1405}</style>"
 def _app_shell_top(path):
@@ -3095,7 +3343,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         if u.path == "/login":
-            _pin_logo = ("<style>.pin-wrap{min-height:calc(100vh - 40px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:34px 16px 20px;background:#000}.pin-logo{position:relative;width:210px;height:210px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:radial-gradient(circle at 30% 25%,#3a3a3a,#000 62%);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 18px 44px rgba(0,0,0,.8)}.pin-logo::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,0,180,.55),rgba(56,189,248,.45) 45%,rgba(37,99,235,.55));opacity:.55}.pin-logo::after{content:'';position:absolute;top:0;left:-90%;width:55%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:pinshine 5s ease-in-out infinite}@keyframes pinshine{0%,55%{left:-90%}85%,100%{left:140%}}.pin-u{position:relative;z-index:2;font-size:118px;font-weight:900;line-height:1;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.55),0 0 26px rgba(255,0,180,.65),0 0 42px rgba(56,189,248,.5)}.pin-title{margin:18px 0 2px;font-size:26px;font-weight:800;letter-spacing:3px;color:#fff;text-align:center}.pin-sub{margin:0 0 20px;font-size:13px;letter-spacing:1.5px;color:#c7c7c7;text-align:center}.pin-card{width:100%;max-width:340px;background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #555;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.6)}.pin-card input{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;font-size:18px;text-align:center;margin-bottom:12px}.pin-card button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff00b4,#38bdf8,#2563eb);color:#fff;font-size:17px;font-weight:800}.pin-by{margin-top:16px;font-size:12px;letter-spacing:1px;color:#9a9a9a;text-align:center}</style><div class='pin-wrap'><div class='pin-logo'><span class='pin-u'>U</span></div><div class='pin-title'>U-PANEL</div><p class='pin-sub'>Control Ur Enigma with U-Panel</p><form class='pin-card' method='post' action='/login'><input name='pin' type='password' placeholder='__ENTER_PIN__' autofocus><button>__LOGIN__</button></form><p class='small'>__NOTE__</p><div class='pin-by'>By Eng Ahmed Abdel-Moati</div></div>")
+            _pin_logo = ("<style>.pin-wrap{min-height:calc(100vh - 40px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:34px 16px 20px;background:#000}.pin-logo{position:relative;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#5a5a5a,#1c1c1c 45%,#000 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.16),0 0 0 8px rgba(192,38,211,.18),0 22px 50px rgba(0,0,0,.85),inset 0 -18px 30px rgba(0,0,0,.8),inset 0 12px 22px rgba(255,255,255,.18)}.pin-logo::before{content:'';position:absolute;top:5%;left:12%;width:62%;height:38%;border-radius:50%;background:radial-gradient(ellipse at 35% 35%,rgba(255,255,255,.8),rgba(255,255,255,.15) 55%,transparent 70%);transform:rotate(-18deg)}.pin-logo::after{content:'';position:absolute;top:0;left:-90%;width:55%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:pinshine 5s ease-in-out infinite}@keyframes pinshine{0%,55%{left:-90%}85%,100%{left:140%}}.pin-u{position:relative;z-index:2;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#1e1e1e,#000 70%);display:flex;align-items:center;justify-content:center;font-size:104px;font-weight:900;line-height:1;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.55),0 0 26px rgba(255,0,180,.65),0 0 42px rgba(56,189,248,.5)}.pin-title{margin:18px 0 2px;font-size:26px;font-weight:800;letter-spacing:3px;color:#fff;text-align:center}.pin-sub{margin:0 0 20px;font-size:15px;font-weight:700;letter-spacing:.5px;color:#fff;text-align:center;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:11px 24px}.pin-card{width:100%;max-width:340px;background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #555;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.6)}.pin-card input{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;font-size:18px;text-align:center;margin-bottom:12px}.pin-card button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff00b4,#38bdf8,#2563eb);color:#fff;font-size:17px;font-weight:800}.pin-hex-out{width:118px;height:118px;margin:8px 0 2px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:linear-gradient(135deg,#ff00b4,#7c3aed,#38bdf8);display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 12px rgba(255,0,180,.55))}.pin-hex-in{width:104px;height:104px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:radial-gradient(circle at 30% 25%,#2a2a2a,#000 68%);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800;letter-spacing:.5px}.pin-by{width:100%;max-width:340px;margin-top:16px;font-size:14px;font-weight:700;letter-spacing:.5px;color:#fff;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:11px 12px}</style><div class='pin-wrap'><div class='pin-logo'><span class='pin-u'>U</span></div><div class='pin-title'>U-PANEL</div><p class='pin-sub'>Control Ur Enigma with U-Panel</p><form class='pin-card' method='post' action='/login'><input name='pin' type='password' placeholder='__ENTER_PIN__' autofocus><button>__LOGIN__</button></form><p class='small'>__NOTE__</p><div class='pin-hex-out'><div class='pin-hex-in'>Enigma2</div></div><div class='pin-by'>By Eng Ahmed Abdel-Moati</div></div>")
             _pin_html = _pin_logo.replace("__ENTER_PIN__", _tr("Enter PIN")).replace("__LOGIN__", _tr("Login")).replace("__NOTE__", _tr("LAN only. Default PIN is 1234 - change it from U-Panel Setting - Panel Control."))
             self.send_html(_pin_html)
             return
@@ -3104,12 +3352,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.56"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.82"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
             if not _sp:
-                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.56.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
+                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.82.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
             def _do_restart():
                 time.sleep(2)
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -3124,26 +3372,48 @@ class H(BaseHTTPRequestHandler):
         # "cookie lost -> tap theme -> sent to login -> nothing saved" failure class.
         if u.path not in ("/setting/theme-setting", "/setting/apply") and not self.authed():
             self.send_response(302); self.send_header("Location", "/login"); self.end_headers(); return
-        # V5.96 REBUILD: Setup / Fav / Image-Essentials / Smart Restore / Custom Restore
+        # V5.96 REBUILD: Setup / Fav / Smart Restore / Custom Restore
         # Each page has its OWN handler (never lost in the shared dispatch block).
         # START buttons link straight to the job (confirm=1) - one tap, no more pages.
         if u.path == "/setup":
             _st = 1
             try: _st = int((q.get("step") or ["1"])[0] or 1)
             except Exception: _st = 1
-            _st = max(1, min(6, _st))
+            _st = max(1, min(5, _st))
             if (q.get("reset") or [""])[0] == "1":
                 SETUP_STATE.clear()
                 self.send_response(302); self.send_header("Location", "/setup?step=1"); self.end_headers(); return
             self.send_html(_setup_wizard_html(_st)); return
         if u.path == "/fav":
             self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div><a class='primary' href='/run?action=web-fav&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Ur Favourite Setup"), _tr("Your saved favourite setup - runs in background as a job."), _tr("One tap starts it - no more pages."), _tr("START - Ur Favourite Setup"), _tr("Back to Panel Menu"))); return
-        if u.path == "/image-essentials":
-            self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div><a class='primary' href='/run?action=web-image-essentials&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Image with Essentials"), _tr("Full image build in one run: Packages -> Essentials Plugins -> BootLogo Auto -> Channel list -> ONE reboot at the very end only. Runs in background as a job."), _tr("One tap starts it - no more pages."), _tr("START - Image with Essentials"), _tr("Back to Panel Menu"))); return
+        if u.path == "/bootlogo":
+            _opts = []
+            try:
+                import subprocess as _sp
+                _out = _sp.check_output(["sh", os.environ.get("U_PANEL_PATH", ""), "--web-bootlogo-options"], text=True, timeout=10)
+                for _ln in _out.strip().split("\n"):
+                    _p = _ln.split("|")
+                    if len(_p) == 3 and _p[0]:
+                        _opts.append(tuple(_p))
+            except Exception:
+                _opts = []
+            if not _opts:
+                _opts = [("Auto", "Auto (by your image + device)", ""), ("ATV", "OpenATV", "BootLogoATV.tar.gz"), ("VIX", "OpenVIX", "BootLogoVIX.tar.gz"), ("BH", "Black Hole", "BootLogoBH.tar.gz"), ("Egami", "Egami", "BootLogoEgami.tar.gz"), ("PLi", "OpenPLi", "BootLogoPLi.tar.gz"), ("PUR", "PUR-E2", "BootLogoPUR.tar.gz"), ("SPA", "OpenSPA", "BootLogoSPA.tar.gz"), ("TeamBlue", "TeamBlue", "BootLogoTeamBlue-Novaler.tar.gz"), ("Vision", "OpenVision / HDF", "BootLogoATV.tar.gz")]
+            _cards = ""
+            for _code, _nm, _fl in _opts:
+                _fl_txt = ("<br><span class='small'>%s</span>" % html.escape(_fl)) if _fl else ""
+                _cards += "<div class='card'><b>%s</b>%s<br><a class='primary' href='/bootlogo-run?label=%s'>%s</a></div>" % (html.escape(_nm), _fl_txt, _code, _tr("Install BootLogo"))
+            self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div>" % (_tr("BootLogo (Manual)"), _tr("Pick the logo for your image - installs now, shows after reboot."), _tr("Auto = by your current image + device. Manual = you pick the image.")) + _cards + "<a href='/panel'>%s</a>" % _tr("Back to Panel Menu")); return
+        if u.path == "/bootlogo-run":
+            _lbl = (q.get("label") or ["Auto"])[0]
+            jid = uuid.uuid4().hex[:8]
+            JOBS[jid] = {"action": "bootlogo", "kind": "shell-argv", "argv": ["--web-bootlogo", _lbl], "input": "", "status": "starting", "output": "", "started": "", "next": "/", "next_label": "Done - Back to Panel"}
+            threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
+            self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
         if u.path == "/smart-restore":
-            self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div><a class='primary' href='/run?action=smart-restore-packages&confirm=1'>%s</a><a class='primary' href='/run?action=smart-restore-files&confirm=1'>%s</a><a class='primary' href='/run?action=smart-restore&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Smart Restore - LATEST BACKUP ONLY"), _tr("Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. BootLogo: in All only, for the CURRENT image."), _tr("One tap starts it - no more pages."), _tr("START - Packages and Plugins"), _tr("START - Files Only"), _strip_parens(_tr("START - All (Packages + Plugins + Files + BootLogo)")), _tr("Back to Panel Menu"))); return
+            self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div><a class='primary' href='/run?action=smart-restore-packages&confirm=1'>%s</a><a class='primary' href='/run?action=smart-restore-files&confirm=1'>%s</a><a class='primary' href='/run?action=smart-restore&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Smart Restore - LATEST BACKUP ONLY"), _tr("Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. "), _tr("One tap starts it - no more pages."), _tr("START - Packages and Plugins"), _tr("START - Files Only"), _strip_parens(_tr("START - All (Packages + Plugins + Files)")), _tr("Back to Panel Menu"))); return
         if u.path == "/custom-restore":
-            self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div><a class='primary' href='/run?action=custom-restore-plugins&confirm=1'>%s</a><a class='primary' href='/run?action=custom-restore-files&confirm=1'>%s</a><a class='primary' href='/run?action=custom-restore-all&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Custom Restore"), _tr("Items from Terminal Custom Restore. All = Plugins + Files + BootLogo Auto + Abertis."), _tr("One tap starts it - no more pages."), _tr("START - Restore Plugins"), _tr("START - Restore Files"), _tr("START - All"), _tr("Back to Panel Menu"))); return
+            self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div><a class='primary' href='/run?action=custom-restore-plugins&confirm=1'>%s</a><a class='primary' href='/run?action=custom-restore-files&confirm=1'>%s</a><a class='primary' href='/run?action=custom-restore-all&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Custom Restore"), _tr("Items from Terminal Custom Restore. All = Plugins + Files + Abertis."), _tr("One tap starts it - no more pages."), _tr("START - Restore Plugins"), _tr("START - Restore Files"), _tr("START - All"), _tr("Back to Panel Menu"))); return
         if u.path == "/logout":
             self.send_html("<h1>%s</h1><a href='/login'>%s</a>" % (_tr("Logged out"), _tr("Login again")), cookie="upanel_pin=; Max-Age=0")
             return
@@ -3176,7 +3446,10 @@ class H(BaseHTTPRequestHandler):
                     extra = "<a class='danger' href='/images/flash?path=%s'>%s</a><a href='/images'>%s</a>" % (html.escape(job["file"]), _tr("Flash this image to a slot"), _tr("All downloaded images"))
                 if job.get("next"):
                     extra = "<a class='danger' href='%s'>%s</a>" % (html.escape(job["next"]), html.escape(job.get("next_label", "Next step"))) + extra
-                body = ("<h1>%s " + _tr("- Done - finished in %s seconds") + "</h1><pre>%s</pre>%s<a href='/'>" + _tr("Back to Panel") + "</a>") % (html.escape(label), _el, html.escape(job["output"][-8000:]), extra)
+                reboot_btn = ""
+                if job["action"] in ("web-setup", "web-fav", "web-basics", "plugin-basket", "multiboot-repair-all", "fix-bootmenu", "backup-data", "backup-files", "backup-image", "smart-restore", "smart-restore-packages", "smart-restore-files", "custom-restore-plugins", "custom-restore-files", "custom-restore-all", "backup-manager-rollback", "backup-manager-rollback-plugins"):
+                    reboot_btn = "<a class=\'danger\' href=\'/run?action=reboot\'>" + _tr("Reboot Receiver") + "</a>"
+                body = ("<h1>%s " + _tr("- Done - finished in %s seconds") + "</h1><pre>%s</pre>%s%s<a href=\'/\'>" + _tr("Back to Panel") + "</a>") % (html.escape(label), _el, html.escape(job["output"][-8000:]), extra, reboot_btn)
             self.send_html(body); return
         if u.path == "/backups":
             body = "<h1>%s</h1><p class='small'>%s</p>" % (_tr("Backups"), _tr("Download a backup to your mobile, or delete old ones to free disk space."))
@@ -4081,7 +4354,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.56").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.82").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -4721,7 +4994,7 @@ class H(BaseHTTPRequestHandler):
               "/image-update": ("Image Update", "Updates the RUNNING image - NO flash, nothing erased.", [("1) Check available updates", "/run?action=image-update-check", ""), ("2) Update now (feeds + upgrade)", "/run?action=image-update-now", ""), ("3) Update feeds only", "/run?action=image-update-feeds", "")]),
               "/transponder": ("Transponder Update", "Latest satellites.xml (OE-Alliance) - backup first.", [("1) Update satellites.xml now", "/run?action=transponder-update", ""), ("2) Backup current satellites.xml", "/run?action=transponder-backup", "")]),
               "/epg-download": ("U-Panel EPG", "Download EPG + EPG Auto-refresh - same as Terminal EPG menu. Alerts live on /epg.", [("1) Download EPG - Arabic Gulf", "/run?action=epg-download-1", ""), ("Download EPG - Egypt Epg", "/run?action=epg-download-2", ""), ("Download EPG - U-Panel EPG", "/run?action=epg-download-3", ""), ("2) EPG Auto-refresh - Enable + refresh now", "/run?action=epg-auto-enable", ""), ("EPG Auto-refresh - Refresh now", "/run?action=epg-auto-now", ""), ("EPG Auto-refresh - Disable", "/run?action=epg-auto-disable", ""), ("EPG + Alerts (my alerts)", "/epg", "")]),
-              "/channellist": ("U-Panel Channel Editor", "Same items as Terminal Channel Editor.", [("1) Renew Channel List", "/run?action=channellist-renew", ""), ("2) Auto-renew ON (every Friday 05:00 + renew now)", "/run?action=channellist-auto-on", ""), ("3) Auto-renew OFF", "/run?action=channellist-auto-off", ""), ("4) Install Auto-ChannelList Plugin", "/run?action=channellist-install-plugin", ""), ("2) Bouquet Editor", "/bouquet", ""), ("3) Transponder Update", "/transponder", "")]),
+              "/channellist": ("U-Panel Channel Editor", "Same items as Terminal Channel Editor.", [("1) Renew Channel List", "/run?action=channellist-renew", ""), ("2) Auto-renew ON (every Friday 05:00 + renew now)", "/run?action=channellist-auto-on", ""), ("3) Auto-renew OFF", "/run?action=channellist-auto-off", ""), ("2) Bouquet Editor", "/bouquet", ""), ("3) Transponder Update", "/transponder", "")]),
               "/bouquet": ("Bouquet Editor", "Create / rename / delete / hide-show / move / backup / restore. List + rename + delete a channel live on /channels. Backup/restore run the same Terminal function.", [("1) List bouquets", "/run?action=bouquet-list", ""), ("List bouquets + rename/delete channel", "/channels", ""), ("7) Backup bouquets", "/run?action=bouquet-backup", ""), ("8) Restore bouquets", "/bouquet/restore", ""), ("2) Create bouquet", "/bouquet/create", ""), ("3-6) Rename/Delete/Hide/Move - use /channels", "/channels", "")]),
               "/streaming": ("U-Panel Streaming", "Same items as Terminal Streaming menu.", [("1) Sharing Servers - CCcam / Mgcamd", "/servers", ""), ("2) IPTV Servers - Xtream / M3U", "/iptv", ""), ("Live TV (watch)", "/live", "")]),
               "/servers": ("Sharing Servers", "YOUR OWN CCcam / Mgcamd subscription. Add/List/Delete/Backup/Restore - same files as Terminal: /etc/CCcam.cfg + /etc/tuxbox/config.", [("List my servers", "/servers/list", ""), ("Add CCcam server (form)", "/servers/add-cccam", ""), ("Add Mgcamd server (form)", "/servers/add-mgcamd", ""), ("Delete a server", "/servers/delete", ""), ("Backup my servers", "/run?action=servers-backup", ""), ("Restore my servers", "/servers/restore", "")]),
@@ -4730,7 +5003,7 @@ class H(BaseHTTPRequestHandler):
               "/setting": ("U-Panel Setting", "Same items as Terminal U-Panel Setting.", [("1) Device Setting", "/setting/device", ""), ("2) Lock By Mac", "/setting/mac", ""), ("3) Owner PIN", "/setting/pin-note", ""), ("4) Self-Test", "/run?action=self-test", ""), ("5) Panel Control", "/setting/web", ""), ("6) Theme setting", "/setting/theme-setting", ""), ("7) Language setting", "/setting/language", "")]),
               "/backup-manager": ("Backup Manager - List / Cleanup / Rollback", "Exact items from Terminal Backup Manager.", [("1) List All Backups", "/run?action=backup-manager-list", ""), ("List / Download / Delete backups", "/backups", ""), ("2) Cleanup - Keep Last 3 Per Group", "/run?action=backup-manager-cleanup", ""), ("3) Rollback Files (Latest BeforeRestore)", "/run?action=backup-manager-rollback", ""), ("4) Rollback Plugins (Latest BeforeRestore)", "/run?action=backup-manager-rollback-plugins", ""), ("5) Change Backup Location - HDD", "/run?action=backup-location-hdd", ""), ("5) Change Backup Location - USB", "/run?action=backup-location-usb", "")]),
               "/backup-image": ("Backup Image", "Full Image backup - same as Terminal Backup Image.", [("Backup Image now", "/run?action=backup-image", ""), ("Download / Flash Image", "/images", "")]),
-              "/multiboot": ("Boot Slot Manager", "Exact items from Terminal Boot Slot Manager. Show Slots opens the Panel UI slots list (current slot + image per slot) - NOT Receiver Status, NOT shell.", [("Disk Slots Formatting", "/multiboot/slots-disk-management", ""), ("## Slots", "", ""), ("2) Show Slots", "/multiboot/slots", ""), ("3) Reboot to Selected Slot", "/multiboot/switch", ""), ("4) Backup Current Slot", "/run?action=multiboot-backup", ""), ("5) Restore to Slot", "/multiboot/restore", ""), ("6) Diagnose Slots", "/run?action=multiboot-diagnose", ""), ("7) Test Switch", "/run?action=multiboot-probe", ""), ("R) Rename a slot", "/multiboot/rename", ""), ("Wipe Slots", "/multiboot/wipe-slots", ""), ("10) Rollback guard", "/run?action=multiboot-rollback", ""), ("## Images", "", ""), ("8) Install Image to Selected Slot (plugin install_image)", "/images", ""), ("9) Download Image from Internet", "/download-image", ""), ("## Recovery", "", ""), ("12a) Recovery Slot Names - Hide empty slots in Recovery", "/multiboot/recovery-hide", ""), ("12b) Recovery Slot Names - Apply names to ALL slots", "/multiboot/recovery-apply", ""), ("12c) Check internal slots (shared partition)", "/multiboot/internal-check", "")]),
+              "/multiboot": ("Boot Slot Manager", "Exact items from Terminal Boot Slot Manager. Show Slots opens the Panel UI slots list (current slot + image per slot) - NOT Receiver Status, NOT shell.", [("Disk Slots Formatting", "/multiboot/slots-disk-management", ""), ("## Slots", "", ""), ("2) Show Slots", "/multiboot/slots", ""), ("3) Reboot to Selected Slot", "/multiboot/switch", ""), ("4) Backup Current Slot", "/run?action=multiboot-backup", ""), ("5) Restore to Slot", "/multiboot/restore", ""), ("6) Diagnose Slots", "/run?action=multiboot-diagnose", ""), ("7) Test Switch", "/run?action=multiboot-probe", ""), ("R) Rename a slot", "/multiboot/rename", ""), ("Wipe Slots", "/multiboot/wipe-slots", ""), ("10) Rollback guard", "/run?action=multiboot-rollback", ""), ("## Images", "", ""), ("8) Install Image to Selected Slot (plugin install_image)", "/images", ""), ("9) Download Image from Internet", "/download-image", ""), ("## Recovery", "", ""), ("12a) Recovery Slot Names - Hide empty slots in Recovery", "/multiboot/recovery-hide", ""), ("12b) Recovery Slot Names - Apply names to ALL slots", "/multiboot/recovery-apply", ""), ("12c) Check internal slots (shared partition)", "/multiboot/internal-check", ""), ("## Repair", "", ""), ("Repair Slots + Bootmenu (All Steps)", "/multiboot/repair", ""), ("Fix Bootmenu", "/multiboot/fix-bootmenu", "")]),
             }
             _title, _desc, _items = _PAGES[u.path]
             body = "<h1>%s</h1><p class='small'>%s</p>" % (html.escape(_tr(_title) if _title in UI_TEXT else _title), html.escape(_tr(_desc) if _desc in UI_TEXT else _desc))
@@ -5031,7 +5304,7 @@ class H(BaseHTTPRequestHandler):
                 body = "<h1>" + _tr("Plugins") + "</h1><p class='small'>" + _tr("Categories from the Terminal Plugins menu. Pick a category, then pick a plugin to install it.") + "</p>"
                 for _cid,_ct,_nums in CAT_WEB:
                     body += "<a href='/plugins/cat?cat=%d'>%s</a>" % (_cid,html.escape(_tr(_ct)))
-                body += "<div class='sec'>" + _tr("ACTIONS - NOT categories") + "</div><a href='/plugins/uninstall'>" + _tr("Uninstall Plugins") + "</a><a href='/plugins/update'>" + _strip_parens(_tr("Update Plugins (Force Reinstall, deps ignored)")) + "</a><a href='/plugins/add'>" + _strip_parens(_tr("Add Plugin (Custom)")) + "</a><a href='/plugins/installed'>" + _strip_parens(_tr("Installed Extensions (delete folder)")) + "</a>"
+                body += "<div class='sec'>" + _tr("ACTIONS - NOT categories") + "</div><a href=\'/plugins/select\'>" + _tr("Install Plugins - Pick from List (like Setup)") + "</a><a href='/plugins/uninstall'>" + _tr("Uninstall Plugins") + "</a><a href='/plugins/update'>" + _strip_parens(_tr("Update Plugins (Force Reinstall, deps ignored)")) + "</a><a href='/plugins/add'>" + _strip_parens(_tr("Add Plugin (Custom)")) + "</a><a href='/plugins/installed'>" + _strip_parens(_tr("Installed Extensions (delete folder)")) + "</a>"
                 body += "<a href='/panel'>" + _tr("Back to Panel Menu") + "</a><a href='/'>" + _tr("Back to Panel") + "</a>"
                 self.send_html(body); return
             if u.path == "/plugins/installed":
@@ -5071,6 +5344,16 @@ class H(BaseHTTPRequestHandler):
                 for _cid,_ct,_nums in CAT_WEB: body += "<option value='%d'>%s</option>" % (_cid,html.escape(_tr(_ct)))
                 body += "</select><input name='cmd' placeholder='" + _tr("Telnet command - ONE line") + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'><button>" + _tr("Save Custom Plugin") + "</button></form><a href='/plugins'>Back to Plugins</a>"
                 self.send_html(body); return
+        if u.path == "/plugins/select":
+            cats = ""
+            for _cid, _title, _nums in CAT_WEB:
+                cats += "<div class='card'><b>%s</b><br>" % html.escape(_title)
+                for _n in _nums:
+                    _nm = PLUGINS_WEB[_n-1] if 1 <= _n <= len(PLUGINS_WEB) else ("#%d" % _n)
+                    cats += "<label style='display:flex;align-items:center;gap:10px;margin:8px 0'><input type='checkbox' name='plugin' value='%d' style='width:auto;flex:0 0 auto;margin:0;padding:0'> %s</label><br>" % (_n, html.escape(_nm))
+                cats += "</div>"
+            body = "<h1>" + _tr("Install Plugins - Pick from List (like Setup)") + "</h1><p class='small'>" + _tr("Tick what you want - same plugin grouping as in Setup your Enigma. Installs the whole basket in one job - no reboot, no restart.") + "</p><form method='post' action='/plugins-select-run'>" + cats + "<button>" + _tr("Install Basket") + "</button></form>"
+            body += "<a href='/plugins'>" + _tr("Back to Plugins") + "</a>"; self.send_html(body); return
         if u.path == "/plugins/cat":
             try: _cid=int((q.get("cat") or ["1"])[0])
             except Exception: _cid=1
@@ -5089,11 +5372,11 @@ class H(BaseHTTPRequestHandler):
                 except Exception: pass
             for _ci2,_cn in enumerate(_customs,1): body += "<a href='/run?action=plugin-custom-%d'>%s (Custom) - Install / Run</a>" % (_ci2,html.escape(_cn))
             body += "<a href='/plugins'>" + _tr("Back to Plugins") + "</a>"; self.send_html(body); return
-        if u.path in ("/smart-restore", "/custom-restore", "/download-image", "/download-image/my-images", "/download-image/my-links", "/packages", "/setup", "/fav", "/image-essentials", "/setting/ui-style", "/setting/ui-color"):
+        if u.path in ("/smart-restore", "/custom-restore", "/download-image", "/download-image/my-images", "/download-image/my-links", "/packages", "/setup", "/fav", "/setting/ui-style", "/setting/ui-color"):
             if u.path == "/smart-restore":
-                body = "<h1>Smart Restore - LATEST BACKUP ONLY</h1><p class='small'>Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. BootLogo: in All only, for the CURRENT image.</p><a href='/run?action=smart-restore-packages'>Packages and Plugins</a><a href='/run?action=smart-restore-files'>Files Only</a><a href='/run?action=smart-restore'>All - Packages + Plugins + Files + BootLogo</a><a href='/panel'>Back to Panel Menu</a>"
+                body = "<h1>Smart Restore - LATEST BACKUP ONLY</h1><p class='small'>Mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE. </p><a href='/run?action=smart-restore-packages'>Packages and Plugins</a><a href='/run?action=smart-restore-files'>Files Only</a><a href='/run?action=smart-restore'>All - Packages + Plugins + Files</a><a href='/panel'>Back to Panel Menu</a>"
             elif u.path == "/custom-restore":
-                body = "<h1>Custom Restore</h1><p class='small'>Items from Terminal Custom Restore. All = Plugins + Files + BootLogo Auto + Abertis.</p><a href='/run?action=custom-restore-plugins'>Restore Plugins</a><a href='/run?action=custom-restore-files'>Restore Files</a><a href='/run?action=custom-restore-all'>All</a><a href='/panel'>Back to Panel Menu</a>"
+                body = "<h1>Custom Restore</h1><p class='small'>Items from Terminal Custom Restore. All = Plugins + Files + Abertis.</p><a href='/run?action=custom-restore-plugins'>Restore Plugins</a><a href='/run?action=custom-restore-files'>Restore Files</a><a href='/run?action=custom-restore-all'>All</a><a href='/panel'>Back to Panel Menu</a>"
             elif u.path == "/download-image":
                 body = "<h1>%s</h1><p class='small'>%s</p><a href='/download-image/links'>%s</a><a href='/images/download-image'>%s</a><a href='/images'>%s</a><a href='/run?action=image-diagnose'>%s</a><a href='/download-image/my-links'>%s</a><a href='/download-image/my-images'>%s</a><a href='/panel'>%s</a>" % (_tr("Download Image from Internet"), _tr("Items from Terminal Download Image. Images saved to /media/hdd - then Multiboot Manager - Flash Image to Slot."), _strip_parens(_tr("Image LINKS - every image with its own Download button (official servers)")), _tr("Download from External Link"), _tr("Show Downloaded Images + Flash"), _tr("Diagnose"), _tr("My Image Links - add your own brand"), _tr("My Images - list / flash / delete / pin"), _tr("Back to Panel Menu"))
             elif u.path == "/download-image/my-images":
@@ -5105,20 +5388,36 @@ class H(BaseHTTPRequestHandler):
             elif u.path == "/download-image/my-links":
                 body = "<h1>My Image Links</h1><p class='small'>Your saved brands - same file as Terminal My Image Links. Adding a brand needs its model page URL - do it from Terminal My Image Links - Add a brand.</p><a href='/download-image'>Back to Download Image</a>"
             elif u.path == "/packages":
-                body = "<h1>%s</h1><p class='small'>%s</p><a href='/run?action=packages-only'>%s</a><a href='/panel'>%s</a>" % (_tr("Packages Only"), _tr("Install system packages, no Plugins / Files / BootLogo - exact Terminal Packages Only."), _tr("Install Packages"), _tr("Back to Panel Menu"))
+                body = "<h1>%s</h1><p class='small'>%s</p><a href='/run?action=packages-only'>%s</a><a href='/panel'>%s</a>" % (_tr("Packages Only"), _tr("Install system packages, no Plugins / Files - exact Terminal Packages Only."), _tr("Install Packages"), _tr("Back to Panel Menu"))
             elif u.path == "/setup":
                 _st = 1
                 try: _st = int((q.get("step") or ["1"])[0] or 1)
                 except Exception: _st = 1
-                _st = max(1, min(6, _st))
+                _st = max(1, min(5, _st))
                 if (q.get("reset") or [""])[0] == "1":
                     SETUP_STATE.clear()
                     self.send_response(302); self.send_header("Location", "/setup?step=1"); self.end_headers(); return
                 body = _setup_wizard_html(_st)
+            elif u.path == "/basics":
+                _st = 1
+                try: _st = int((q.get("step") or ["1"])[0] or 1)
+                except Exception: _st = 1
+                _st = max(1, min(5, _st))
+                if (q.get("reset") or [""])[0] == "1":
+                    BASICS_STATE.clear()
+                    self.send_response(302); self.send_header("Location", "/basics?step=1"); self.end_headers(); return
+                body = _basics_wizard_html(_st)
+            elif u.path == "/remote-settings":
+                _prof = (q.get("profile") or [""])[0] or _remote_profile_detect()
+                if _prof not in REMOTE_PROFILES:
+                    _prof = "generic"
+                _saved = (q.get("saved") or [""])[0] == "1"
+                _reset = (q.get("reset") or [""])[0] == "1"
+                if _reset:
+                    _remote_settings_reset()
+                body = _remote_settings_html(_prof, _saved=_saved, _reset=_reset)
             elif u.path == "/fav":
                 body = "<h1>%s</h1><p class='small'>%s</p><a href='/run?action=web-fav'>%s</a><a href='/panel'>%s</a>" % (_tr("Ur Favourite Setup"), _tr("Your saved favourite setup - runs in background as a job."), _tr("START - Ur Favourite Setup"), _tr("Back to Panel Menu"))
-            elif u.path == "/image-essentials":
-                body = "<h1>%s</h1><p class='small'>%s</p><a href='/run?action=web-image-essentials'>%s</a>" % (_tr("Image with Essentials"), _tr("Full image build in one run: Packages -> Essentials Plugins -> BootLogo Auto -> Channel list -> ONE reboot at the very end only. Runs in background as a job."), _tr("START - Image with Essentials"), _tr("Back to Panel Menu"))
             elif u.path == "/setting/ui-style":
                 body = "<h1>UI Style - Terminal only</h1><div class='card'>Script style (menu shape + banner) is set from the Terminal only - it is hidden from the Web UI.<br><span class='small'>Run the script on the receiver and use U-Panel Setting in the Terminal. Panel UI look is set from <b>Theme setting</b> instead.</span></div><a href='/setting'>Back to U-Panel Setting</a>"
                 self.send_html(body); return
@@ -5142,6 +5441,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/multiboot/inject-all":
             ACTIONS["inject-all"] = ("Multiboot - Inject Plugin to All Installed Slots (plugin inject_all)", True, ["--web-inject-all"])
             self.send_response(302); self.send_header("Location", "/run?action=inject-all"); self.end_headers(); return
+        if u.path == "/multiboot/repair":
+            ACTIONS["multiboot-repair-all"] = ("Multiboot - Repair Slots + Bootmenu (All Steps)", True, ["--web-multiboot-repair-all"])
+            self.send_response(302); self.send_header("Location", "/run?action=multiboot-repair-all"); self.end_headers(); return
         if u.path == "/multiboot/fix-bootmenu":
             ACTIONS["fix-bootmenu"] = ("Multiboot - Fix Bootmenu", True, ["--web-fix-bootmenu"])
             self.send_response(302); self.send_header("Location", "/run?action=fix-bootmenu"); self.end_headers(); return
@@ -5391,7 +5693,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.56"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.82"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -5425,9 +5727,9 @@ class H(BaseHTTPRequestHandler):
             _step = 1
             try: _step = int((parse_qs(u.query).get("step") or ["1"])[0] or 1)
             except Exception: _step = 1
-            _step = max(1, min(6, _step))
+            _step = max(1, min(5, _step))
             _argv = ["--web-setup-step", str(_step)]
-            _next = "/setup?step=%d" % min(_step + 1, 6)
+            _next = "/setup?step=%d" % min(_step + 1, 5)
             _nlabel = "Next step"
             if _step == 2:
                 _plugs = " ".join(_f.get("plugin", []))
@@ -5439,11 +5741,11 @@ class H(BaseHTTPRequestHandler):
                 _res = " ".join(_f.get("restore", []))
                 SETUP_STATE["restore"] = _res
                 _argv.append(_res)
-            elif _step == 5:
+            elif _step == 4:
                 _ch = (_f.get("channel", ["none"])[0] or "none")
                 SETUP_STATE["channel"] = _ch
                 _argv.append(_ch)
-            elif _step == 6:
+            elif _step == 5:
                 _fb = (_f.get("fullbackup", ["n"])[0] or "n")
                 _argv += [SETUP_STATE.get("plugins", ""), SETUP_STATE.get("channel", "none"), SETUP_STATE.get("restore", ""), _fb]
                 _next = "/"
@@ -5453,6 +5755,68 @@ class H(BaseHTTPRequestHandler):
             threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
             self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
         u = urlparse(self.path)
+        if u.path == "/basics-run":
+            if not self.authed():
+                self.send_response(302); self.send_header("Location", "/login"); self.end_headers(); return
+            ln = int(self.headers.get("Content-Length", "0"))
+            body = self.rfile.read(ln).decode()
+            _f = parse_qs(body)
+            _step = 1
+            try: _step = int((parse_qs(u.query).get("step") or ["1"])[0] or 1)
+            except Exception: _step = 1
+            _step = max(1, min(5, _step))
+            _argv = ["--web-basics-step", str(_step)]
+            _next = "/basics?step=%d" % min(_step + 1, 5)
+            _nlabel = "Next step"
+            if _step == 2:
+                _plugs = " ".join(_f.get("plugin", []))
+                if not _plugs.strip():
+                    self.send_html("<h1>Pick at least one plugin</h1><a href='/basics?step=2'>Back</a>"); return
+                BASICS_STATE["plugins"] = _plugs
+                _argv.append(_plugs)
+            elif _step == 3:
+                _ch = (_f.get("channel", ["khaled"])[0] or "khaled")
+                BASICS_STATE["channel"] = _ch
+                _argv.append(_ch)
+            elif _step == 5:
+                _res = " ".join(_f.get("restore", []))
+                BASICS_STATE["restore"] = _res
+                _argv.append(_res)
+                _next = "/"
+                _nlabel = "Done - Back to Panel"
+            jid = uuid.uuid4().hex[:8]
+            JOBS[jid] = {"action": "web-basics", "kind": "shell-argv", "argv": _argv, "input": "", "status": "starting", "output": "", "started": "", "next": _next, "next_label": _nlabel}
+            threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
+            self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
+        if u.path == "/remote-settings-save":
+            if not self.authed():
+                self.send_response(302); self.send_header("Location", "/login"); self.end_headers(); return
+            ln = int(self.headers.get("Content-Length", "0"))
+            body = self.rfile.read(ln).decode()
+            _f = parse_qs(body)
+            _prof = (_f.get("profile", ["generic"])[0] or "generic")
+            if _prof not in REMOTE_PROFILES:
+                _prof = "generic"
+            _assign = {}
+            for _k, _v in _f.items():
+                if (_k.startswith("short_") or _k.startswith("long_")) and _v and _v[0] and _v[0] != "none":
+                    _press, _keyid = _k.split("_", 1)
+                    _assign[_keyid + "|" + _press] = _v[0]
+            _remote_settings_write(_assign)
+            self.send_response(302); self.send_header("Location", "/remote-settings?profile=" + _prof + "&saved=1"); self.end_headers(); return
+        if u.path == "/plugins-select-run":
+            if not self.authed():
+                self.send_response(302); self.send_header("Location", "/login"); self.end_headers(); return
+            ln = int(self.headers.get("Content-Length", "0"))
+            body = self.rfile.read(ln).decode()
+            _f = parse_qs(body)
+            _plugs = " ".join(_f.get("plugin", []))
+            if not _plugs.strip():
+                self.send_html("<h1>Pick at least one plugin</h1><a href='/plugins/select'>Back</a>"); return
+            jid = uuid.uuid4().hex[:8]
+            JOBS[jid] = {"action": "plugin-basket", "kind": "shell-argv", "argv": ["--web-plugins-basket", _plugs], "input": "", "status": "starting", "output": "", "started": "", "next": "/", "next_label": "Done - Back to Panel"}
+            threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
+            self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
         if u.path == "/setting/device-pin-model":
             if not self.authed():
                 self.send_response(302); self.send_header("Location", "/login"); self.end_headers(); return
@@ -5723,8 +6087,22 @@ PYEOF
 web_ip() { hostname -I 2>/dev/null | cut -d' ' -f1; }
 # V5.41 TRANSITION: kill BOTH the new server and a V5.39-or-older server (u-script-web.py) - the old one keeps port 8080
 web_pids() { for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then echo "${_d#/proc/}"; fi; done; }
-web_kill_servers() { for _p in $(web_pids); do kill "$_p" 2>/dev/null; done; pkill -f "u-panel-web.py" 2>/dev/null; pkill -f "u-script-web.py" 2>/dev/null; }
+web_kill_servers() { for _p in $(web_pids); do kill "$_p" 2>/dev/null; done; } # V6.57: NO pkill -f - it matched any cmdline mentioning the name, including jobs
 web_is_running() { [ -n "$(web_pids)" ] || pgrep -f "u-panel-web.py" >/dev/null 2>&1 || pgrep -f "u-script-web.py" >/dev/null 2>&1; }  # V5.41 TRANSITION: a V5.39-or-older server also counts as running; V5.95: /proc scan first (works without pgrep)
+web_watchdog_bg() {
+  # V6.72: watchdog restarts ONLY a DEAD server - NEVER a busy one.
+  # Old bug: one failed /version curl (server busy in a long job) -> --web-start-bg -> KILLED the live server mid-job = "server disconnects".
+  # New rule: if the server PROCESS exists in /proc, it is alive (maybe busy) -> do nothing. Only when NO PID exists for 2 consecutive checks (60s) -> restart.
+  # V6.72: an OLD watchdog (V6.57-V6.64, kill-on-one-failure) may still be running on this box - kill it first, or it keeps killing the server. The new one is started fresh below.
+  for _owd in $(pgrep -f "upanel_watchdog" 2>/dev/null); do [ "$_owd" != "$$" ] && kill "$_owd" 2>/dev/null; done
+  sleep 1
+  _WD_SP=$(upanel_persistent_script_path)
+  _WD="$(dirname "$_WD_SP")/upanel_watchdog.sh"
+  touch "$_WD" 2>/dev/null || _WD="/tmp/upanel_watchdog.sh"
+  printf '%s\n' '#!/bin/sh' '# V6.72 watchdog: restart ONLY if server process is GONE (2 consecutive dead checks). A live-but-busy server is NEVER killed.' '_WD_FAIL=0' 'while true; do' '  sleep 30' '  _WD_ALIVE=0' '  for _wd in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_wd/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_wd/cmdline" 2>/dev/null; then _WD_ALIVE=1; break; fi; done' '  if [ "$_WD_ALIVE" = "1" ]; then _WD_FAIL=0; continue; fi' '  _WD_FAIL=$((_WD_FAIL+1))' '  if [ "$_WD_FAIL" -ge 2 ]; then' "    sh \"$_WD_SP\" --web-start-bg >/dev/null 2>&1" '    _WD_FAIL=0' '  fi' 'done' > "$_WD"
+  chmod +x "$_WD"
+  setsid nohup sh -c 'exec -a upanel_watchdog sh "$0"' "$_WD" > /dev/null 2>&1 < /dev/null &
+}
 web_start_bg() {
   # V5.94 RESTART-SERVER: kill OLD server AND PROVE it died, then start NEW server from THIS copy AND PROVE it answers.
   # Fully non-interactive - safe for the injector app to call:  sh <this file> --restart-server
@@ -5734,12 +6112,12 @@ web_start_bg() {
   web_write_py
   web_kill_servers
   _k=0; while [ $_k -lt 5 ] && web_is_running; do sleep 1; _k=$((_k+1)); done
-  if web_is_running; then echo "[WEB-RESTART] Old server did not die - force kill..."; for _p in $(web_pids); do kill -9 "$_p" 2>/dev/null; done; pkill -9 -f "u-panel-web.py" 2>/dev/null; pkill -9 -f "u-script-web.py" 2>/dev/null; fi
+  if web_is_running; then echo "[WEB-RESTART] Old server did not die - force kill..."; for _p in $(web_pids); do kill -9 "$_p" 2>/dev/null; done; fi
   _k=0; while [ $_k -lt 5 ] && web_is_running; do sleep 1; _k=$((_k+1)); done
   if web_is_running; then echo "[WEB-RESTART] FAILED - old server still alive - port 8080 still held"; tail -5 /tmp/u-panel-web.log 2>/dev/null; return 1; fi
   if curl -s --max-time 2 "http://$_CHK:8080/version" 2>/dev/null | grep -q "version"; then echo "[WEB-RESTART] FAILED - something still answers on port 8080"; return 1; fi
   echo "[WEB-RESTART] Old server dead - port 8080 free - starting new server from $_MYPATH ..."
-  U_PANEL_PATH="$_MYPATH" U_PANEL_VERSION="$_SCRIPT_VERSION" U_PANEL_WEB_PIN="$(web_pin_get)" U_PANEL_WEB_PORT=8080 U_PANEL_WEB_BIND="$_BND" nohup python3 /tmp/u-panel-web.py > /tmp/u-panel-web.log 2>&1 &
+  U_PANEL_PATH="$_MYPATH" U_PANEL_VERSION="$_SCRIPT_VERSION" U_PANEL_WEB_PIN="$(web_pin_get)" U_PANEL_WEB_PORT=8080 U_PANEL_WEB_BIND="$_BND" setsid nohup python3 /tmp/u-panel-web.py > /tmp/u-panel-web.log 2>&1 < /dev/null & web_watchdog_bg
   _k=0; _V=""
   while [ $_k -lt 10 ]; do sleep 1; _V=$(curl -s --max-time 2 "http://$_CHK:8080/version" 2>/dev/null); case "$_V" in *"$_SCRIPT_VERSION"* | *"$_MYPATH"*) break;; esac; _k=$((_k+1)); done
   case "$_V" in
@@ -5762,12 +6140,19 @@ web_ensure_running() {
   _RV=$(curl -s --max-time 3 http://127.0.0.1:8080/version 2>/dev/null)
   _MYPATH=$(upanel_persistent_script_path)
   case "$_RV" in *"$_SCRIPT_VERSION"*)
-    case "$_RV" in *"$_MYPATH"*)
-      echo "[WEB] Already running - http://$(web_ip):8080 - version $_SCRIPT_VERSION from $_MYPATH (no restart needed)"
-      web_autostart_ensure_silent
-      return 0 ;;
-    esac
+    echo "[WEB] Already running - http://$(web_ip):8080 - version $_SCRIPT_VERSION (no restart needed)"
+    web_watchdog_bg
+    web_autostart_ensure_silent
+    return 0 ;;
   esac
+  # V6.72: server process ALIVE but /version slow/silent = BUSY in a long job (plugin install / Image Build / Live TV), NOT dead.
+  # Old bug: this fell through to web_start_bg, which KILLED the busy server = "server disconnects". Never kill a live server here.
+  if [ -n "$(web_pids)" ]; then
+    echo "[WEB] Server process is alive but not answering /version yet (busy in a long job) - leaving it alone, NOT restarting"
+    web_watchdog_bg
+    web_autostart_ensure_silent
+    return 0
+  fi
   echo "[WEB] Starting Panel Server on port 8080 automatically..."
   web_start_bg
   web_autostart_ensure_silent
@@ -5805,7 +6190,7 @@ case "$1" in
     done
     sh "__UPANEL_PATH__" --web-start-bg
     ;;
-  stop) pkill -f "u-panel-web.py" 2>/dev/null; pkill -f "u-script-web.py" 2>/dev/null ;;
+  stop) for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then kill "${_d#/proc/}" 2>/dev/null; fi; done ;;
   restart) $0 stop; sleep 1; $0 start ;;
   *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
 esac
@@ -5851,7 +6236,7 @@ case "$1" in
     done
     sh "__UPANEL_PATH__" --web-start-bg
     ;;
-  stop) pkill -f "u-panel-web.py" 2>/dev/null; pkill -f "u-script-web.py" 2>/dev/null ;;  # V5.41 TRANSITION
+  stop) for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then kill "${_d#/proc/}" 2>/dev/null; fi; done ;;  # V6.72: exact PIDs only, no pkill -f
   restart) $0 stop; sleep 1; $0 start ;;
   *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
 esac
@@ -5886,7 +6271,7 @@ web_start() {
   web_write_py
   web_kill_servers
   for _i in 1 2 3 4 5 6 7 8 9 10; do web_is_running || break; sleep 1; done
-  U_PANEL_PATH="$(upanel_persistent_script_path)" U_PANEL_VERSION="$_SCRIPT_VERSION" U_PANEL_WEB_PIN="$(web_pin_get)" U_PANEL_WEB_PORT=8080 U_PANEL_WEB_BIND="$(web_bind_get)" nohup python3 /tmp/u-panel-web.py > /tmp/u-panel-web.log 2>&1 &
+  U_PANEL_PATH="$(upanel_persistent_script_path)" U_PANEL_VERSION="$_SCRIPT_VERSION" U_PANEL_WEB_PIN="$(web_pin_get)" U_PANEL_WEB_PORT=8080 U_PANEL_WEB_BIND="$(web_bind_get)" setsid nohup python3 /tmp/u-panel-web.py > /tmp/u-panel-web.log 2>&1 < /dev/null & web_watchdog_bg
   sleep 2
   if web_is_running; then _wb=$(web_bind_get); if [ "$_wb" = "0.0.0.0" ]; then _wurl="http://$(web_ip):8080"; elif [ "$_wb" = "127.0.0.1" ]; then _wurl="http://127.0.0.1:8080 (this receiver only)"; else _wurl="http://$_wb:8080"; fi; echo "[WEB] Started - listening on $_wb - open: $_wurl"; echo "[WEB] PIN: $(web_pin_get) - change it from Panel Control if you still use 1234"; else echo "[WEB] FAILED to start - see /tmp/u-panel-web.log"; fi
   printf "Press ENTER... "; read _b
@@ -6086,7 +6471,10 @@ log_msg() { mkdir -p "$(dirname "$LOG")" 2>/dev/null; echo "$(date '+%Y-%m-%d %H
 wrong_choice() { printf "  ${C_E}✕  Wrong choice - choose again${C_RESET}\n"; sleep 1; }
 setup_reboot_guard() {
   mkdir -p /tmp/no-reboot
-  for _cmd in reboot shutdown halt poweroff init; do
+  # V6.73 REBOOT LOCK V5 - block EVERY reboot path by NAME: plain calls, telinit, systemctl, busybox applets, kexec.
+  # Absolute-path calls (/sbin/reboot) cannot be shimmed - the panel's OWN intentional reboots use those on purpose.
+  # V6.80 REBOOT LOCK V7 - init + telinit are BLOCKED TOO (all levels, incl. 3/4): NO plugin install - manual or auto - may restart Enigma or reboot the box, EVER. The panel's OWN code uses absolute /sbin/init so its own stops/starts still work; the manual Reboot button uses absolute /sbin/reboot.
+  for _cmd in reboot shutdown halt poweroff kexec init telinit; do
     cat > /tmp/no-reboot/$_cmd <<'EOF'
 #!/bin/sh
 echo "[BLOCKED] Auto Reboot Blocked - $0 $* - No Reboot - Continue Install"
@@ -6094,20 +6482,76 @@ exit 0
 EOF
     chmod +x /tmp/no-reboot/$_cmd
   done
+  cat > /tmp/no-reboot/systemctl <<'EOF'
+#!/bin/sh
+for _a in "$@"; do
+  case "$_a" in
+    *reboot*|*poweroff*|*halt*|*kexec*|*suspend*|*hibernate*|*enigma*) echo "[BLOCKED] Auto Reboot Blocked - systemctl $* - No Reboot - Continue Install"; exit 0 ;;
+  esac
+done
+for _s in /bin/systemctl /usr/bin/systemctl; do [ -x "$_s" ] && exec "$_s" "$@"; done
+exit 0
+EOF
+  chmod +x /tmp/no-reboot/systemctl
+  cat > /tmp/no-reboot/busybox <<'EOF'
+#!/bin/sh
+# V6.80: busybox reboot/shutdown/poweroff/halt/telinit/init + busybox killall enigma2 ALL BLOCKED.
+case "$1" in
+  reboot|shutdown|poweroff|halt|telinit) echo "[BLOCKED] Auto Reboot Blocked - busybox $* - No Reboot - Continue Install"; exit 0 ;;
+  init) echo "[BLOCKED] Auto Reboot Blocked - busybox $* - No Reboot - Continue Install"; exit 0 ;;
+  killall) for _a in "$@"; do case "$_a" in *enigma*|init) echo "[BLOCKED] Auto Kill Enigma Blocked - busybox killall $* - No Restart - Continue"; exit 0 ;; esac; done ;;
+esac
+for _b in /bin/busybox /usr/bin/busybox /sbin/busybox /usr/sbin/busybox; do [ -x "$_b" ] && exec "$_b" "$@"; done
+exit 0
+EOF
+  chmod +x /tmp/no-reboot/busybox
   cat > /tmp/no-reboot/killall <<'EOF'
 #!/bin/sh
 for _a in "$@"; do
   case "$_a" in
-    enigma2|enigma|init) echo "[BLOCKED] Auto Kill Enigma Blocked - killall $* - No Restart - Continue"; exit 0 ;;
+    *enigma*|init) echo "[BLOCKED] Auto Kill Enigma Blocked - killall $* - No Restart - Continue"; exit 0 ;;
   esac
 done
-exec /usr/bin/killall "$@" 2>/dev/null || exec /bin/killall "$@" 2>/dev/null || exit 0
+for _k in /usr/bin/killall /bin/killall; do [ -x "$_k" ] && exec "$_k" "$@"; done
+exit 0
 EOF
   chmod +x /tmp/no-reboot/killall
+  cat > /tmp/no-reboot/pkill <<'EOF'
+#!/bin/sh
+for _a in "$@"; do case "$_a" in *enigma*|init) echo "[BLOCKED] Auto Kill Enigma Blocked - pkill $* - No Restart - Continue"; exit 0 ;; esac; done
+for _k in /usr/bin/pkill /bin/pkill; do [ -x "$_k" ] && exec "$_k" "$@"; done
+exit 0
+EOF
+  chmod +x /tmp/no-reboot/pkill
+  cat > /tmp/no-reboot/pidof <<'EOF'
+#!/bin/sh
+# V6.79: pidof enigma2 returns NOTHING - so 'kill $(pidof enigma2)' kills nothing.
+# The panel's own _e2_running() still works (it falls back to ps).
+for _a in "$@"; do case "$_a" in enigma2|enigma|init) exit 1 ;; esac; done
+for _k in /usr/bin/pidof /bin/pidof; do [ -x "$_k" ] && exec "$_k" "$@"; done
+exit 1
+EOF
+  chmod +x /tmp/no-reboot/pidof
+  cat > /tmp/no-reboot/service <<'EOF'
+#!/bin/sh
+for _a in "$@"; do case "$_a" in *enigma*|restart|reboot|poweroff|halt) echo "[BLOCKED] Auto Reboot Blocked - service $* - No Reboot - Continue Install"; exit 0 ;; esac; done
+for _s in /usr/sbin/service /sbin/service; do [ -x "$_s" ] && exec "$_s" "$@"; done
+exit 0
+EOF
+  chmod +x /tmp/no-reboot/service
+  # V6.73: kill the SysRq backdoor too - 'echo b > /proc/sysrq-trigger' is a shell redirection, no PATH shim can catch it.
+  # Save the old value once, set 0. upanel_force_reboot_bg re-enables it (echo 1) before the panel's OWN intentional reboot.
+  [ -f /tmp/no-reboot/sysrq.saved ] || cat /proc/sys/kernel/sysrq 2>/dev/null > /tmp/no-reboot/sysrq.saved
+  echo 0 > /proc/sys/kernel/sysrq 2>/dev/null || true
   export PATH="/tmp/no-reboot:$PATH"
   reboot() { echo "[BLOCKED] Auto Reboot Blocked - reboot() - No Reboot - Continue"; return 0; }
   shutdown() { echo "[BLOCKED] Auto Shutdown Blocked - shutdown() - No Reboot - Continue"; return 0; }
-  echo "[OK] Reboot Guard V4 ON - $1"
+  halt() { echo "[BLOCKED] Auto Halt Blocked - halt() - No Reboot - Continue"; return 0; }
+  poweroff() { echo "[BLOCKED] Auto Poweroff Blocked - poweroff() - No Reboot - Continue"; return 0; }
+  init() { echo "[BLOCKED] Auto Init Blocked - init() - No Reboot - Continue"; return 0; }
+  telinit() { echo "[BLOCKED] Auto Telinit Blocked - telinit() - No Reboot - Continue"; return 0; }
+  systemctl() { echo "[BLOCKED] Auto Reboot Blocked - systemctl() - No Reboot - Continue"; return 0; }
+  echo "[OK] Reboot Guard V5 ON - $1"
 }
 setup_reboot_guard "Global"
 PYTHON_V=$(python3 --version 2>/dev/null | cut -d' ' -f2)
@@ -6551,7 +6995,6 @@ is_multiboot_device() { is_vuplus && return 1; return 0; }  # Novaler-Multiboot:
 plugin_allowed_by_device() {
   _PN=$(plugin_name_by_num "$1")
   case "$_PN" in
-    NeoBoot-Fury) is_vuplus || return 1 ;;
     Novaler-Multiboot) is_multiboot_device || return 1 ;;
     novalerdownloader|novalerStore|ipaudiplus) is_novaler || return 1 ;;
   esac
@@ -6701,28 +7144,7 @@ trap 'echo ""; echo "Script Stopped - Do you want to Reboot?"; ask_reboot_option
 PACKAGESPY3="p7zip wget python3-requests python3-imaging python3-lxml python3-pycrypto python3-multiprocessing python3-pyexecjs python3-sqlite3 python3-six python3-codecs python3-compression python3-difflib python3-xmlrpc python3-html python3-misc python3-shell python3-twisted-web python3-unixadmin python3-treq python3-json python3-cryptography python3-netclient python3-pyopenssl python3-futures3 python3-beautifulsoup4 python3-mechanize python3-robotparser libusb-1.0-0 unrar curl libxml2 libxslt openvpn enigma2-plugin-systemplugins-serviceapp rtmpdump duktape astra-sm gstplayer gstreamer1.0-plugins-good gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly alsa-plugins alsa-utils"
 is_installed() { if command -v opkg >/dev/null 2>&1; then grep -q "^Package: $1$" /var/lib/opkg/status 2>/dev/null; return $?; elif command -v dpkg >/dev/null 2>&1; then dpkg -l "$1" 2>/dev/null | grep -q "^ii"; return $?; fi; return 1; }
 
-# ===== V22.0 OFFLINE MODE =====
-# OFFLINE_MODE=1 => ZERO network calls: no opkg update, no wget/curl, no secure_fetch/secure_run.
-# Cache layout (inside the SAME plugins backup dir, so it travels with the backup):
-#   <PLUGINS_BKDIR>/offline-cache/packages/*.ipk
-#   <PLUGINS_BKDIR>/offline-cache/footonsat/installer.sh
-#   <PLUGINS_BKDIR>/offline-cache/bootlogo/<BootLogoFile>.tar.gz
-#   <PLUGINS_BKDIR>/offline-cache/manifest.txt  (what was cached, what was missing)
-OFFLINE_MODE="${OFFLINE_MODE:-0}"
-offline_is_on() { [ "${OFFLINE_MODE:-0}" = "1" ]; }
-offline_cache_dir() { if [ -n "${PLUGINS_BKDIR:-}" ]; then echo "$PLUGINS_BKDIR/offline-cache"; else echo "$(get_plugins_backup_dir 2>/dev/null)/offline-cache"; fi; }
-offline_bootlogo_file() {
-  case "$(get_bootlogo_by_image 2>/dev/null)" in
-    VIX) echo "BootLogoVIX-Novaler.tar.gz" ;;
-    SPA) echo "BootLogoSPA-Novaler.tar.gz" ;;
-    PUR) echo "BootLogoPUR-Novaler.tar.gz" ;;
-    Egami) echo "BootLogoEgami-Novaler.tar.gz" ;;
-    BH) echo "BootLogoBH-Novaler.tar.gz" ;;
-    TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
-    *) echo "BootLogoATV-Novaler.tar.gz" ;;
-  esac
-}
-# Cache everything Offline Restore needs - call ONLY while ONLINE, at backup time.
+# Rebuild a valid .ipk from an ALREADY-INSTALLED package (used by Cross-Image preload).
 # V22.6: rebuild a valid .ipk from an ALREADY-INSTALLED package.
 # Why: opkg download refuses already-installed pkgs and feed-renamed pkgs -> CACHE-MISS.
 # How: control block from opkg status + file list from opkg files -> data.tar.gz + control.tar.gz + debian-binary -> ar .ipk
@@ -6758,101 +7180,11 @@ is_gzip_file() {
 }
 # V23.0 FIX: ls with MULTIPLE globs fails if ANY glob misses - even when one matches.
 # So a rebuilt file was printed REBUILD-OK then counted CACHE-MISS. This helper = ANY match wins.
-pkg_cached() {
-  _D="$1"; _P="$2"
-  for _G in "$_D/${_P}_"*.ipk "$_D/${_P}-"*.ipk "$_D/${_P}.ipk" "$_D/${_P}_"*.deb "$_D/${_P}-"*.deb; do [ -e "$_G" ] && return 0; done
-  return 1
-}
-cache_offline_assets() {
-  # V35: was writing cache with NO space check - HDD could fill mid-download -> partial/corrupt files.
-  check_hdd_space "Offline Cache" || return 1
-  line; info "Offline Cache - saving .ipk + FootOnSat + BootLogo (ONLINE, once)"
-  _OC="$(offline_cache_dir)"; mkdir -p "$_OC/packages" "$_OC/footonsat" "$_OC/bootlogo"
-  { echo "Date: $(date)"; echo "Image: $IMAGE"; echo "Python: $PYTHON_V"; echo "BootLogo: $(get_bootlogo_by_image 2>/dev/null) / $(offline_bootlogo_file)"; } > "$_OC/manifest.txt"
-  _OK=0; _MISS=""
-  # V22.1 FIX 1: opkg download NEEDS a fresh feed list first - without opkg update, EVERY package missed.
-  # V6.20 FIX - screenshot 25 Nov 05:59: opkg update rc=255 (opkg lock held / feed down) then the
-  # loop still ran Tier1+Tier2 opkg download/install for ALL 45 PACKAGESPY3 - every one of them
-  # fails the same way, each with its own network/lock wait, so the WebUI sat "stuck" on
-  # "Offline Cache" long AFTER the plugins backup itself had already finished (manifest +
-  # plugins.tar.gz + skins_full.tar.gz were all done at 05:59). Cache is OPTIONAL - it must
-  # never block publishing the backup. If the feed is down, skip the whole cache fast.
-  _FEED_OK=1
-  if command -v opkg >/dev/null 2>&1; then echo "  [CACHE] opkg update first (feed list)..."; timeout 60 opkg update > /tmp/upanel_cache_opkg_update.log 2>&1; _OURC=$?; echo "  [CACHE] opkg update rc=$_OURC"; if [ "$_OURC" != "0" ]; then echo "  [CACHE-SKIP] opkg update FAILED (rc=$_OURC - feed down or opkg lock held by another process) - skipping Offline Cache, backup itself is already complete"; tail -n 3 /tmp/upanel_cache_opkg_update.log 2>/dev/null; return 0; fi; fi
-  for _P in $PACKAGESPY3; do
-    if pkg_cached "$_OC/packages" "$_P"; then _OK=$((_OK+1)); continue; fi
-    if command -v opkg >/dev/null 2>&1; then
-      # Tier 1: plain download (works when pkg is in feed + not installed)
-      (cd "$_OC/packages" && timeout 60 opkg download "$_P" >/dev/null 2>&1)
-      # Tier 2: force download-only install (works when pkg IS already installed)
-      if ! pkg_cached "$_OC/packages" "$_P"; then (cd "$_OC/packages" && timeout 60 opkg install --download-only --force-reinstall "$_P" >/dev/null 2>&1); fi
-      if ! pkg_cached "$_OC/packages" "$_P"; then (cd "$_OC/packages" && timeout 60 opkg install --download-only --force-downgrade "$_P" >/dev/null 2>&1); fi
-      # Tier 3 (V22.6): rebuild .ipk from the INSTALLED package on this box - cache from the
-      # packages actually installed by this script / on this image, not from the feed only.
-      if ! pkg_cached "$_OC/packages" "$_P"; then
-        _VER=$(opkg list-installed "$_P" 2>/dev/null | awk '{print $3}' | head -1); [ -z "$_VER" ] && _VER="1.0"
-        rebuild_ipk_from_installed "$_P" "$_OC/packages/${_P}_${_VER}_all.ipk" 2>/dev/null
-      fi
-      # Tier 4 (V22.7 DreamOS/apt): only if opkg tiers found nothing AND this is an apt image.
-      if ! pkg_cached "$_OC/packages" "$_P" && is_dreamos; then
-        echo "  [CACHE-APT] $_P: DreamOS detected - trying apt download / dpkg-repack..."
-        (cd "$_OC/packages" && apt-get update >/dev/null 2>&1; apt-get download "$_P" >/dev/null 2>&1)
-        if ! pkg_cached "$_OC/packages" "$_P" && command -v dpkg-repack >/dev/null 2>&1 && dpkg -l "$_P" 2>/dev/null | grep -q "^ii"; then
-          (cd "$_OC/packages" && dpkg-repack "$_P" >/dev/null 2>&1) && echo "  [REBUILD-OK] $_P -> .deb (dpkg-repack from installed)"
-        fi
-      fi
-      if pkg_cached "$_OC/packages" "$_P"; then _OK=$((_OK+1)); echo "  [CACHE-OK] $_P"; else _MISS="$_MISS $_P"; echo "  [CACHE-MISS] $_P (not in feed + not installed - nothing to cache from)"; fi
-    fi
-    # V22.7: apt-only image (no opkg at all) - the opkg block above never ran, so cache via apt here.
-    if ! command -v opkg >/dev/null 2>&1 && is_dreamos; then
-      if ! pkg_cached "$_OC/packages" "$_P"; then (cd "$_OC/packages" && apt-get update >/dev/null 2>&1; apt-get download "$_P" >/dev/null 2>&1); fi
-      if ! pkg_cached "$_OC/packages" "$_P" && command -v dpkg-repack >/dev/null 2>&1 && dpkg -l "$_P" 2>/dev/null | grep -q "^ii"; then (cd "$_OC/packages" && dpkg-repack "$_P" >/dev/null 2>&1) && echo "  [REBUILD-OK] $_P -> .deb (dpkg-repack from installed)"; fi
-      if pkg_cached "$_OC/packages" "$_P"; then _OK=$((_OK+1)); echo "  [CACHE-OK] $_P (.deb)"; else _MISS="$_MISS $_P"; echo "  [CACHE-MISS] $_P (apt: not in feed + not installed)"; fi
-    fi
-  done
-  # V23.0: was single wget (one fail = CACHE-MISS). Now secure_fetch: 3 tries + curl fallback.
-  if secure_fetch "https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh" "$_OC/footonsat/installer.sh" "FootOnSat-installer" ""; then echo "  [CACHE-OK] FootOnSat installer.sh"; else _MISS="$_MISS FootOnSat-installer"; echo "  [CACHE-MISS] FootOnSat installer.sh (dreambox4u unreachable 3x - check net / server)"; rm -f "$_OC/footonsat/installer.sh"; fi
-  # V22.1 FIX 2: BootLogo on GitHub is Git-LFS - raw.githubusercontent returns a TEXT POINTER, not gzip.
-  # secure_fetch rightly rejects it. So: plain wget -> if pointer, try github.com/raw -> if still pointer, cache the LIVE bootlogo from this box.
-  _BLF="$(offline_bootlogo_file)"; _BL_OK=0
-  for _BL_URL in "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/$_BLF" "https://github.com/ah40mee-blip/AllScript-Universal/raw/main/$_BLF" "https://media.githubusercontent.com/media/ah40mee-blip/AllScript-Universal/main/$_BLF"; do
-    wget --no-check-certificate --timeout=20 -O "$_OC/bootlogo/$_BLF" "$_BL_URL" 2>/dev/null
-    if [ -s "$_OC/bootlogo/$_BLF" ] && ! grep -q "git-lfs" "$_OC/bootlogo/$_BLF" 2>/dev/null; then
-      if is_gzip_file "$_OC/bootlogo/$_BLF"; then echo "  [CACHE-OK] BootLogo $_BLF from $_BL_URL"; _BL_OK=1; break; fi
-    fi
-    rm -f "$_OC/bootlogo/$_BLF"
-  done
-  if [ "$_BL_OK" != "1" ]; then
-    echo "  [CACHE] BootLogo GitHub gave LFS pointer / not gzip - falling back to LIVE bootlogo from this box"
-    # Live bootlogo files on Enigma2: /boot/bootlogo.mvi, /usr/share/bootlogo.mvi, /boot/*.mvi, /usr/share/enigma2/*.mvi
-    (cd / && tar -czf "$_OC/bootlogo/$_BLF" boot/bootlogo.mvi boot/*.mvi usr/share/bootlogo.mvi usr/share/enigma2/bootlogo.mvi 2>/dev/null)
-    if [ -s "$_OC/bootlogo/$_BLF" ]; then echo "LIVE-BOOTLOGO - captured from this box, not from GitHub" > "$_OC/bootlogo/LIVE-BOOTLOGO.txt"; echo "  [CACHE-OK] BootLogo $_BLF (LIVE from this box)"; _BL_OK=1; else _MISS="$_MISS BootLogo-$_BLF"; echo "  [CACHE-MISS] BootLogo $_BLF (no GitHub gzip + no live .mvi found)"; rm -f "$_OC/bootlogo/$_BLF"; fi
-  fi
-  echo "Cached packages: $_OK / Missing:$_MISS" | tee -a "$_OC/manifest.txt"
-  echo "[OFFLINE-CACHE] Done - cache lives inside this backup: $_OC"
-  echo "[OFFLINE-CACHE] MISSING .ipk = package not in feed (usually already in the fresh image) - Offline Restore will SKIP it, not fail."
-}
-# Offline install helper: install one package from cache only, never from feed.
-offline_install_pkg() {
-  _P="$1"
-  _DEB=$(ls "$(offline_cache_dir)/packages/${_P}_"*.deb "$(offline_cache_dir)/packages/${_P}-"*.deb "$(offline_cache_dir)/packages/${_P}.deb" 2>/dev/null | head -1)
-  if [ -n "$_DEB" ] && [ -f "$_DEB" ] && command -v dpkg >/dev/null 2>&1; then echo "  [OFFLINE] Installing from cache (.deb): $_DEB"; dpkg -i "$_DEB" 2>&1 | tail -n 2; return 0; fi
-  _IPK=$(ls "$(offline_cache_dir)/packages/${_P}_"*.ipk "$(offline_cache_dir)/packages/${_P}-"*.ipk "$(offline_cache_dir)/packages/${_P}.ipk" 2>/dev/null | head -1)
-  if [ -n "$_IPK" ] && [ -f "$_IPK" ]; then echo "  [OFFLINE] Installing from cache: $_IPK"; opkg install "$_IPK" 2>&1 | tail -n 2; return 0; fi
-  echo "  [OFFLINE-SKIP] $_P - no cached .ipk/.deb (was installed at backup time or not in feed)"; return 1
-}
 
 install_packages() {
   setup_reboot_guard "Packages"
   line; info "Installing Packages..."
   echo "[Packages] Python: $PYTHON_V - Image: $IMAGE"
-  if offline_is_on; then
-    echo "[OFFLINE] Packages - NO opkg update, NO feed - installing ONLY from offline-cache/*.ipk"
-    for PACKAGE in $PACKAGESPY3; do
-      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; fi
-    done
-    sync; ok "Packages (OFFLINE) Done - cached only, no net - No Reboot"; return 0
-  fi
   # V23.0 CACHE-DIAG-FIX: (1) BusyBox od -A unsupported -> python3 magic check, (2) opkg files on OpenATV has NO leading space -> parse ^/ lines, (3) FootOnSat via secure_fetch 3 tries + curl fallback, (4) cache logs opkg update rc + one sample download error.
 # V22.9 NO-BACKUP-SUBMENU: Backup submenu removed. Main menu: 5) Backup Your Data (= old All), 6) Backup Your Files (= files only). Renumbered 7-12.
 # V22.8 RENAME: Full Restore -> Smart Restore, Custom Restore -> Custom Restore, no parenthetical text beside them.
@@ -6862,57 +7194,113 @@ install_packages() {
 # V22.4 SMART-ALL: Custom Restore + Setup-Cache (every secure_run installer cached at Setup time, Favourite replays from cache if net fails) + Files Oscam Smart.
 # V22.3 SMART-RESTORE: renamed Smart Restore -> Smart Restore. Same unified logic.
 # V22.2 SMART-RESTORE: try ONLINE first - if opkg update fails, fall back to cache, never stop.
-  echo "[SMART] Packages - trying ONLINE first, cache fallback if net fails"
+echo "[ONLINE] Packages - ONLINE only, from the feed"
   _PKG_ONLINE=1
   if command -v opkg >/dev/null 2>&1; then opkg update >/dev/null 2>&1 || _PKG_ONLINE=0; elif command -v apt-get >/dev/null 2>&1; then apt-get update >/dev/null 2>&1 || _PKG_ONLINE=0; fi
   if [ "$_PKG_ONLINE" != "1" ]; then
-    echo "[SMART-FALLBACK] Packages - opkg update FAILED (no net / feed down) - continuing from offline-cache/*.ipk"
-    for PACKAGE in $PACKAGESPY3; do
-      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; fi
-    done
-    sync; ok "Packages (SMART-FALLBACK, cache) Done - No Reboot"; return 0
+    echo "[ONLINE-REQUIRED] opkg update FAILED (no net / feed down) - Packages NOT installed. Connect the receiver to the internet and run Packages again."
+    return 1
   fi
   echo "Python3 image - Using PACKAGESPY3 (V20: PY2 branch removed - PY2 exits at startup)"
   for PACKAGE in $PACKAGESPY3; do
-    if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else echo "Installing package $PACKAGE..."; opkg_with_retry "$PACKAGE" || { echo "  [SMART-FALLBACK] $PACKAGE feed install failed - trying cache"; offline_install_pkg "$PACKAGE" || true; }; echo "Done: $PACKAGE"; fi
+    if [ "$FORCE_REINSTALL" = "1" ] && is_installed "$PACKAGE"; then echo "Package $PACKAGE installed - reinstalling FRESH from feed (forced)..."; opkg_install_fresh "$PACKAGE" || echo "  [FAIL] $PACKAGE fresh reinstall failed - check net / feed"; echo "Done: $PACKAGE"; elif is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else echo "Installing package $PACKAGE..."; opkg_with_retry "$PACKAGE" || echo "  [FAIL] $PACKAGE feed install failed - check net / feed"; echo "Done: $PACKAGE"; fi
   done
   sync
   ok "Packages Installed - No Reboot"
 }
-PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot MohamedStore ServerColoring-Fury sherlockmod BouquetMakerXtream NeoBoot-Fury Auto-ChannelList LukaConnect"
-CAT_STREAMING="1 19 31 37 39 44 47"
+PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher"
+CAT_STREAMING="1 19 31 37 39 43 44"
 CAT_SPORT="7 16 18 21"
-CAT_SATTV="8 10 14 23 25 27 42 26 46"
+CAT_SATTV="8 10 14 23 25 27 41 26"
 CAT_SUBS="4 33 34"
 CAT_SKIN="22 35 36"
 CAT_EMU="6 32"
-CAT_SYSTEM="2 5 9 11 12 13 15 17 24 29 40"
-CAT_MULTIBOOT="2 40 45"
-CAT_STORES="3 20 38 41 43"
+CAT_SYSTEM="2 5 9 11 12 13 15 17 24 29 40 45"
+CAT_MULTIBOOT="2 40"
+CAT_STORES="3 20 38 42"
 CAT_ISLAMIC="28 30"
 plugin_name_by_num() { echo "$PLUGINS" | cut -d' ' -f$1; }
 is_selected() { case " $SELECTED_ALL " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 toggle_plugin() {
   N=$1; NAME=$(plugin_name_by_num $N)
   case "$NAME" in
-    NeoBoot-Fury) if ! is_vuplus; then echo "[$N] $NAME Skipped - NeoBoot is Vu+ only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
     Novaler-Multiboot) if ! is_multiboot_device; then echo "[$N] $NAME Skipped - Novaler-Multiboot is not for Vu+ (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
     novalerdownloader|novalerStore|ipaudiplus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
   esac
+  _BASKET_INSTALLED=0
   if is_selected $N; then NEW=""; for x in $SELECTED_ALL; do [ "$x" != "$N" ] && NEW="$NEW $x"; done; SELECTED_ALL=$(echo $NEW); echo "[-] Removed: [$N] $NAME"; else SELECTED_ALL="$SELECTED_ALL $N"; SELECTED_ALL=$(echo $SELECTED_ALL); echo "[+] Added: [$N] $NAME"; fi
 }
 show_basket() { if [ -z "$SELECTED_ALL" ]; then echo "Basket: Empty"; else echo "Basket: $(echo $SELECTED_ALL | wc -w) plugins - $SELECTED_ALL"; fi; }
+verify_plugin_installed() {
+  # V6.76 STRICT: exact normalized-name match ONLY. The old fuzzy check (5-char
+  # prefix + substring grep over Extensions/opkg//usr/bin//usr/share) matched
+  # STOCK folders on a FRESH image - "epg" matched EPGImport, "auto" matched
+  # AutoTimer - and reported plugins VERIFIED that were never installed.
+  # That was the "says plugins exist on a brand-new image" bug.
+  _VN="$1"; _NORM=$(printf '%s' "$_VN" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
+  [ -z "$_NORM" ] && return 0
+  # Known dir-name mismatches - exact aliases ONLY, never prefixes.
+  case "$_NORM" in
+    epggrabber) _KEYS="epg epggrabber" ;;
+    oscam*) _KEYS="oscam" ;;
+    aglare*) _KEYS="aglare aglarefhd aglarepli" ;;
+    *) _KEYS="$_NORM" ;;
+  esac
+  _EXT="/usr/lib/enigma2/python/Plugins/Extensions"
+  # 1) Extensions folder - normalized EXACT dir name
+  if [ -d "$_EXT" ]; then
+    for _D in "$_EXT"/*/; do
+      [ -d "$_D" ] || continue
+      _DN=$(basename "$_D" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
+      for _K in $_KEYS; do [ "$_DN" = "$_K" ] && return 0; done
+    done
+  fi
+  # 2) opkg - normalized EXACT package name (enigma2-plugin- prefix stripped)
+  if command -v opkg >/dev/null 2>&1; then
+    for _P in $(opkg list-installed 2>/dev/null | awk '{print $1}'); do
+      _PN=$(printf '%s' "$_P" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
+      _PN=${_PN#enigma2pluginextensions}; _PN=${_PN#enigma2pluginsystemplugins}; _PN=${_PN#enigma2pluginsoftcams}
+      for _K in $_KEYS; do [ "$_PN" = "$_K" ] && return 0; done
+    done
+  fi
+  # 3) skins - exact dir name in /usr/share/enigma2
+  if [ -d /usr/share/enigma2 ]; then
+    for _D in /usr/share/enigma2/*/; do
+      [ -d "$_D" ] || continue
+      _DN=$(basename "$_D" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
+      for _K in $_KEYS; do [ "$_DN" = "$_K" ] && return 0; done
+    done
+  fi
+  # 4) oscam binary - exact name only
+  case "$_NORM" in oscam*) { [ -x /usr/bin/oscam ] || [ -x /usr/bin/OSCam ]; } && return 0 ;; esac
+  return 1
+}
 install_plugin_by_num() { log_msg "Install plugin num $1";
   setup_reboot_guard "Plugin $1"
   N=$1; NAME=$(echo "$PLUGINS" | cut -d' ' -f$N)
   case "$NAME" in
-    NeoBoot-Fury) if ! is_vuplus; then echo "[$N] $NAME Skipped - NeoBoot is Vu+ only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
     Novaler-Multiboot) if ! is_multiboot_device; then echo "[$N] $NAME Skipped - Novaler-Multiboot is Novaler/Zgemma/Octagon only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
     novalerdownloader|novalerStore|ipaudiplus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
   esac
   [ "$NAME" = "Aglare" ] && NAME="$AGLARE"
+  # V6.77 FRESH: FORCE_REINSTALL flows treat an existing copy as NOT present -
+  # remove the old Extensions dir (exact-name match) BEFORE running the installer.
+  _OPKG_FORCE=""
+  if [ "$FORCE_REINSTALL" = "1" ]; then
+    _OPKG_FORCE="--force-reinstall"
+    _FRESH_KEY=$(printf '%s' "$NAME" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
+    case "$_FRESH_KEY" in epggrabber) _FRESH_KEY="epg" ;; esac
+    _EXT="/usr/lib/enigma2/python/Plugins/Extensions"
+    if [ -d "$_EXT" ]; then
+      for _FD in "$_EXT"/*/; do
+        [ -d "$_FD" ] || continue
+        _FDN=$(basename "$_FD" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
+        if [ "$_FDN" = "$_FRESH_KEY" ]; then echo "[$N/45] $NAME FRESH - old copy removed - installing from scratch"; rm -rf "$_FD"; break; fi
+      done
+    fi
+  fi
   echo "------------------------------------------------------------"
-  echo "[$N/47] Installing $NAME... - Reboot Guard V4 ON"
+  echo "[$N/45] Installing $NAME... - Reboot Guard V5 ON"
   echo "------------------------------------------------------------"
   case "$NAME" in
     MyStreamer) secure_run "https://raw.githubusercontent.com/popking159/MyStreamer/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
@@ -6922,7 +7310,7 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     internet-speedtest) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/internet-speedtest.sh" "internet-speedtest.sh" ;;
     EmuInstaller) secure_run "https://raw.githubusercontent.com/popking159/EmuInstaller/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     IPAudioPro) secure_run "https://raw.githubusercontent.com/zKhadiri/IPAudioPro-Releases-/main/installer.sh" "installer.sh" ;;
-    Epg-Grabber) secure_run "https://dreambox4u.com/emilnabil237/plugins/Epg-Grabber/installer.sh" "installer.sh" ;;
+    Epg-Grabber) secure_run "https://raw.githubusercontent.com/ziko-ZR1/Epg-plugin/master/Download/installer.sh" "installer.sh" ;;
     EmilRemovePackage) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/EmilRemovePackage/EmilRemovePackage.sh" "EmilRemovePackage.sh" ;;
     customchannelselection) secure_run "https://raw.githubusercontent.com/popking159/customchannelselection/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     crashlogviewer) secure_run "https://dreambox4u.com/emilnabil237/plugins/crashlogviewer/crashlogviewer_1.9.sh" "crashlogviewer_1.9.sh" ;;
@@ -6952,17 +7340,24 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     FurySkin) secure_run "https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh" "installer.sh" ;;
     lukaatv-skin) secure_run "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" "installer.sh" ;;
     EnigmaPlay-Repo) secure_run "https://raw.githubusercontent.com/Ahmadarjan1/EnigmaPlay-Repo/main/install.sh" "install.sh" ;;
-    Chromium) opkg install enigma2-plugin-extensions-chromium ;;
-    Novaler-Multiboot) secure_fetch_file "https://github.com/KhaledAli65/Slot/releases/download/v1.0.0/novalermultiboot.ipk" "/tmp/novalermultiboot.ipk" "novalermultiboot.ipk" && opkg install /tmp/novalermultiboot.ipk && rm -f /tmp/novalermultiboot.ipk ;;
-    MohamedStore) secure_run "https://raw.githubusercontent.com/wwwgoper77-wq/MohamedStore/main/install.sh" "install.sh" ;;
+    Chromium) if ! opkg list 2>/dev/null | grep -q "^enigma2-plugin-extensions-chromium "; then echo "[$N/45] Chromium SKIP - not in this image's feed (no candidate - e.g. Python 3.14 image) - skipped, continuing"; return 3; fi; opkg install $_OPKG_FORCE enigma2-plugin-extensions-chromium ;;
+    Novaler-Multiboot) secure_fetch_file "https://github.com/KhaledAli65/Slot/releases/download/v1.0.0/novalermultiboot.ipk" "/tmp/novalermultiboot.ipk" "novalermultiboot.ipk" && opkg install $_OPKG_FORCE /tmp/novalermultiboot.ipk && rm -f /tmp/novalermultiboot.ipk ;;
     ServerColoring-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/ServerColoring/main/fury/installer.sh" "installer.sh" ;;
     sherlockmod) secure_run "https://raw.githubusercontent.com/emil237/sherlockmod/main/installer.sh" "installer.sh" ;;
     BouquetMakerXtream) secure_run "http://dreambox4u.com/emilnabil237/plugins/BouquetMakerXtream/installer.sh" "installer.sh" ;;
-    NeoBoot-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/neoboot/refs/heads/main/fury/installer.sh" "installer.sh" ;;
-    Auto-ChannelList) cd /usr/lib/enigma2/python/Plugins/Extensions && rm -rf NGsetting NGsetting-main NGsetting-master NGsetting.zip && (secure_fetch_file "https://github.com/OpenVisionE2/NGsetting/archive/refs/heads/main.zip" "NGsetting.zip" "NGsetting.zip" || secure_fetch_file "https://github.com/OpenVisionE2/NGsetting/archive/refs/heads/master.zip" "NGsetting.zip" "NGsetting.zip") && unzip -o NGsetting.zip && { if [ -d NGsetting-main ]; then mv NGsetting-main NGsetting; elif [ -d NGsetting-master ]; then mv NGsetting-master NGsetting; fi; } && rm -f NGsetting.zip; cd / ;;
-    *) echo "[$N/47] $NAME - No direct installer - Skipped" ;;
+    myhits) secure_run "https://raw.githubusercontent.com/popking159/myhits/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    oscam-by-lenuxsat) secure_run "https://dreambox4u.com/emilnabil237/emu/oscam-by-lenuxsat/installer.sh" "installer.sh" ;;
+    JediMakerXtream) secure_run "https://raw.githubusercontent.com/biko-73/JediMakerXtream/main/installer.sh" "installer.sh" ;;
+    audioselectionpatcher) secure_run "https://raw.githubusercontent.com/popking159/audioselectionpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    *) echo "[$N/45] $NAME - No direct installer - Skipped" ;;
   esac
-  echo "[$N/47] $NAME Done - No Reboot"
+  _PRC=$?
+  if [ "$_PRC" = "3" ]; then return 3; fi
+  if [ "$_PRC" != "0" ]; then echo "[$N/45] $NAME FAILED - rc=$_PRC - NOT installed"; return $_PRC; fi
+  # V6.60: installer said 0 - prove it on disk before saying Done
+  if ! verify_plugin_installed "$NAME"; then echo "[$N/45] $NAME VERIFY-FAIL - installer exited 0 but plugin NOT found on disk (opkg/file copy inside installer failed) - NOT installed"; return 1; fi
+  echo "[$N/45] $NAME Done - No Reboot (VERIFIED on disk)"
+  return 0
 }
 uninstall_plugin_by_num() {
   N=$1; NAME=$(plugin_name_by_num $N); [ -z "$NAME" ] && echo "[ERROR] No plugin $N" && return 1
@@ -6975,7 +7370,7 @@ uninstall_plugin_by_num() {
 }
 uninstall_plugin_menu() {
   echo "Installed plugins:"; ls /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null
-  printf "Plugin number to uninstall (1-47) or 0 to go back: "; read _un
+  printf "Plugin number to uninstall (1-45) or 0 to go back: "; read _un
   [ "$_un" = "0" ] && return 0; uninstall_plugin_by_num "$_un"
 }
 # V36: Update = FORCE REINSTALL from the plugin's own telnet command, IGNORING dependencies.
@@ -7004,7 +7399,7 @@ force_reinstall_plugin_by_num() {
   echo "[FORCE-REINSTALL] $_FR_NAME - from its telnet/installer command - dependencies IGNORED"
   echo "------------------------------------------------------------"
   setup_reboot_guard "Force Reinstall $_FR_NAME"
-  with_no_deps install_plugin_by_num "$_FR_N"; _FR_RC=$?
+  FORCE_REINSTALL=1; with_no_deps install_plugin_by_num "$_FR_N"; _FR_RC=$?; FORCE_REINSTALL=0
   echo "[FORCE-REINSTALL] $_FR_NAME done (rc=$_FR_RC)"
   log_msg "Force reinstall (no-deps): $_FR_NAME rc=$_FR_RC"
   return $_FR_RC
@@ -7028,7 +7423,7 @@ update_installed_plugins() {
     menu_head "Re-runs each plugin's own telnet/installer command - even if already installed"
     menu_sep
     _UPD_LIST=""; _UPD_CUSTOM=""
-    for _i in $(seq 1 47); do
+    for _i in $(seq 1 45); do
       _pn=$(plugin_name_by_num $_i)
       if [ -d "/usr/lib/enigma2/python/Plugins/Extensions/$_pn" ]; then menu_item_o "[$_i] $_pn"; _UPD_LIST="$_UPD_LIST $_i"; fi
     done
@@ -7046,14 +7441,64 @@ update_installed_plugins() {
     printf "Your choice: "; read _up || return 0
     case "$_up" in
       0) return 0 ;;
-      all) for _u in $_UPD_LIST; do force_reinstall_plugin_by_num "$_u"; done; for _u in $_UPD_CUSTOM; do force_reinstall_custom_by_num "$(echo "$_u" | tr -d 'C')"; done; echo "[OK] Force-reinstalled all installed plugins"; printf "Press ENTER... "; read _b ;;
+      all) force_reinstall_plugins_one_by_one "$_UPD_LIST"; _UPD_FAILED="$ONE_BY_ONE_FAILED"; for _u in $_UPD_CUSTOM; do force_reinstall_custom_by_num "$(echo "$_u" | tr -d 'C')" || { _UPD_FAILED="$_UPD_FAILED [$_u]Custom"; echo "[ONE-BY-ONE] Custom $_u FAILED - stopped here"; printf "Continue to next plugin? (y/n): "; read _up_cont; case "$_up_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT reinstalled"; break ;; esac; }; done; if [ -n "$_UPD_FAILED" ]; then echo "[UPDATE-ALL] FAILED:$_UPD_FAILED"; else echo "[OK] Force-reinstalled all installed plugins"; fi; printf "Press ENTER... "; read _b ;;
       "") continue ;;
       *) for _u in $_up; do case "$_u" in C*|c*) force_reinstall_custom_by_num "$(echo "$_u" | tr -d 'Cc ')";; ''|*[!0-9]*) wrong_choice;; *) case " $_UPD_LIST " in *" $_u "*) force_reinstall_plugin_by_num "$_u";; *) echo "Plugin $_u is not installed - skipping";; esac;; esac; done; printf "Press ENTER... "; read _b ;;
     esac
   done
 }
-install_all_plugins() { i=1; for p in $PLUGINS; do install_plugin_by_num $i; i=$((i+1)); done; }
-install_selected_basket() { if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected"; return 0; fi; for n in $SELECTED_ALL; do install_plugin_by_num $n; done; }
+# V6.64: ONE central one-by-one installer - every install path MUST go through here.
+# $1 = space-separated plugin NUMBERS. Sets ONE_BY_ONE_FAILED=" [n]Name ...", ONE_BY_ONE_SKIPPED=" [n]Name ..." (rc=3: not in feed - auto-skipped, no prompt) and ONE_BY_ONE_STOPPED=1 if the user stopped.
+install_plugins_one_by_one() {
+  ONE_BY_ONE_FAILED=""; ONE_BY_ONE_SKIPPED=""; ONE_BY_ONE_STOPPED=0
+  _OBO_LIST="$1"; [ -z "$_OBO_LIST" ] && return 0
+  _OBO_TOTAL=$(echo $_OBO_LIST | wc -w); _OBO_IDX=0
+  for _obo in $_OBO_LIST; do
+    _OBO_IDX=$((_OBO_IDX+1))
+    echo "============================================================"
+    echo "ONE-BY-ONE [$_OBO_IDX/$_OBO_TOTAL] - Installing $(plugin_name_by_num $_obo) - next one starts only after this one finishes + is VERIFIED on disk"
+    echo "============================================================"
+    install_plugin_by_num "$_obo"; _OBO_RC=$?
+    if [ "$_OBO_RC" = "3" ]; then
+      ONE_BY_ONE_SKIPPED="$ONE_BY_ONE_SKIPPED [$_obo]$(plugin_name_by_num $_obo)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) SKIPPED - not in this image's feed - continuing to next plugin"
+    elif [ "$_OBO_RC" != "0" ]; then
+      ONE_BY_ONE_FAILED="$ONE_BY_ONE_FAILED [$_obo]$(plugin_name_by_num $_obo)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) FAILED (rc=$_OBO_RC) - stopped here - NOT installed"
+      printf "Continue to next plugin? (y/n): "; read _obo_cont
+      case "$_obo_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT installed"; ONE_BY_ONE_STOPPED=1; return 1 ;; esac
+    fi
+  done
+  [ -n "$ONE_BY_ONE_SKIPPED" ] && echo "[ONE-BY-ONE] Skipped (not in feed):$ONE_BY_ONE_SKIPPED"
+  [ -n "$ONE_BY_ONE_FAILED" ] && return 1
+  return 0
+}
+# V6.64: same one-by-one discipline for Update-All (force reinstall).
+force_reinstall_plugins_one_by_one() {
+  ONE_BY_ONE_FAILED=""; ONE_BY_ONE_SKIPPED=""; ONE_BY_ONE_STOPPED=0
+  _FR_TOTAL=$(echo $1 | wc -w); _FR_IDX=0
+  for _fru in $1; do
+    _FR_IDX=$((_FR_IDX+1))
+    echo "============================================================"
+    echo "ONE-BY-ONE [$_FR_IDX/$_FR_TOTAL] - Force-reinstalling $(plugin_name_by_num $_fru) - next one starts only after this one finishes"
+    echo "============================================================"
+    force_reinstall_plugin_by_num "$_fru"; _FR_RC=$?
+    if [ "$_FR_RC" = "3" ]; then
+      ONE_BY_ONE_SKIPPED="$ONE_BY_ONE_SKIPPED [$_fru]$(plugin_name_by_num $_fru)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_fru) SKIPPED - not in this image's feed - continuing to next plugin"
+    elif [ "$_FR_RC" != "0" ]; then
+      ONE_BY_ONE_FAILED="$ONE_BY_ONE_FAILED [$_fru]$(plugin_name_by_num $_fru)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_fru) FAILED (rc=$_FR_RC) - stopped here"
+      printf "Continue to next plugin? (y/n): "; read _fr_cont
+      case "$_fr_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT reinstalled"; ONE_BY_ONE_STOPPED=1; return 1 ;; esac
+    fi
+  done
+  [ -n "$ONE_BY_ONE_SKIPPED" ] && echo "[ONE-BY-ONE] Skipped (not in feed):$ONE_BY_ONE_SKIPPED"
+  [ -n "$ONE_BY_ONE_FAILED" ] && return 1
+  return 0
+}
+install_all_plugins() { _ACNT=$(echo $PLUGINS | wc -w); _ALL=""; for _ai in $(seq 1 $_ACNT); do _ALL="$_ALL $_ai"; done; install_plugins_one_by_one "$_ALL"; }
+install_selected_basket() { if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected"; return 0; fi; install_plugins_one_by_one "$SELECTED_ALL"; }
 show_category_menu() {
   CAT_LIST="$1"; CAT_TITLE="$2"
   while true; do
@@ -7120,6 +7565,7 @@ show_plugins_menu() {
     menu_sep
     # V40: "Actions - NOT categories" header REMOVED - the gold letters already separate them from the numbered categories.
     # V37/V40: Actions are LETTERS (U/P/A), not numbers - gold via menu_item, NO parenthetical text beside them.
+    menu_item "S) Install Basket - install the selected plugins NOW"
     menu_item "U) Uninstall Plugins"
     menu_item "P) Update Plugins"
     menu_item "A) Add Plugin"
@@ -7143,9 +7589,9 @@ show_plugins_menu() {
       U|u) uninstall_plugin_menu ;;
       P|p) update_installed_plugins ;;
       A|a) custom_menu ;;
-      all) SELECTED_ALL=""; for i in $(seq 1 47); do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL); echo "All Selected - $(echo $SELECTED_ALL | wc -w) Plugins"; sleep 1 ;;
-      c|C) SELECTED_ALL=""; echo "Basket Cleared"; sleep 1 ;;
-      s|S) if [ -z "$SELECTED_ALL" ]; then echo "Basket is empty - Select first"; sleep 1; continue; fi; printf "Sure? Install Basket? (y/n): "; read _sure; case "$_sure" in y|Y) install_selected_basket; ok "Plugins Installed - No Reboot"; echo "Press 0 to return to main menu"; printf "Your choice (0): "; read _back || return 0; [ "$_back" = "0" ] && return 0 ;; n|N) continue ;; *) wrong_choice ;; esac ;;
+      all) _BASKET_INSTALLED=0; SELECTED_ALL=""; for i in $(seq 1 45); do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL); echo "All Selected - $(echo $SELECTED_ALL | wc -w) Plugins"; sleep 1 ;;
+      c|C) _BASKET_INSTALLED=0; SELECTED_ALL=""; echo "Basket Cleared"; sleep 1 ;;
+      s|S) if [ -z "$SELECTED_ALL" ]; then echo "Basket is empty - Select first"; sleep 1; continue; fi; printf "Sure? Install Basket? (y/n): "; read _sure; case "$_sure" in y|Y) install_selected_basket; _BASKET_INSTALLED=1; ok "Plugins Installed - No Reboot"; echo "Press 0 to return to main menu"; printf "Your choice (0): "; read _back || return 0; [ "$_back" = "0" ] && return 0 ;; n|N) continue ;; *) wrong_choice ;; esac ;;
       0) return 0 ;;
       *) wrong_choice ;;
     esac
@@ -7167,52 +7613,82 @@ get_bootlogo_by_image() {
     *) echo "ATV" ;;
   esac
 }
+# V6.72 BOOTLOGO-REPLACE: user-supplied 14 wget commands replace ALL old BootLogo
+# download commands. Mapping = IMAGE x DEVICE. Novaler = BOX starts with
+# "Novaler" (Novaler Multibox/SE/Pro) or FULL_MACHINE slug multibox*.
+# Missing-variant rule (user sent no PLi-Novaler / no TeamBlue-generic):
+# that image uses its ONE existing file on both devices.
+is_novaler_device() {
+  case "$BOX" in Novaler*) return 0 ;; esac
+  case "$FULL_MACHINE" in multibox|multiboxse|multiboxpro) return 0 ;; esac
+  return 1
+}
+# get_bootlogo_file <IMAGE-LABEL> -> filename, e.g. BootLogoVIX-Novaler.tar.gz
+# V6.81 BOOTLOGO RULE: any file/folder name containing 'Novaler' = Novaler devices ONLY
+# (BOX starts with Novaler, or FULL_MACHINE = multibox/multiboxse/multiboxpro).
+# All other files = general devices. Manual BootLogo menu untouched.
+get_bootlogo_file() {
+  _BL_LG="$1"
+  if is_novaler_device; then
+    case "$_BL_LG" in
+      VIX) echo "BootLogoVIX-Novaler.tar.gz" ;;
+      SPA) echo "BootLogoSPA-Novaler.tar.gz" ;;
+      PUR) echo "BootLogoPUR-Novaler.tar.gz" ;;
+      PLi) echo "BootLogoPLi.tar.gz" ;;
+      Egami) echo "BootLogoEgami-Novaler.tar.gz" ;;
+      BH) echo "BootLogoBH-Novaler.tar.gz" ;;
+      TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
+      Vision|HDF|*) echo "BootLogoATV-Novaler.tar.gz" ;;
+    esac
+  else
+    case "$_BL_LG" in
+      VIX) echo "BootLogoVIX.tar.gz" ;;
+      SPA) echo "BootLogoSPA.tar.gz" ;;
+      PUR) echo "BootLogoPUR.tar.gz" ;;
+      PLi) echo "BootLogoPLi.tar.gz" ;;
+      Egami) echo "BootLogoEgami.tar.gz" ;;
+      BH) echo "BootLogoBH.tar.gz" ;;
+      TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
+      Vision|HDF|*) echo "BootLogoATV.tar.gz" ;;
+    esac
+  fi
+}
 install_bootlogo() {
   setup_reboot_guard "BootLogo $1"
   LG="$1"
-  # V23.0 CACHE-DIAG-FIX: (1) BusyBox od -A unsupported -> python3 magic check, (2) opkg files on OpenATV has NO leading space -> parse ^/ lines, (3) FootOnSat via secure_fetch 3 tries + curl fallback, (4) cache logs opkg update rc + one sample download error.
-# V22.9 NO-BACKUP-SUBMENU: Backup submenu removed. Main menu: 5) Backup Your Data (= old All), 6) Backup Your Files (= files only). Renumbered 7-12.
-# V22.8 RENAME: Full Restore -> Smart Restore, Custom Restore -> Custom Restore, no parenthetical text beside them.
-# V22.7 DREAMOS-APT: DreamOS/apt Tier 4 - apt download + dpkg-repack rebuild .deb, offline_install_pkg handles .deb via dpkg.
-# V22.6 CACHE-MISS-FIX: cache_offline_assets 3-tier (download -> download-only --force-reinstall -> rebuild .ipk from installed pkg). Fixes CACHE-MISS for already-installed / feed-missing packages.
-# V22.5 SETUP-CACHE-PER-IMAGE: Setup-Cache + Hash-Pin per IMAGE + Python (like Backup-Cache), auto-migrate old Group cache.
-# V22.4 SMART-ALL: Custom Restore + Setup-Cache (every secure_run installer cached at Setup time, Favourite replays from cache if net fails) + Files Oscam Smart.
-# V22.3 SMART-RESTORE: renamed Smart Restore -> Smart Restore. Same unified logic.
-# V22.2 SMART-RESTORE: cache-first in ALL modes - cached BootLogo is the exact file online would download,
-  # so using it first guarantees BootLogo never blocks on net. Online download only if no cache.
   if [ -z "$LG" ] || [ "$LG" = "none" ]; then echo "BootLogo = none - Skipped"; return 0; fi
   [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
-  _BLF_SMART=""; case "$LG" in VIX) _BLF_SMART="BootLogoVIX-Novaler.tar.gz";; SPA) _BLF_SMART="BootLogoSPA-Novaler.tar.gz";; PUR) _BLF_SMART="BootLogoPUR-Novaler.tar.gz";; Egami) _BLF_SMART="BootLogoEgami-Novaler.tar.gz";; BH) _BLF_SMART="BootLogoBH-Novaler.tar.gz";; TeamBlue) _BLF_SMART="BootLogoTeamBlue-Novaler.tar.gz";; *) _BLF_SMART="BootLogoATV-Novaler.tar.gz";; esac
-  _CACHED_SMART="$(offline_cache_dir)/bootlogo/$_BLF_SMART"
-  if [ -f "$_CACHED_SMART" ]; then echo "[SMART] BootLogo $LG from cache (same file online would download): $_CACHED_SMART"; tar -xzf "$_CACHED_SMART" -C / 2>/dev/null; ok "BootLogo $LG Installed (SMART, from cache) - No Reboot"; return 0; fi
-  echo "[SMART] BootLogo $LG - no cache, trying ONLINE download..."
-  if offline_is_on; then
-    [ -z "$LG" ] || [ "$LG" = "none" ] && echo "BootLogo = none - Skipped" && return 0
-    [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
-    _BLF=""; case "$LG" in VIX) _BLF="BootLogoVIX-Novaler.tar.gz";; SPA) _BLF="BootLogoSPA-Novaler.tar.gz";; PUR) _BLF="BootLogoPUR-Novaler.tar.gz";; Egami) _BLF="BootLogoEgami-Novaler.tar.gz";; BH) _BLF="BootLogoBH-Novaler.tar.gz";; TeamBlue) _BLF="BootLogoTeamBlue-Novaler.tar.gz";; *) _BLF="BootLogoATV-Novaler.tar.gz";; esac
-    _CACHED="$(offline_cache_dir)/bootlogo/$_BLF"
-    if [ -f "$_CACHED" ]; then echo "[OFFLINE] BootLogo $LG from cache: $_CACHED"; tar -xzf "$_CACHED" -C / 2>/dev/null; ok "BootLogo $LG Installed (OFFLINE, from cache) - No Reboot"; return 0; fi
-    echo "[OFFLINE-SKIP] BootLogo $LG - no cached $_BLF in offline-cache/bootlogo/ - continuing without BootLogo"; return 0
-  fi
-  [ -z "$LG" ] || [ "$LG" = "none" ] && echo "BootLogo = none - Skipped" && return 0
-  [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
   echo "------------------------------------------------------------"
-  echo "Installing BootLogo - $LG - For Image: $IMAGE - Reboot Guard V4 ON"
+  echo "Installing BootLogo - $LG - For Image: $IMAGE - Device: $BOX - Reboot Guard V5 ON"
   echo "------------------------------------------------------------"
-  case "$LG" in
-    VIX) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoVIX-Novaler.tar.gz" "/BootLogoVIX-Novaler.tar.gz" "BootLogoVIX-Novaler.tar.gz" && tar -xzf /BootLogoVIX-Novaler.tar.gz /BootLogoVIX-Novaler.tar.gz -C / && rm -f /BootLogoVIX-Novaler.tar.gz && echo "VIX Novaler Done" ;;
-    SPA) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoSPA-Novaler.tar.gz" "/BootLogoSPA-Novaler.tar.gz" "BootLogoSPA-Novaler.tar.gz" && tar -xzf /BootLogoSPA-Novaler.tar.gz /BootLogoSPA-Novaler.tar.gz -C / && rm -f /BootLogoSPA-Novaler.tar.gz && echo "SPA Novaler Done" ;;
-    PUR) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPUR-Novaler.tar.gz" "/BootLogoPUR-Novaler.tar.gz" "BootLogoPUR-Novaler.tar.gz" && tar -xzf /BootLogoPUR-Novaler.tar.gz /BootLogoPUR-Novaler.tar.gz -C / && rm -f /BootLogoPUR-Novaler.tar.gz && echo "PUR Novaler Done" ;;
-    PLi) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "PLi -> ATV Novaler Done (Fallback - No PLi Novaler file)" ;;
-    Egami) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoEgami-Novaler.tar.gz" "/BootLogoEgami-Novaler.tar.gz" "BootLogoEgami-Novaler.tar.gz" && tar -xzf /BootLogoEgami-Novaler.tar.gz /BootLogoEgami-Novaler.tar.gz -C / && rm -f /BootLogoEgami-Novaler.tar.gz && echo "Egami Novaler Done" ;;
-    BH) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoBH-Novaler.tar.gz" "/BootLogoBH-Novaler.tar.gz" "BootLogoBH-Novaler.tar.gz" && tar -xzf /BootLogoBH-Novaler.tar.gz /BootLogoBH-Novaler.tar.gz -C / && rm -f /BootLogoBH-Novaler.tar.gz && echo "BH Novaler Done" ;;
-    ATV) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "ATV Novaler Done" ;;
-    TeamBlue) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoTeamBlue-Novaler.tar.gz" "/BootLogoTeamBlue-Novaler.tar.gz" "BootLogoTeamBlue-Novaler.tar.gz" && tar -xzf /BootLogoTeamBlue-Novaler.tar.gz /BootLogoTeamBlue-Novaler.tar.gz -C / && rm -f /BootLogoTeamBlue-Novaler.tar.gz && echo "TeamBlue Novaler Done" ;;
-    Vision|HDF|*) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "ATV Novaler Done" ;;
+  _BLF=$(get_bootlogo_file "$LG")
+  echo "BootLogo file: $_BLF (Image: $LG / Device: $BOX)"
+  # V6.75 ONLINE ONLY: no cache - the user's verbatim online command runs.
+  if ! check_net 2>/dev/null; then echo "[ONLINE-REQUIRED] No net - BootLogo needs download. Connect the receiver to the internet and try again."; return 1; fi
+  # V6.72 BOOTLOGO-REPLACE: the user's commands, verbatim - cd / && wget <url> && tar -xzf <file>
+  # No secure_fetch, no cache bypass: this command runs every time BootLogo installs.
+  # NOTE: no rm after extract (user's commands have no rm) - the .tar.gz stays in /.
+  # NOTE: tar without -C works because cd / is in the same && chain.
+  case "$_BLF" in
+    "BootLogoVIX.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoVIX.tar.gz && tar -xzf BootLogoVIX.tar.gz ;;
+    "BootLogoVIX-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoVIX-Novaler.tar.gz && tar -xzf BootLogoVIX-Novaler.tar.gz ;;
+    "BootLogoTeamBlue-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoTeamBlue-Novaler.tar.gz && tar -xzf BootLogoTeamBlue-Novaler.tar.gz ;;
+    "BootLogoSPA.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoSPA.tar.gz && tar -xzf BootLogoSPA.tar.gz ;;
+    "BootLogoSPA-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoSPA-Novaler.tar.gz && tar -xzf BootLogoSPA-Novaler.tar.gz ;;
+    "BootLogoPUR.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPUR.tar.gz && tar -xzf BootLogoPUR.tar.gz ;;
+    "BootLogoPUR-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPUR-Novaler.tar.gz && tar -xzf BootLogoPUR-Novaler.tar.gz ;;
+    "BootLogoBH.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoBH.tar.gz && tar -xzf BootLogoBH.tar.gz ;;
+    "BootLogoPLi.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPLi.tar.gz && tar -xzf BootLogoPLi.tar.gz ;;
+    "BootLogoEgami.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoEgami.tar.gz && tar -xzf BootLogoEgami.tar.gz ;;
+    "BootLogoEgami-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoEgami-Novaler.tar.gz && tar -xzf BootLogoEgami-Novaler.tar.gz ;;
+    "BootLogoBH-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoBH-Novaler.tar.gz && tar -xzf BootLogoBH-Novaler.tar.gz ;;
+    "BootLogoATV.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV.tar.gz && tar -xzf BootLogoATV.tar.gz ;;
+    "BootLogoATV-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz && tar -xzf BootLogoATV-Novaler.tar.gz ;;
   esac
+  _BL_RC=$?
+  [ "$_BL_RC" != "0" ] && { echo "BootLogo FAILED - $_BLF (rc=$_BL_RC)"; return "$_BL_RC"; }
   ok "BootLogo $LG Installed - For Image: $IMAGE - No Reboot - Will Show After Reboot"
 }
-install_bootlogo_auto() { LG_AUTO=$(get_bootlogo_by_image); echo "BootLogo Auto - Detected Image: $IMAGE -> BootLogo: $LG_AUTO"; install_bootlogo "$LG_AUTO"; }
 # V4.6: IPTV + Personal backup helpers - every copied file gets a manifest line "rel|orig"
 # so restore + MD5 verify know the ORIGINAL path (sources live in many different roots).
 backup_personal_file() {
@@ -7482,10 +7958,8 @@ restore_files_setup() {
   echo "  CAMNAME from Backup: $CAMNAME"
   for _b in "$BKDIR/emu/bin/"*; do [ -f "$_b" ] && cp -a "$_b" /usr/bin/ && chmod +x /usr/bin/$(basename $_b) && echo "  [OK] $(basename $_b) restored to /usr/bin/"; done
   for _s in "$BKDIR/emu/"softcam.*; do [ -f "$_s" ] && [ ! -L "$_s" ] && cp -a "$_s" /etc/init.d/ && chmod +x /etc/init.d/$(basename $_s) && echo "  [OK] $(basename $_s) restored"; done
-  if [ ! -f "/usr/bin/$CAMNAME" ]; then echo "  [WARN] No binary in Backup - Oscam missing - trying SMART: cache .ipk first, then feed";
-    if ! offline_install_pkg "enigma2-plugin-softcams-oscam" 2>/dev/null; then
-      if check_net 2>/dev/null; then opkg update 2>/dev/null; opkg install enigma2-plugin-softcams-oscam 2>/dev/null || echo "  [SMART] Oscam feed install failed - continuing without it"; else echo "  [SMART-SKIP] Oscam - no net + no cached .ipk - continuing, Oscam binary stays missing"; fi
-    fi
+  if [ ! -f "/usr/bin/$CAMNAME" ]; then echo "  [WARN] No binary in Backup - Oscam missing - trying feed (ONLINE only)";
+    if check_net 2>/dev/null; then opkg update 2>/dev/null; opkg install enigma2-plugin-softcams-oscam 2>/dev/null || echo "  [FAIL] Oscam feed install failed - continuing without it"; else echo "  [ONLINE-REQUIRED] Oscam - no net - continuing, Oscam binary stays missing"; fi
   fi
   chmod +x /usr/bin/OSCam* /usr/bin/oscam* /usr/bin/*icam* 2>/dev/null
   ls -l /usr/bin/*icam* 2>/dev/null && echo "  [OK] ICAM binaries restored" || echo "  [INFO] No ICAM binary in backup"
@@ -7660,12 +8134,9 @@ backup_plugins_only() {
   # reinstall.sh (from opkg list - may be incomplete if opkg failed)
   { echo "opkg update"; while read -r _p; do [ -n "$_p" ] && echo "opkg install $_p"; done < "$PLUGINS_BKDIR/plugins_opkg.txt"; } > "$PLUGINS_BKDIR/reinstall.sh"
   ls -lh "$PLUGINS_BKDIR" 2>/dev/null; du -sh "$PLUGINS_BKDIR" 2>/dev/null
-  # V22.0: cache Offline assets NOW (we are online at backup time) - inside this same backup dir
+# V22.0: (V6.75: Offline-Cache build removed - backup keeps files/plugins only)
   swap_backup_dir "$_PLUG_REAL" "$PLUGINS_BKDIR" || { echo "[ERROR] swap failed"; return 1; }
   PLUGINS_BKDIR="$_PLUG_REAL"
-  # V6.20 FIX: cache AFTER publish (was: before swap) - even if the cache hangs/fails, the
-  # plugins backup is already published and usable, and Enigma can be restarted.
-  if check_net 2>/dev/null; then cache_offline_assets; else echo "[OFFLINE-CACHE] No net at backup time - cache skipped, Offline Restore will still work from tarball/manifest"; fi
   ok "Plugins Backup Done - $PLUGINS_BKDIR"
   if [ "$BACKUP_BATCH" = "1" ]; then echo "[Batch] Continuing to Files backup - Enigma stays stopped"; return 0; fi
   ask_retrieve_enigma
@@ -7754,17 +8225,11 @@ restore_plugins_only() {
   find /usr/lib/enigma2/python/Plugins/Extensions -name "*.so" 2>/dev/null >> "$RESTORE_LOG"
   echo "> [4/6] Dependencies - من فيد الصورة الجديدة (مش من الباكب)" | tee -a "$RESTORE_LOG"
   _OPKG_RC=0
-  if offline_is_on; then
-    echo "  [OFFLINE] Dependencies - NO opkg update, NO feed - installing missing plugins ONLY from offline-cache/packages/*.ipk" | tee -a "$RESTORE_LOG"
-    if [ -f "$PLUGINS_BKDIR/plugins_opkg.txt" ]; then
-      while read -r _line; do _pkg=$(echo "$_line" | cut -d' ' -f1); [ -z "$_pkg" ] && continue
-        case " $_SYS_BLACKLIST " in *" $_pkg "*) echo "  [SYS-OFFLINE] $_pkg - skipped (system plugin, needs feed - will stay missing offline)" | tee -a "$RESTORE_LOG"; continue ;; esac
-        if is_installed "$_pkg"; then echo "  Already installed: $_pkg - Skipped" >> "$RESTORE_LOG"; else offline_install_pkg "$_pkg" | tee -a "$RESTORE_LOG" || true; fi
-      done < "$PLUGINS_BKDIR/plugins_opkg.txt"
-    fi
-    _OPKG_RC=99
-  else
   opkg update > /tmp/upanel_opkg_update.log 2>&1 || _OPKG_RC=$?
+  if [ "$_OPKG_RC" != "0" ]; then
+    echo "  [ONLINE-REQUIRED] opkg update FAILED (no net / feed down) - dependencies need net. Manifest files already restored from backup." | tee -a "$RESTORE_LOG"
+    _OPKG_RC=99
+  fi
   # V23.0 CACHE-DIAG-FIX: (1) BusyBox od -A unsupported -> python3 magic check, (2) opkg files on OpenATV has NO leading space -> parse ^/ lines, (3) FootOnSat via secure_fetch 3 tries + curl fallback, (4) cache logs opkg update rc + one sample download error.
 # V22.9 NO-BACKUP-SUBMENU: Backup submenu removed. Main menu: 5) Backup Your Data (= old All), 6) Backup Your Files (= files only). Renumbered 7-12.
 # V22.8 RENAME: Full Restore -> Smart Restore, Custom Restore -> Custom Restore, no parenthetical text beside them.
@@ -7774,20 +8239,9 @@ restore_plugins_only() {
 # V22.4 SMART-ALL: Custom Restore + Setup-Cache (every secure_run installer cached at Setup time, Favourite replays from cache if net fails) + Files Oscam Smart.
 # V22.3 SMART-RESTORE: renamed Smart Restore -> Smart Restore. Same unified logic.
 # V22.2 SMART-RESTORE: opkg update failed mid-restore -> do NOT skip dependencies, fall back to cache now.
-  if [ "$_OPKG_RC" != "0" ]; then
-    echo "  [SMART-FALLBACK] opkg update FAILED - installing missing plugins from offline-cache/packages/*.ipk" | tee -a "$RESTORE_LOG"
-    if [ -f "$PLUGINS_BKDIR/plugins_opkg.txt" ]; then
-      while read -r _line; do _pkg=$(echo "$_line" | cut -d' ' -f1); [ -z "$_pkg" ] && continue
-        case " $_SYS_BLACKLIST " in *" $_pkg "*) echo "  [SYS-SMART] $_pkg - skipped (system plugin, needs feed)" | tee -a "$RESTORE_LOG"; continue ;; esac
-        if is_installed "$_pkg"; then echo "  Already installed: $_pkg - Skipped" >> "$RESTORE_LOG"; else offline_install_pkg "$_pkg" | tee -a "$RESTORE_LOG" || true; fi
-      done < "$PLUGINS_BKDIR/plugins_opkg.txt"
-    fi
-    _OPKG_RC=99
-  fi
-  fi
   if [ -f /tmp/upanel_opkg_update.log ]; then tail -n 3 /tmp/upanel_opkg_update.log | tee -a "$RESTORE_LOG"; rm -f /tmp/upanel_opkg_update.log; fi
   if [ "$_OPKG_RC" = "99" ]; then
-    echo "  [OFFLINE] Dependencies done from cache - manifest files already restored" | tee -a "$RESTORE_LOG"
+echo "  [ONLINE-REQUIRED] Dependencies skipped - need net - manifest files already restored from backup." | tee -a "$RESTORE_LOG"
   elif [ "$_OPKG_RC" != "0" ]; then
     echo "  [WARN] opkg update FAILED (no net / feed down) - skipping install loop - manifest files already restored" | tee -a "$RESTORE_LOG"
   elif [ -f "$PLUGINS_BKDIR/plugins_opkg.txt" ]; then
@@ -7832,12 +8286,10 @@ restore_plugins_only() {
     fi
   done
   # V4: Auto-reinstall failed plugins from their original installers (same PLUGINS list)
-  if [ -n "$_FAILED" ] && ! offline_is_on && ! check_net 2>/dev/null; then
-    echo "  [SMART-SKIP] Failed plugins: $_FAILED - no net, reinstall would fail - tarball files stay as-is" | tee -a "$RESTORE_LOG"; _FAILED=""
+  if [ -n "$_FAILED" ] && ! check_net 2>/dev/null; then
+    echo "  [ONLINE-REQUIRED] Failed plugins: $_FAILED - no net, reinstall needs net - tarball files stay as-is" | tee -a "$RESTORE_LOG"; _FAILED=""
   fi
-  if offline_is_on && [ -n "$_FAILED" ]; then
-    echo "  [OFFLINE] Failed plugins: $_FAILED - SKIPPING reinstall from installers (needs net) - tarball files stay as-is" | tee -a "$RESTORE_LOG"
-  elif [ -n "$_FAILED" ]; then
+  if [ -n "$_FAILED" ]; then
     echo "  Failed plugins: $_FAILED - Reinstalling from installers..." | tee -a "$RESTORE_LOG"
     _i=1
     for _p in $PLUGINS; do
@@ -7935,17 +8387,12 @@ force_reinstall_footonsat() {
   echo "[FOOTONSAT] Enigma already stopped - reinstalling WITHOUT init 4 / init 3"
   rm -rf /usr/lib/enigma2/python/Plugins/Extensions/FootOnSat /usr/lib/enigma2/python/Plugins/Extensions/FootOnsat 2>/dev/null
   rm -f /usr/lib/enigma2/python/Plugins/Extensions/FootOnSat*.pyc 2>/dev/null
-  echo "[FOOTONSAT] Old FootOnSat removed - installer source: cache first, then download"
-  _FOOT_CACHED="$(offline_cache_dir)/footonsat/installer.sh"
-  if [ -f "$_FOOT_CACHED" ]; then
-    echo "[FOOTONSAT] Using CACHED installer (offline-safe): $_FOOT_CACHED"; cp "$_FOOT_CACHED" /tmp/foot.sh; sh /tmp/foot.sh; echo "[FOOTONSAT] Cached installer finished (rc=$?)"
-  elif offline_is_on; then
-    echo "[FOOTONSAT] [OFFLINE-SKIP] No cached installer.sh - FootOnSat stays as restored from tarball, continuing to Files restore"
-  elif wget --no-check-certificate https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh -O /tmp/foot.sh 2>/dev/null; then
+[FOOTONSAT] Old FootOnSat removed - ONLINE only
+  if wget --no-check-certificate https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh -O /tmp/foot.sh 2>/dev/null; then
     sh /tmp/foot.sh
     echo "[FOOTONSAT] Installer finished (rc=$?)"
   else
-    echo "[FOOTONSAT] [WARN] Download failed - skipping FootOnSat reinstall, continuing to Files restore"
+    echo "[FOOTONSAT] [WARN] Download failed - no net - skipping FootOnSat reinstall, continuing to Files restore"
   fi
   rm -f /tmp/foot.sh 2>/dev/null
   echo "[FOOTONSAT] Check:"
@@ -7974,12 +8421,10 @@ verify_after_force_plugins() {
       fi
     fi
   done
-  if [ -n "$_AF_FAILED" ] && ! offline_is_on && ! check_net 2>/dev/null; then
-    echo "  [SMART-SKIP] Failed after force restore: $_AF_FAILED - no net, reinstall would fail - tarball files stay as-is" | tee -a "$RESTORE_LOG"; _AF_FAILED=""
+  if [ -n "$_AF_FAILED" ] && ! check_net 2>/dev/null; then
+    echo "  [ONLINE-REQUIRED] Failed after force restore: $_AF_FAILED - no net, reinstall needs net - tarball files stay as-is" | tee -a "$RESTORE_LOG"; _AF_FAILED=""
   fi
-  if offline_is_on && [ -n "$_AF_FAILED" ]; then
-    echo "  [OFFLINE] Failed after force restore: $_AF_FAILED - SKIPPING reinstall from installers (needs net) - tarball files stay as-is" | tee -a "$RESTORE_LOG"
-  elif [ -n "$_AF_FAILED" ]; then
+  if [ -n "$_AF_FAILED" ]; then
     echo "  Failed after force restore: $_AF_FAILED - Reinstalling from installers..." | tee -a "$RESTORE_LOG"
     _i=1
     for _p in $PLUGINS; do
@@ -8078,10 +8523,11 @@ is_zip_file() {
 }
 secure_fetch() {
   _U="$1"; _D="$2"; _L="$3"; _EXP="$4"; _TRY=0
-  while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); rm -f "$_D"
-    # RESUME (V 3.4): keep a partial .tmp and continue it. Only the FIRST
-    # try resumes; later tries start fresh (a broken partial must not loop).
-    if [ "$_TRY" -gt 1 ]; then rm -f "$_D.tmp"; fi
+  # V6.61: NEVER resume a stale .tmp - it may be leftovers of a DIFFERENT plugin
+  # with the same filename (myinstaller.sh / installer.sh). Resume only within THIS
+  # call's retries is unsafe too if the server ignores Range, so start fresh every try.
+  rm -f "$_D.tmp"
+  while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); rm -f "$_D" "$_D.tmp"
     if [ -s "$_D.tmp" ]; then echo "  [RESUME] Continuing partial download: $(stat -c%s "$_D.tmp" 2>/dev/null)B already have."; fi
     _DL_OK=1
     if command -v wget >/dev/null 2>&1; then wget -c --no-check-certificate --timeout=20 --tries=1 -O "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0
@@ -8106,39 +8552,40 @@ setup_cache_dir() {
   echo "$UPANEL_ROOT-Setup-Cache-$_IMG_FOLDER/Python$PY_MM"
 }
 setup_hash_file() { echo "$(setup_cache_dir)/U-Panel-Installer-Hashes.txt"; }
-migrate_setup_cache() {
-  _NEW="$(setup_cache_dir)/installers"; _OLD="$UPANEL_ROOT-Setup-Cache-$BK/installers"
-  [ -d "$_OLD" ] || return 0; mkdir -p "$_NEW" 2>/dev/null
-  if [ -z "$(ls "$_NEW" 2>/dev/null)" ] && [ -n "$(ls "$_OLD" 2>/dev/null)" ]; then
-    cp -a "$_OLD/." "$_NEW/" 2>/dev/null; echo "  [SETUP-CACHE-MIGRATE] Old Group cache ($BK) copied to per-image cache: $_NEW"
-  fi
-  # Hash pins: copy old global pins once, so already-pinned installers keep working
-  _OLD_HASH="$UPANEL_ROOT-Installer-Hashes.txt"; _NEW_HASH="$(setup_hash_file)"
-  if [ -f "$_OLD_HASH" ] && [ ! -f "$_NEW_HASH" ]; then cp "$_OLD_HASH" "$_NEW_HASH" 2>/dev/null; echo "  [HASH-MIGRATE] Old hash pins copied to per-image hash file"; fi
-}
 secure_run() {
-  _U="$1"; _L="${2:-installer}"; _F="/tmp/secure_$$_${_L}.sh"; _F=$(echo "$_F" | tr -cd 'a-zA-Z0-9_/.=-')
-  migrate_setup_cache
-  _SCACHE="$(setup_cache_dir)/installers"; mkdir -p "$_SCACHE" 2>/dev/null
-  _CACHED="$_SCACHE/$(echo "$_L" | tr -cd 'a-zA-Z0-9_.-').sh"
+  _U="$1"; _L="${2:-installer}"
+  # V6.61: temp file MUST be unique per URL - same label + same PID reused one .tmp for
+  # different installers, and wget -c resumed one plugin onto the previous plugin's leftovers.
+  _UKEY_EARLY=$(printf '%s' "$_U" | sha256sum 2>/dev/null | cut -c1-16)
+  [ -z "$_UKEY_EARLY" ] && _UKEY_EARLY="noukey"
+  rm -f /tmp/secure_*_*.sh.tmp 2>/dev/null
+  _F="/tmp/secure_$$_${_UKEY_EARLY}_${_L}.sh"; _F=$(echo "$_F" | tr -cd 'a-zA-Z0-9_/.=-')
+  _UKEY="$_UKEY_EARLY" # V6.61: same key as the temp file
   if ! secure_fetch "$_U" "$_F" "$_L" ""; then
-    # V22.4 SMART: download failed - fall back to the installer cached during Setup your Enigma
-    if [ -f "$_CACHED" ]; then echo "  [SMART-FALLBACK] $_L: download failed - using Setup-Cache installer: $_CACHED"; cp "$_CACHED" "$_F"; else echo "  [SMART] $_L: no cached installer - giving up"; return 1; fi
-  else
-    # V22.4 SETUP-CACHE: every installer executed (plugins + channels) is saved as it runs,
-    # so Ur Favourite Setup can replay it later with NO net.
-    cp "$_F" "$_CACHED" 2>/dev/null && echo "  [SETUP-CACHE] $_L saved: $_CACHED"
+    echo "  [ONLINE-REQUIRED] $_L: download failed - no net / link down - giving up"; return 1
   fi
-  # V20: installer hash pinning (TOFU) - first download is recorded, later downloads must match
+  # V6.59: pin key = URL-hash + filename. Pinning by filename alone broke everything:
+  # dozens of plugins share myinstaller.sh / installer.sh with DIFFERENT URLs, so after
+  # the first one pinned, every other one HASH-FAILed forever. Old filename-only pins are ignored.
+  # Mismatch = upstream installer updated (normal) -> re-pin + RUN, not refuse forever.
   _HASH_FILE="$(setup_hash_file)"
   _H=$(sha256sum "$_F" 2>/dev/null | cut -d' ' -f1)
   if [ -n "$_H" ]; then
-    _PIN=$(grep -F "$_L|" "$_HASH_FILE" 2>/dev/null | cut -d'|' -f2 | tail -1)
-    if [ -n "$_PIN" ] && [ "$_PIN" != "$_H" ]; then echo "  [HASH-FAIL] $_L changed since first download - REFUSING to run (possible tampering)"; rm -f "$_F"; return 1; fi
-    if [ -z "$_PIN" ]; then echo "$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}"; else echo "  [HASH-OK] $_L matches pinned hash"; fi
+    _PIN=$(grep -F "$_UKEY|$_L|" "$_HASH_FILE" 2>/dev/null | cut -d'|' -f3 | tail -1)
+    if [ -z "$_PIN" ]; then echo "$_UKEY|$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}";
+    elif [ "$_PIN" != "$_H" ]; then echo "  [HASH-UPDATE] $_L changed upstream - re-pinning new hash and running"; sed -i "/^$_UKEY|$_L|/d" "$_HASH_FILE" 2>/dev/null; echo "$_UKEY|$_L|$_H" >> "$_HASH_FILE" 2>/dev/null;
+    else echo "  [HASH-OK] $_L matches pinned hash"; fi
   fi
   echo "  [RUN] $_L: executing verified installer (${_F})"
-  /bin/sh "$_F"; _RC=$?; rm -f "$_F"; [ "$_RC" != "0" ] && echo "  [RUN-FAIL] $_L: installer exited rc=$_RC" || echo "  [RUN-OK] $_L done"
+  # V6.79 REBOOT LOCK V6 - REVERSAL of V6.60: the Reboot Guard STAYS ON inside installers.
+  # V6.60 stripped /tmp/no-reboot from PATH so installers could stop Enigma - but that let
+  # ANY installer reboot the box mid-Setup (reboot / init 6 / systemctl reboot all worked).
+  # Now installers run WITH the guard: reboot/shutdown/halt/poweroff/init (ALL levels,
+  # INCLUDING 3/4)/telinit/kexec/ systemctl reboot / killall enigma2 / pkill enigma2 are all
+  # BLOCKED (exit 0, install continues). NO plugin install - manual or auto - restarts Enigma
+  # or reboots the box. Installers copy files over a running Enigma; the panel VERIFIES after,
+  # and the user reboots ONCE at the end with the Reboot button above Back to Panel.
+  ( PATH="/tmp/no-reboot:$PATH" /bin/sh "$_F" ); _RC=$?; rm -f "$_F"; [ "$_RC" != "0" ] && echo "  [RUN-FAIL] $_L: installer exited rc=$_RC" || echo "  [RUN-OK] $_L done (exit 0 - will be VERIFIED on disk)"
   return $_RC
 }
 secure_fetch_file() {
@@ -8148,6 +8595,14 @@ opkg_with_retry() {
   if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get install: $*"; apt-get update 2>/dev/null; apt-get install -y "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
   _TRY=0; while [ "$_TRY" -lt 2 ]; do _TRY=$((_TRY+1)); opkg update 2>/dev/null && break; sleep 3; done
   _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install "$@" 2>/dev/null && return 0; echo "  [OPKG] install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
+}
+opkg_install_fresh() {
+  # V6.77 FRESH: reinstall even if already present - opkg --force-reinstall / apt --reinstall.
+  # Same retries as opkg_with_retry. Used ONLY by FORCE_REINSTALL flows (Setup / Favourite /
+  # Image Build / Packages Only) - Restore keeps the skip (fast).
+  if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get reinstall: $*"; apt-get update 2>/dev/null; apt-get install -y --reinstall "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
+  _TRY=0; while [ "$_TRY" -lt 2 ]; do _TRY=$((_TRY+1)); opkg update 2>/dev/null && break; sleep 3; done
+  _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install --force-reinstall "$@" 2>/dev/null && return 0; echo "  [OPKG] fresh-install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
 }
 # (2) Safe swap: tmp -> real, keep old as .prev
 swap_backup_dir() {
@@ -8312,7 +8767,6 @@ selective_restore_network() {
   [ -f "$BKDIR/image/resolv.conf" ] && cp -a "$BKDIR/image/resolv.conf" /etc/resolv.conf && echo "  [OK] resolv.conf restored"
   [ -f "$BKDIR/image/interfaces" ] && cp -a "$BKDIR/image/interfaces" /etc/network/interfaces && echo "  [OK] interfaces restored"
 }
-selective_restore_bootlogo() { echo "BootLogo Auto - Image: $IMAGE"; install_bootlogo_auto; }
 ensure_files_backup_extracted() {
   if [ ! -d "$BKDIR" ] && [ -f "$BKDIR.tar.gz" ]; then echo "[EXTRACT] Old backup is compressed - extracting $BKDIR.tar.gz ..."; mkdir -p "$BKDIR"; tar -xzf "$BKDIR.tar.gz" -C "$(dirname "$BKDIR")" 2>/dev/null && echo "  [OK] Extracted"; fi
   # V20.1: unified folder - old compressed backup may be the whole Python<MM> dir (plugins+files)
@@ -8359,7 +8813,7 @@ selective_restore_menu() {
     case "$_sr" in
       1) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
       2) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)"; printf "Press ENTER... "; read _b ;;
-      3) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then line; info "Custom All - BootLogo Auto (end, like Smart Restore)"; install_bootlogo_auto; if check_net 2>/dev/null; then tools_abertis_astra auto; else echo "[SMART-SKIP] Abertis skipped (no net)"; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
+      3) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then if check_net 2>/dev/null; then tools_abertis_astra auto; else echo "[SMART-SKIP] Abertis skipped (no net)"; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
       m|M) return 0 ;; *) wrong_choice ;;
     esac
   done
@@ -8378,12 +8832,12 @@ self_test() {
   _TFAIL=""
   # 1) Gating on fake devices
   _OLD_FM="$FULL_MACHINE"; _OLD_BOX="$BOX"
-  for _t in "vuplus_uno4k:45" "multiboxpro:40" "h9:40" "dm920:40" "sf8008:40"; do
+  for _t in "vuplus_uno4k:nomulti" "multiboxpro:40" "h9:40" "dm920:40" "sf8008:40"; do
     _fm="${_t%%:*}"; _exp="${_t##*:}"; FULL_MACHINE="$_fm"
-    if [ "$_exp" = "45" ]; then plugin_allowed_by_device 45 || _TFAIL="$_TFAIL gating-vuplus"; plugin_allowed_by_device 40 && _TFAIL="$_TFAIL gating-vuplus-multiboot"; else plugin_allowed_by_device 40 || _TFAIL="$_TFAIL gating-$_fm"; plugin_allowed_by_device 45 && _TFAIL="$_TFAIL gating-$_fm-neoboot"; fi
+    if [ "$_exp" = "nomulti" ]; then plugin_allowed_by_device 40 && _TFAIL="$_TFAIL gating-vuplus-multiboot"; else plugin_allowed_by_device 40 || _TFAIL="$_TFAIL gating-$_fm"; fi
   done
   FULL_MACHINE="$_OLD_FM"; BOX="$_OLD_BOX"
-  [ -z "$_TFAIL" ] && echo "  [OK] Gating: Vu+->NeoBoot, others->Multiboot" || echo "  [FAIL] Gating:$_TFAIL"
+  [ -z "$_TFAIL" ] && echo "  [OK] Gating: Multiboot on all except Vu+ (NeoBoot removed in V6.63)" || echo "  [FAIL] Gating:$_TFAIL"
   # 2) Swap on /tmp
   rm -rf /tmp/selftest_real /tmp/selftest_tmp; mkdir -p /tmp/selftest_tmp; echo test > /tmp/selftest_tmp/f.txt
   swap_backup_dir /tmp/selftest_real /tmp/selftest_tmp >/dev/null 2>&1 && [ -f /tmp/selftest_real/f.txt ] && echo "  [OK] swap_backup_dir" || echo "  [FAIL] swap_backup_dir"
@@ -8415,7 +8869,7 @@ self_test() {
   for _fn in check_hdd_space check_net swap_backup_dir generate_files_manifest verify_files_md5 rollback_files list_all_backups cleanup_old_backups show_backup_manager selective_restore_menu write_unified_report restore_plugins_then_files plugin_allowed_by_device uninstall_plugin_by_num update_installed_plugins setup_snapshot install_channel_list choose_channel_list setup_restore_picker run_recorded_restore run_recorded_channel setup_your_enigma favourite_setup full_restore ensure_files_backup_extracted tools_confirm_snapshot; do type "$_fn" >/dev/null 2>&1 || echo "  [MISSING] $_fn"; done
   echo "  [OK] All V20 helpers defined"
   # 5b) V20.1: every function called from menus is defined + external commands exist
-  for _fn in personal_setup favourite_setup plugins_manual backup_plugins_then_files personal_full_restore cache_offline_assets offline_install_pkg selective_restore_menu backup_full_image show_tools_menu show_backup_manager self_test; do command -v "$_fn" >/dev/null 2>&1 || echo "  [MISSING] menu function: $_fn"; done
+  for _fn in personal_setup favourite_setup plugins_manual backup_plugins_then_files personal_full_restore selective_restore_menu backup_full_image show_tools_menu show_backup_manager self_test; do command -v "$_fn" >/dev/null 2>&1 || echo "  [MISSING] menu function: $_fn"; done
   echo "  [OK] All menu functions defined"
   for _cmd in opkg tar md5sum python3 find grep sed awk cp mkdir rm ls; do command -v "$_cmd" >/dev/null 2>&1 || echo "  [MISSING] command: $_cmd"; done
   echo "  [OK] External commands present"
@@ -8429,7 +8883,7 @@ self_test() {
 # ===== V8 - New Main Menu structure: Installation / Backup and Restore / Tools & Management =====
 plugins_manual() {
   setup_reboot_guard "Plugins Manual"
-  show_banner; line; info "Plugins Manual - Add plugins manually any time - after Setup - Reboot Guard V4 ON"
+  show_banner; line; info "Plugins Manual - Add plugins manually any time - after Setup - Reboot Guard V5 ON"
   echo "Pick plugins from categories - same basket logic as Setup - no Restore, no BootLogo change here"
   printf "Press ENTER to open Plugins categories - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   SELECTED_ALL=""
@@ -8871,14 +9325,14 @@ emoati_channellist_menu() {
     line; info "Renew Channel List - Vhannibal Motor (latest) - favourites kept - backup before replace"
     printf "Auto-renew status: "; channellist_cron_status
     menu_top; menu_head "Renew Channel List"; menu_sep
-    menu_item "1) Renew Channel List Now"; menu_item "2) Auto-renew ON (every Friday 05:00 + renew now)"; menu_item "3) Auto-renew OFF"; menu_item "4) Install Auto-ChannelList Plugin"
+    menu_item "1) Renew Channel List Now"; menu_item "2) Auto-renew ON (every Friday 05:00 + renew now)"; menu_item "3) Auto-renew OFF"
     menu_bot; footer_back
     printf "Your choice: "; read _EC || return 0
     case "$_EC" in
       1) channellist_renew_now; printf "Press ENTER to return... "; read _back ;;
       2) channellist_cron_install && channellist_renew_now auto; printf "Press ENTER to return... "; read _back ;;
       3) channellist_cron_remove; printf "Press ENTER to return... "; read _back ;;
-      4) _CL_PN=0; for _i in $(seq 1 100); do [ "$(plugin_name_by_num $_i)" = "Auto-ChannelList" ] && _CL_PN=$_i && break; done; if [ "$_CL_PN" != "0" ]; then install_plugin_by_num $_CL_PN; else echo "[ERROR] Auto-ChannelList plugin not found in plugin list"; fi; printf "Press ENTER to return... "; read _back ;;
+      
       0) return 0 ;;
       *) wrong_choice ;;
     esac
@@ -9420,7 +9874,7 @@ setup_snapshot() {
   echo "$_SS"
 }
 
-# V20.1 - Channel List installers (Emil / Mnasr / Khaled / Hazem Wahba) - picked after Restore + BootLogo
+# V20.1 - Channel List installers (Emil / Mnasr / Khaled / Hazem Wahba) - picked after Restore
 install_channel_list() {
   case "$1" in
     emil)  secure_run "https://raw.githubusercontent.com/emilnabil/channel-emil-nabil/main/installer.sh" "channel-emil-installer.sh" ;;
@@ -9433,7 +9887,7 @@ install_channel_list() {
 
 # V20.1 - Channel List picker - sets CHANNEL_SEL (emil|mnasr|khaled|hazem|none)
 choose_channel_list() {
-  echo ""; line; info "Channel List - Change channel list? (after Restore + BootLogo)"
+  echo ""; line; info "Channel List - Change channel list? (after Restore)"
   echo "  1) Emil Nabil channel list"
   echo "  2) Mnasr channel list"
   echo "  3) Khaled channel list"
@@ -9456,7 +9910,7 @@ setup_restore_picker() {
   ensure_files_backup_extracted
   if [ ! -d "$BKDIR" ]; then echo "[INFO] No Files backup found ($BKDIR) - restore skipped - do Backup first"; return 1; fi
   echo ""; line; info "Restore Files - pick categories to restore (from backup: $BKDIR)"
-  for _cat in "all:Files - All (full files restore)" "channels:Channels Only (bouquets+lamedb)" "skin:Skin" "emu:Emu (Oscam config + binaries)" "keys:Keys (autosub/groqapi)" "network:Network (hostname/resolv/interfaces)" "bootlogo:BootLogo Auto"; do
+  for _cat in "all:Files - All (full files restore)" "channels:Channels Only (bouquets+lamedb)" "skin:Skin" "emu:Emu (Oscam config + binaries)" "keys:Keys (autosub/groqapi)" "network:Network (hostname/resolv/interfaces)"; do
     _code="${_cat%%:*}"; _desc="${_cat#*:}"
     printf "Restore %s ? (y/n): " "$_desc"; read _ry
     case "$_ry" in y|Y) RESTORE_SEL="$RESTORE_SEL $_code" ;; *) echo "  Skipped: $_desc" ;; esac
@@ -9465,7 +9919,7 @@ setup_restore_picker() {
   run_recorded_restore "$RESTORE_SEL"
 }
 
-# V20.1 - Run recorded restore codes (space-separated): all channels skin emu keys network bootlogo (picons REMOVED)
+# V20.1 - Run recorded restore codes (space-separated): all channels skin emu keys network (picons + bootlogo REMOVED)
 run_recorded_restore() {
   _codes="$1"
   [ -z "$_codes" ] && { echo "Restore: none selected - skipped"; return 0; }
@@ -9478,7 +9932,6 @@ run_recorded_restore() {
       emu) selective_restore_emu ;;
       keys) selective_restore_keys ;;
       network) selective_restore_network ;;
-      bootlogo) selective_restore_bootlogo ;;
       *) echo "Unknown restore code: $_c" ;;
     esac
   done
@@ -9492,116 +9945,299 @@ run_recorded_channel() {
 }
 
 save_favourite() {
-  # Args: 1=plugins 2=channel(emil|mnasr|khaled|hazem|none) 3=restore(space-separated codes, or n) 4=bootlogo 5=fullbackup
+  # Args: 1=plugins 2=channel(emil|mnasr|khaled|hazem|none) 3=restore(space-separated codes, or n) 4=bootlogo (legacy, always none now) 5=fullbackup
   echo "# U-Panel Favourite - Saved from Setup your Enigma - Group $BK" > "$FAV_FILE"
   echo "FAV_DATE=\"$(date)\"" >> "$FAV_FILE"; echo "FAV_BOX=\"$BOX\"" >> "$FAV_FILE"; echo "FAV_IMAGE=\"$IMAGE\"" >> "$FAV_FILE"; echo "FAV_GROUP=\"$BK\"" >> "$FAV_FILE"; echo "FAV_PLUGINS=\"$1\"" >> "$FAV_FILE"; echo "FAV_CHANNEL=\"$2\"" >> "$FAV_FILE"; echo "FAV_RESTORE=\"$3\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO=\"$4\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO_AUTO=\"yes\"" >> "$FAV_FILE"; echo "FAV_ABERTIS=\"yes\"" >> "$FAV_FILE"; echo "FAV_FULLBACKUP=\"${5:-n}\"" >> "$FAV_FILE"
-  ok "Favourite Saved: $FAV_FILE"; echo "  Plugins: $1"; echo "  Channel: $2"; echo "  Restore: $3"; echo "  BootLogo: $4"; echo "  FullBackup: ${5:-n}"; echo "  Group: $BK"
-}
-# V5.90 - Image Build with Essentials: plugin NUMBERS (same numbering as PLUGINS_WEB / install_plugin_by_num - installers pick per image + Python themselves).
-# User-sent essentials list - installed in this exact order by Image Build with Essentials.
-# USER LIST (confirmed): 19 LukaTV, 47 LukaConnect, 34 SubExtractorLite, 42 ServerColoring-Fury, 22 Aglare, 41 MohamedStore, 39 Chromium, 37 JediMakerXtream, 29 netusagepro, 26 auto-dcw-key-add, 24 NewVirtualKeyBoard, 21 ipaudiplus, 20 novalerStore, 18 FootOnsat, 17 buttonpatcher, 16 SimplySports, 15 ArabicSavior, 11 crashlogviewer, 10 customchannelselection, 7 IPAudioPro, 5 internet-speedtest, 1 MyStreamer, + 3 AJPanel, 4 SubsSupportPro + 6 EmuInstaller, 8 Epg-Grabber, 32 oscam-by-lenuxsat, 33 AutoSub (added later).
-ESSENTIALS_PLUGINS="19 47 34 42 22 41 39 37 29 26 24 21 20 18 17 16 15 11 10 7 5 1 3 4 6 8 32 33"
-image_build_essentials() {
-  # $1 = mode: "" = Terminal, "web" = Web UI job
-  setup_reboot_guard "Image Build with Essentials"
-  show_banner; line; info "Image Build with Essentials - Packages -> Essentials Plugins -> BootLogo Auto -> Khalid Ali Channel List -> ONE Reboot at the END only - Reboot Guard V4 ON"
-  echo "Image: $IMAGE | Box: $BOX | Python: $PY_MM"
-  echo "Essentials plugins: $ESSENTIALS_PLUGINS"
-  echo "BootLogo: Auto by image + device | Channel list: khaled (Khalid Ali)"
-  if [ "$1" != "web" ]; then printf "Press ENTER to start Image Build with Essentials - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0; fi
-  check_hdd_space "Image Build with Essentials" || return 1
-  setup_reboot_guard "Image Build - Running"
-  migrate_setup_cache
-  SETUP_BATCH=1
-  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
-  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages (package commands) - Reboot Guard V4 ON"; install_packages
-  line; info "Step 2 - Essentials Plugins: $ESSENTIALS_PLUGINS - Reboot Guard V4 ON"
-  for n in $ESSENTIALS_PLUGINS; do install_plugin_by_num $n; done; ok "Essentials Plugins Installed - No Reboot"
-  line; info "Step 3 - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - Reboot Guard V4 ON"; install_bootlogo_auto
-  line; info "Step 4 - Channel List: khaled (Khalid Ali) - Enigma stopped (Bypass)"
-  selective_stop_enigma
-  run_recorded_channel "khaled"
-  SETUP_BATCH=0
-  echo ""; line; echo "Image Build with Essentials Done - ALL steps finished - Rebooting NOW (first and only reboot)"
-  # V6.56 FIX: remove the Reboot Guard PATH shim + shell reboot() shadow before the FINAL reboot,
-  # then use the same forced reboot used by Disk Slots Formatting (setsid/nohup + reboot -f chain)
-  # so the reboot survives the web job ending. A plain (sleep 8; /sbin/reboot) & could be killed with the job.
-  export PATH=$(echo "$PATH" | sed 's|/tmp/no-reboot:||g; s|:/tmp/no-reboot||g')
-  unset -f reboot shutdown 2>/dev/null || true
-  rm -rf /tmp/no-reboot
-  if [ "$1" = "web" ]; then echo "Receiver will reboot in 8 seconds - you can close this page."; upanel_force_reboot_bg 8; else echo "Rebooting now..."; upanel_force_reboot_bg 3; sleep 6; /sbin/reboot; fi
+  ok "Favourite Saved: $FAV_FILE"; echo "  Plugins: $1"; echo "  Channel: $2"; echo "  Restore: $3"; echo "  FullBackup: ${5:-n}"; echo "  Group: $BK"
 }
 favourite_setup() {
   setup_reboot_guard "Ur Favourite Setup"
-  show_banner; line; info "Ur Favourite Setup - Auto: Runs Recorded Setup your Enigma Steps - Reboot Guard V4 ON - SMART: installers replay from Setup-Cache if net fails"
+  show_banner; line; info "Ur Favourite Setup - Auto: Runs Recorded Setup your Enigma Steps - Reboot Guard V5 ON - ONLINE only"
   if [ ! -f "$FAV_FILE" ]; then echo "[ERROR] No Favourite Found!"; echo "Run Setup your Enigma first - to save your choices"; echo "File not found: $FAV_FILE"; echo "Available:"; ls -l $UPANEL_ROOT-Favourite* 2>/dev/null; printf "Press ENTER... "; read _back; return 0; fi
   if grep -qv -E '^(FAV_[A-Z_]+=|#|$)' "$FAV_FILE"; then echo "[ERROR] Favourite file has unexpected lines - refusing to load (V20 safety)"; printf "Press ENTER... "; read _back; return 0; fi
-  # V35: Favourite replays installers (reads cache, may re-save) - same space guard.
+# V35: Favourite space guard.
   check_hdd_space "Ur Favourite Setup" || return 1
   . "$FAV_FILE"
   echo "Favourite Found - Date: $FAV_DATE"; echo "Saved Box: $FAV_BOX | Saved Image: $FAV_IMAGE"; echo "Current Box: $BOX | Current Image: $IMAGE"; echo "Plugins: $FAV_PLUGINS"; echo "Restore: ${FAV_RESTORE:-none} | Channel: ${FAV_CHANNEL:-none}"; echo "BootLogo: $FAV_BOOTLOGO | FullBackup: $FAV_FULLBACKUP"
-  echo "Will run recorded steps: Safety Snapshot -> Packages -> Plugins ($FAV_PLUGINS) -> Restore ($FAV_RESTORE) -> BootLogo Auto -> Channel ($FAV_CHANNEL) -> Full Backup ($FAV_FULLBACKUP)"
+  echo "Will run recorded steps: Safety Snapshot -> Packages -> Plugins ($FAV_PLUGINS) -> Restore ($FAV_RESTORE) -> Channel ($FAV_CHANNEL) -> BootLogo Auto -> Full Backup ($FAV_FULLBACKUP)"
   printf "Press ENTER to start Ur Favourite Setup - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   setup_reboot_guard "Favourite - Running"
-  migrate_setup_cache
   SETUP_BATCH=1
-  line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
+  FORCE_REINSTALL=1
+  line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Favourite Step 1 - Packages - Reboot Guard V4 ON"; install_packages
-  line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V4 ON"
-  if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else for n in $FAV_PLUGINS; do install_plugin_by_num $n; done; fi; ok "Favourite Plugins Installed - No Reboot"; fi
-  line; info "Favourite Step 3 - Restore Files (recorded): ${FAV_RESTORE:-none} - Reboot Guard V4 ON"
+  line; info "Favourite Step 1 - Packages - Reboot Guard V5 ON"; install_packages
+  line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V5 ON"
+  if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else install_plugins_one_by_one "$FAV_PLUGINS"; fi; if [ -n "$ONE_BY_ONE_FAILED" ]; then echo "[FAVOURITE] Plugins FAILED to install:$ONE_BY_ONE_FAILED - rerun Favourite or install them one by one from Plugins menu (S)"; else ok "Favourite Plugins Installed - No Reboot"; fi; fi
+  FORCE_REINSTALL=0
+  line; info "Favourite Step 3 - Restore Files (recorded): ${FAV_RESTORE:-none} - Reboot Guard V5 ON"
   if [ -n "$FAV_RESTORE" ] && [ "$FAV_RESTORE" != "n" ] && [ "$FAV_RESTORE" != "none" ]; then run_recorded_restore "$FAV_RESTORE"; else echo "Restore: none recorded - skipped"; fi
-  line; info "Favourite Step 4 - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - Reboot Guard V4 ON"; install_bootlogo_auto
-  line; info "Favourite Step 5 - Channel List: ${FAV_CHANNEL:-none} - Enigma stopped (Bypass)"
+  line; info "Favourite Step 4 - Channel List: ${FAV_CHANNEL:-none} - Enigma stopped (Bypass)"
   selective_stop_enigma
   run_recorded_channel "${FAV_CHANNEL:-none}"
+  _BL="${FAV_BOOTLOGO:-Auto}"; [ "$_BL" = "none" ] && _BL="Auto"
+  line; info "Favourite Step 5 - BootLogo Auto ($_BL) - Reboot Guard ON"
+  install_bootlogo "$_BL"
   case "$FAV_FULLBACKUP" in y|Y) echo "Recorded FullBackup = y - Running Full Image Backup..."; backup_full_image ;; *) echo "Recorded FullBackup = n - Skipped" ;; esac
   SETUP_BATCH=0
   echo ""; line; echo "Ur Favourite Setup Done - No Reboot - No Restart"
-  ask_retrieve_enigma
-  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
+  finish_two_choices; return 0
+}
+finish_two_choices() {
+  # V6.81: end of Setup your Enigma / Ur Favourite Setup / Build With Basics.
+  # NO auto reboot / NO auto restart - the USER picks:
+  # [1] Restart = reboot the receiver (absolute /sbin path, user-initiated, guard cannot block it).
+  # [2] Back to Panel = Enigma starts again if it was stopped, back to Main Menu.
+  echo ""; line
+  echo "Done - NO Reboot - NO Restart happened."
+  echo "  [1] Restart Receiver (Reboot)"
+  echo "  [2] Back to Panel (no reboot - Enigma starts again)"
+  printf "Your choice (1/2, Enter = 2): "; read _FC
+  case "$_FC" in
+    1) echo "Restarting receiver..."; upanel_force_reboot_bg 3; sleep 1; return 0 ;;
+    *) selective_start_enigma; echo "Back to Panel - Enigma running."; return 0 ;;
+  esac
+}
+# V6.82 NEW: Remote Control Settings - Novaler profile (49 buttons, exact Novaler remote) + Generic profile (standard Enigma2 remote).
+# Assignments: /etc/enigma2/upanel_remote.conf | keymap override: /etc/enigma2/keymap.xml (backup .upanel-bak, Reset restores it). NO auto reboot.
+REMOTE_CONF="/etc/enigma2/upanel_remote.conf"
+REMOTE_KEYMAP="/etc/enigma2/keymap.xml"
+REMOTE_KEYMAP_BAK="/etc/enigma2/keymap.xml.upanel-bak"
+remote_profile_detect() {
+  _m=""; [ -f /proc/stb/info/model ] && _m=$(cat /proc/stb/info/model 2>/dev/null | tr 'A-Z' 'a-z')
+  case "$_m" in *novaler*|*multibox*) echo "novaler" ;; *) echo "generic" ;; esac
+}
+remote_keycode() {
+  case "$1" in
+    power) echo "KEY_POWER" ;; mute) echo "KEY_MUTE" ;; audio) echo "KEY_AUDIO" ;; subtitle) echo "KEY_SUBTITLE" ;; aspect) echo "KEY_ZOOM" ;; help) echo "KEY_HELP" ;;
+    1) echo "KEY_1" ;; 2) echo "KEY_2" ;; 3) echo "KEY_3" ;; 4) echo "KEY_4" ;; 5) echo "KEY_5" ;; 6) echo "KEY_6" ;; 7) echo "KEY_7" ;; 8) echo "KEY_8" ;; 9) echo "KEY_9" ;; 0) echo "KEY_0" ;;
+    kbd-k) echo "KEY_K" ;; kbd-next) echo "KEY_NEXT" ;; volup) echo "KEY_VOLUMEUP" ;; voldown) echo "KEY_VOLUMEDOWN" ;; chup) echo "KEY_CHANNELUP" ;; chdown) echo "KEY_CHANNELDOWN" ;;
+    list) echo "KEY_LIST" ;; menu) echo "KEY_MENU" ;; up) echo "KEY_UP" ;; down) echo "KEY_DOWN" ;; left) echo "KEY_LEFT" ;; right) echo "KEY_RIGHT" ;; ok) echo "KEY_OK" ;;
+    back) echo "KEY_BACK" ;; info) echo "KEY_INFO" ;; exit) echo "KEY_EXIT" ;; epg) echo "KEY_EPG" ;; red) echo "KEY_RED" ;; green) echo "KEY_GREEN" ;; yellow) echo "KEY_YELLOW" ;;
+    blue) echo "KEY_BLUE" ;; playpause) echo "KEY_PLAYPAUSE" ;; stop) echo "KEY_STOP" ;; rewind) echo "KEY_REWIND" ;; forward) echo "KEY_FASTFORWARD" ;;
+    record) echo "KEY_RECORD" ;; recordings) echo "KEY_PVR" ;; timer) echo "KEY_TIMER" ;; ttx) echo "KEY_TEXT" ;; fav) echo "KEY_FAVORITES" ;;
+    tv) echo "KEY_TV" ;; radio) echo "KEY_RADIO" ;; vod) echo "KEY_VIDEO" ;; *) echo "" ;;
+  esac
+}
+remote_actions_list() {
+  printf "none|No Action / Default\nshowMenu|Open Menu\nshowEPG|Open EPG\nshowInfo|Show Info\nshowChannelSelection|Open Channel List\nshowBouquets|Open Bouquets\nshowSatellites|Open Satellites\nshowProviders|Open Providers\nshowFavourites|Open Favourites\nshowPluginBrowser|Open Plugin Browser\nshowTimerList|Open Timers\nshowRecordings|Open Recordings\ninstantRecord|Start Instant Record\ntoggleMute|Mute / Unmute\nvolumeUp|Volume Up\nvolumeDown|Volume Down\nchannelUp|Channel Up\nchannelDown|Channel Down\nzapUp|Zap Up\nzapDown|Zap Down\nhistoryBack|Previous Channel\npower|Power / Standby\nshowMediaPlayer|Open Media Player\nshowVOD|Open VOD\nshowRadio|Open Radio\nshowTV|Open TV\ntoggleSubtitles|Toggle Subtitles\ntoggleAudio|Audio Track\ntoggleAspect|Aspect Ratio\ntoggleHelp|Help\nopenVirtualKeyboard|Virtual Keyboard\nrestartEnigma|Restart Enigma\n"
+}
+remote_buttons_list() {
+  if [ "$1" = "novaler" ]; then
+    printf "power|Power|Power / Sound\nmute|Mute|Power / Sound\naudio|Audio|Top Keys\nsubtitle|Subtitle|Top Keys\naspect|Aspect (Screen)|Top Keys\nhelp|Help (?)|Top Keys\n1|1|Numbers\n2|2|Numbers\n3|3|Numbers\n4|4|Numbers\n5|5|Numbers\n6|6|Numbers\n7|7|Numbers\n8|8|Numbers\n9|9|Numbers\n0|0|Numbers\nkbd-k|K (Keyboard)|Keyboard Keys\nkbd-next|>| (Keyboard)|Keyboard Keys\nvolup|Vol+|Volume / Channel\nvoldown|Vol-|Volume / Channel\nchup|Ch Up|Volume / Channel\nchdown|Ch Down|Volume / Channel\nlist|List|Volume / Channel\nmenu|Menu|Volume / Channel\nup|Up|Navigation\ndown|Down|Navigation\nleft|Left|Navigation\nright|Right|Navigation\nok|OK|Navigation\nback|Back|Navigation\ninfo|Info (i)|Navigation\nexit|Exit|Below Navigation\nepg|EPG|Below Navigation\nred|Red|Color Keys\ngreen|Green|Color Keys\nyellow|Yellow|Color Keys\nblue|Blue|Color Keys\nplaypause|Play / Pause|Media\nstop|Stop|Media\nrewind|Rewind|Media\nforward|Forward|Media\nrecord|Record|Recording\ntimer|Timer|Recording\nttx|TTX|Recording\nfav|FAV|Recording\nrecordings|Recordings List|TV / Radio / VOD\ntv|TV|TV / Radio / VOD\nradio|Radio|TV / Radio / VOD\nvod|VOD|TV / Radio / VOD\n"
+  else
+    printf "power|Power|Power / Sound\nmute|Mute|Power / Sound\n1|1|Numbers\n2|2|Numbers\n3|3|Numbers\n4|4|Numbers\n5|5|Numbers\n6|6|Numbers\n7|7|Numbers\n8|8|Numbers\n9|9|Numbers\n0|0|Numbers\nvolup|Vol+|Volume / Channel\nvoldown|Vol-|Volume / Channel\nchup|Ch Up|Volume / Channel\nchdown|Ch Down|Volume / Channel\nlist|List|Volume / Channel\nup|Up|Navigation\ndown|Down|Navigation\nleft|Left|Navigation\nright|Right|Navigation\nok|OK|Navigation\nback|Back|Navigation\nmenu|Menu|Navigation\ninfo|Info|Navigation\nexit|Exit|Navigation\nepg|EPG|Navigation\nred|Red|Color Keys\ngreen|Green|Color Keys\nyellow|Yellow|Color Keys\nblue|Blue|Color Keys\nplaypause|Play / Pause|Media\nstop|Stop|Media\nrewind|Rewind|Media\nforward|Forward|Media\nrecord|Record|Media\naudio|Audio|Function\nsubtitle|Subtitle|Function\nttx|TTX|Function\nhelp|Help|Function\ntv|TV|Function\nradio|Radio|Function\nfav|FAV|Function\ntimer|Timer|Function\n"
+  fi
+}
+remote_write_keymap() {
+  [ -f "$REMOTE_KEYMAP" ] && [ ! -f "$REMOTE_KEYMAP_BAK" ] && cp "$REMOTE_KEYMAP" "$REMOTE_KEYMAP_BAK" 2>/dev/null
+  {
+    echo "<!-- U-Panel Remote Control Settings - keymap override. Delete this file (or Reset in Remote Control Settings) to restore default. -->"
+    echo "<keymap>"
+    for _ctx in GlobalActions InfobarActions; do
+      echo "<map context=\"$_ctx\">"
+      [ -f "$REMOTE_CONF" ] && while IFS='=' read -r _k _v; do
+        [ -z "$_k" ] && continue; case "$_k" in \#*) continue ;; esac
+        _keyid="${_k%%|*}"; _press="${_k##*|}"; _kc=$(remote_keycode "$_keyid")
+        [ -z "$_kc" ] && continue
+        if [ "$_press" = "short" ]; then _flag="m"; else _flag="l"; fi
+        echo "  <key id=\"$_kc\" mapto=\"$_v\" flags=\"$_flag\" />"
+      done < "$REMOTE_CONF"
+      echo "</map>"
+    done
+    echo "</keymap>"
+  } > "$REMOTE_KEYMAP" 2>/dev/null
+}
+remote_save_assignment() {
+  _tmp="${REMOTE_CONF}.tmp"; touch "$REMOTE_CONF" 2>/dev/null
+  grep -v "^$1|$2=" "$REMOTE_CONF" > "$_tmp" 2>/dev/null; mv "$_tmp" "$REMOTE_CONF" 2>/dev/null
+  [ "$3" != "none" ] && echo "$1|$2=$3" >> "$REMOTE_CONF"
+  remote_write_keymap
+}
+remote_settings_menu() {
+  _prof=$(remote_profile_detect)
+  while true; do
+    show_banner; menu_top; menu_head "Remote Control Settings - Profile: $_prof"; menu_sep
+    _n=0; [ -f "$REMOTE_CONF" ] && _n=$(grep -c "=" "$REMOTE_CONF" 2>/dev/null)
+    echo "  Detected profile: $_prof | Custom assignments: $_n"
+    echo "  Full edit in WebUI: http://RECEIVER-IP:8080/remote-settings"
+    menu_item "1) Change Profile (Novaler / Generic)"
+    menu_item "2) Edit a Button"
+    menu_item "3) Show Current Assignments"
+    menu_item "4) Reset to Default"
+    menu_item "B) Back"; menu_bot
+    printf "Your choice: "; read _rc || return 0
+    case "$_rc" in
+      1) if [ "$_prof" = "novaler" ]; then _prof="generic"; else _prof="novaler"; fi; echo "  Profile now: $_prof"; sleep 1 ;;
+      2) remote_edit_button "$_prof" ;;
+      3) echo "  --- Current assignments (keyid|press=action) ---"; [ -f "$REMOTE_CONF" ] && cat "$REMOTE_CONF" || echo "  (none)"; printf "Press ENTER... "; read _b ;;
+      4) if [ -f "$REMOTE_KEYMAP_BAK" ]; then cp "$REMOTE_KEYMAP_BAK" "$REMOTE_KEYMAP" 2>/dev/null; elif [ -f "$REMOTE_KEYMAP" ]; then rm -f "$REMOTE_KEYMAP"; fi; rm -f "$REMOTE_CONF"; echo "  Reset done - previous keymap restored."; sleep 1 ;;
+      b|B) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+remote_edit_button() {
+  _prof="$1"
+  _groups=$(remote_buttons_list "$_prof" | awk -F'|' '{print $3}' | awk '!seen[$0]++')
+  echo "  --- Groups ---"; echo "$_groups" | cat -n
+  printf "Pick group number (0 to cancel): "; read _g || return 0; [ "$_g" = "0" ] && return 0
+  _grp=$(echo "$_groups" | sed -n "${_g}p"); [ -z "$_grp" ] && { wrong_choice; return 0; }
+  _btns=$(remote_buttons_list "$_prof" | awk -F'|' -v g="$_grp" '$3==g {print $1"|"$2}')
+  echo "  --- Buttons in $_grp ---"; echo "$_btns" | awk -F'|' '{print NR") "$2}' | cat -n
+  printf "Pick button number (0 to cancel): "; read _b || return 0; [ "$_b" = "0" ] && return 0
+  _bl=$(echo "$_btns" | sed -n "${_b}p"); [ -z "$_bl" ] && { wrong_choice; return 0; }
+  _keyid="${_bl%%|*}"; _blabel="${_bl##*|}"
+  printf "Press: 1) Short Press  2) Long Press : "; read _p || return 0
+  case "$_p" in 1) _press="short" ;; 2) _press="long" ;; *) wrong_choice; return 0 ;; esac
+  echo "  --- Actions ---"; remote_actions_list | awk -F'|' '{print NR") "$2}' | cat -n
+  printf "Pick action number (0 to cancel): "; read _a || return 0; [ "$_a" = "0" ] && return 0
+  _al=$(remote_actions_list | sed -n "${_a}p"); [ -z "$_al" ] && { wrong_choice; return 0; }
+  _aval="${_al%%|*}"; _alabel="${_al##*|}"
+  remote_save_assignment "$_keyid" "$_press" "$_aval"
+  echo "  Saved: $_blabel ($_press) = $_alabel"
+  echo "  Apply with the manual Restart Enigma button - no auto reboot."
+  printf "Press ENTER... "; read _b
+}
+
+build_with_basics() {
+  # V6.81 NEW: Build With Basics - Terminal Main Menu 2.
+  # Order: 0) Safety Snapshot -> 1) Packages (ONLINE) -> 2) Plugins (basket, same as Setup;
+  # BASICS plugin list: user will supply it later - for now same basket selection as Setup)
+  # -> 3) Khaled Ali channel list -> 4) BootLogo Auto -> 5) Restore Files (optional, asked)
+  # -> finish_two_choices. NO reboot / NO restart anywhere inside. Backup/Restore logic untouched.
+  setup_reboot_guard "Build With Basics"
+  show_banner; line; info "Build With Basics - Packages -> Plugins -> Khaled Ali Channel -> BootLogo Auto -> Restore Files (optional) - Reboot Guard ON - ONLINE only"
+  echo "No auto reboot/restart at the end - you choose Restart or Back to Panel."
+  printf "Press ENTER to start Build With Basics - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
+  check_hdd_space "Build With Basics" || return 1
+  setup_reboot_guard "Build With Basics - Running"
+  SETUP_BATCH=1; FORCE_REINSTALL=1
+  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard ON"
+  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
+  line; info "Step 1 - Packages - ONLINE only - Reboot Guard ON"; install_packages; echo ""; echo "Packages Done - No Reboot"
+  printf "Press ENTER to Continue to Plugins Categories... "; read _c1
+  _BASKET_INSTALLED=0; SELECTED_ALL=""
+  show_plugins_menu
+  if [ -n "$SELECTED_ALL" ] && [ "$_BASKET_INSTALLED" != "1" ]; then
+    line; info "Step 2 - Installing Plugins Basket: $SELECTED_ALL"
+    _FAILED=""; install_plugins_one_by_one "$SELECTED_ALL"; _FAILED="$ONE_BY_ONE_FAILED"
+    if [ -n "$_FAILED" ]; then echo "[BASICS] Plugins FAILED to install:$_FAILED"; else ok "Plugins Basket Installed - No Reboot"; fi
+  elif [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected - skipping plugins step"; fi
+  FORCE_REINSTALL=0
+  echo ""; printf "Install Khaled Ali channel list now? (y/n, Enter = y): "; read _ck
+  case "$_ck" in n|N) echo "Channel list skipped" ;; *) line; info "Step 3 - Khaled Ali Channel List"; selective_stop_enigma; install_channel_list "khaled"; echo "Channel List Done - No Reboot" ;; esac
+  line; info "Step 4 - BootLogo Auto - Novaler file = Novaler devices only, rest = general devices"
+  install_bootlogo "Auto"
+  echo ""; printf "Restore your files from backup now? (y/n, Enter = n): "; read _rf
+  case "$_rf" in y|Y) setup_restore_picker ;; *) echo "Restore skipped" ;; esac
+  SETUP_BATCH=0
+  echo ""; line; echo "Build With Basics Done - No Reboot - No Restart"
+  finish_two_choices; return 0
+}
+upanel_repair_slots_all() {
+  # V6.81: ALL repair steps in order - NO re-partition, nothing erased.
+  setup_reboot_guard "Repair Slots + Bootmenu"
+  show_banner; line; info "Repair Slots + Bootmenu - ALL steps - NO re-partition - nothing erased"
+  upanel_fix_bootmenu
+  echo ""; line; info "Repair - Sync Slots to /boot"; multiboot_sync_startup
+  echo ""; line; info "Repair - Check Internal Slots"; upanel_internal_slots
+  echo ""; line; info "Repair - Diagnose Slots"; upanel_diagnose
+  echo ""; ok "Repair Slots + Bootmenu Done - No Reboot"
+}
+upanel_repair_slots_menu() {
+  # V6.81 NEW: Multiboot Manager - Repair Slots + Bootmenu menu.
+  while true; do
+    show_banner; line; info "Repair Slots + Bootmenu - NO re-partition - nothing erased"
+    echo "  [1] Fix Bootmenu - rebuild + sync + hide empty + names"
+    echo "  [2] Sync Slots to /boot"
+    echo "  [3] Check Internal Slots"
+    echo "  [4] Recovery Slot Names - Hide empty slots"
+    echo "  [5] Recovery Slot Names - Apply names to ALL slots"
+    echo "  [6] Diagnose Slots"
+    echo "  [7] ALL Repair Steps - run Fix + Sync + Internal + Diagnose in order"
+    echo "  [0] Back"
+    printf "Your choice: "; read _RP || return 0
+    case "$_RP" in
+      0) return 0 ;;
+      1) upanel_fix_bootmenu; printf "Press ENTER... "; read _b ;;
+      2) multiboot_sync_startup; printf "Press ENTER... "; read _b ;;
+      3) upanel_internal_slots; printf "Press ENTER... "; read _b ;;
+      4) upanel_recovery_names 4; printf "Press ENTER... "; read _b ;;
+      5) upanel_recovery_names 2; printf "Press ENTER... "; read _b ;;
+      6) upanel_diagnose; printf "Press ENTER... "; read _b ;;
+      7) upanel_repair_slots_all; printf "Press ENTER... "; read _b ;;
+      *) wrong_choice ;;
+    esac
+  done
+}
+web_multiboot_repair_all() { upanel_repair_slots_all; }
+web_plugins_basket() {
+  # V6.81: WebUI manual install - basket selection like Setup (from /plugins/select).
+  SELECTED_ALL="$1"
+  [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }
+  FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0
+  echo "Plugins Basket Installed - No Reboot - No Restart"
+}
+web_basics_step() {
+  # V6.81: WebUI Build With Basics wizard steps - same order as Terminal build_with_basics.
+  SETUP_BATCH=1
+  _step="$1"
+  case "$_step" in
+    1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot" ;;
+    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
+    3) selective_stop_enigma; run_recorded_channel "$2"; selective_start_enigma; echo "Channel List Done - No Reboot" ;;
+    4) install_bootlogo "Auto"; echo "BootLogo Auto Done - No Reboot" ;;
+    5) run_recorded_restore "$2"; selective_start_enigma; echo "Build With Basics Done - No Reboot - No Restart" ;;
+  esac
 }
 setup_your_enigma() {
   setup_reboot_guard "Setup your Enigma"
-  show_banner; line; info "Setup your Enigma - Safety Snapshot -> Packages -> Plugins -> Restore Files -> BootLogo Auto -> Channel List - Reboot Guard V4 ON - SMART: every installer is cached to Setup-Cache as it runs"
-  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) BootLogo Auto  5) Channel List (Enigma stopped)"
+  show_banner; line; info "Setup your Enigma - Safety Snapshot -> Packages -> Plugins -> Restore Files -> Channel List - Reboot Guard V5 ON - ONLINE only"
+  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) Channel List (Enigma stopped)  5) BootLogo Auto"
   echo "Your choices will be saved in Ur Favourite Setup - Restore lives in Setup + Full Restore"
   printf "Press ENTER to start Setup your Enigma - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-  # V35: Setup records installers into Setup-Cache as it runs - same space guard as Backup/Cache.
+# V35: Setup space guard (same as Backup).
   check_hdd_space "Setup your Enigma" || return 1
   setup_reboot_guard "Setup - Running"
-  migrate_setup_cache; echo "[SETUP-CACHE] This image cache: $(setup_cache_dir)/installers/ (per IMAGE + Python)"
+echo "[ONLINE] Setup your Enigma - ONLINE only - installers download fresh each time"
   SETUP_BATCH=1
-  SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="Auto"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
-  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
+  FORCE_REINSTALL=1
+  SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="none"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
+  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - Reboot Guard V4 ON"; install_packages; echo ""; echo "Packages Done - No Reboot"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
+  line; info "Step 1 - Packages - Reboot Guard V5 ON"; install_packages; echo ""; echo "Packages Done - No Reboot"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
+  _BASKET_INSTALLED=0
   show_plugins_menu; FAV_PLUGINS_SEL="$SELECTED_ALL"
-  if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; return 0; fi
+  if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; FORCE_REINSTALL=0; return 0; fi
+  # V6.58: the plugins menu only SELECTS - install the basket here unless S already did it.
+  # Pressing 0 to continue used to skip install entirely (plugins only saved to Favourite).
+  if [ "$_BASKET_INSTALLED" != "1" ]; then
+    line; info "Step 2 - Installing Plugins Basket: $FAV_PLUGINS_SEL"
+    _FAILED=""
+    install_plugins_one_by_one "$FAV_PLUGINS_SEL"; _FAILED="$ONE_BY_ONE_FAILED"
+  FORCE_REINSTALL=0
+    _BASKET_INSTALLED=1
+    if [ -n "$_FAILED" ]; then echo "[SETUP] Plugins FAILED to install:$_FAILED - rerun Setup or install them one by one from Plugins menu (S)"; else ok "Plugins Basket Installed - No Reboot"; fi
+  fi
   echo ""; printf "Press ENTER to Continue to Restore Files... "; read _c2
   setup_restore_picker
-  echo ""; printf "Press ENTER to Continue to BootLogo Auto... "; read _c3
-  show_banner; line; info "Step - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - Reboot Guard V4 ON"
-  echo "Installing BootLogo Auto - No Prompt - By Your Image..."; install_bootlogo_auto; FAV_BOOTLOGO_SEL="Auto"
   # Channel List while Enigma is CLOSED (Bypass: stop Enigma, pick channel, then start at end)
   line; info "Step - Channel List - Enigma stopped (Bypass) - pick channel file"
   selective_stop_enigma
   choose_channel_list; FAV_CHANNEL_SEL="$CHANNEL_SEL"
+  line; info "Step 5 - BootLogo Auto - Novaler file = Novaler devices only, rest = general devices"
+  install_bootlogo "Auto"; FAV_BOOTLOGO_SEL="Auto"
   printf "Do Full Image Backup now? (y/n): "; read _fb; case "$_fb" in y|Y) FAV_FULLBACKUP_SEL="y"; backup_full_image ;; *) FAV_FULLBACKUP_SEL="n"; echo "Full Backup Skipped" ;; esac
-  echo "[SETUP-CACHE] All installers executed in this Setup are cached in: $(setup_cache_dir)/installers/ - Ur Favourite Setup will replay from there if net fails"
+echo "[ONLINE] Setup done - nothing cached - Favourite replays ONLINE"
   save_favourite "$FAV_PLUGINS_SEL" "$FAV_CHANNEL_SEL" "$RESTORE_SEL" "$FAV_BOOTLOGO_SEL" "$FAV_FULLBACKUP_SEL"
   SETUP_BATCH=0
-  echo ""; line; echo "Setup your Enigma Done - Favourite Saved - BootLogo Auto Done - No Reboot - No Restart"
-  ask_retrieve_enigma
-  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
+  echo ""; line; echo "Setup your Enigma Done - Favourite Saved - No Reboot - No Restart"
+  finish_two_choices; return 0
 }
 show_summary() { line; echo "Summary - U-Panel V20"; echo "Box: $BOX | Image: $IMAGE | Group: $BK | BackupRoot: $BACKUP_ROOT"; if [ -f /tmp/upanel_last_result ]; then cat /tmp/upanel_last_result; else echo "No restore run in this session - see $LOG"; fi; echo "Log: $LOG"; line; }
 
 
 
-show_banner; echo ""; echo "Box: $BOX"; echo "Image: $IMAGE"; echo "Python: $PYTHON_V - Folder Python: $PY_MM"; echo "Aglare: $AGLARE"; echo "Backup Group: $BK"; echo "Backup Folder: $BKDIR"; echo "Reboot Guard: V4 ON"; echo ""; line; echo "Press ENTER To Continue  |  Press e to End"; line; if [ -t 0 ]; then printf "Your choice: "; read _start || return 0; [ "$_start" = "e" ] && exit 0; fi
+show_banner; echo ""; echo "Box: $BOX"; echo "Image: $IMAGE"; echo "Python: $PYTHON_V - Folder Python: $PY_MM"; echo "Aglare: $AGLARE"; echo "Backup Group: $BK"; echo "Backup Folder: $BKDIR"; echo "Reboot Guard: V5 ON"; echo ""; line; echo "Press ENTER To Continue  |  Press e to End"; line; if [ -t 0 ]; then printf "Your choice: "; read _start || return 0; [ "$_start" = "e" ] && exit 0; fi
 
 # --- PERSONAL WRAPPERS - reuse original functions verbatim ---
 personal_setup() {
@@ -9622,38 +10258,29 @@ full_restore() {
 # V22.4 SMART-ALL: Custom Restore + Setup-Cache (every secure_run installer cached at Setup time, Favourite replays from cache if net fails) + Files Oscam Smart.
 # V22.3 SMART-RESTORE: renamed Smart Restore -> Smart Restore. Same unified logic.
 # V22.2 SMART-RESTORE: do NOT force OFFLINE_MODE - try ONLINE first, each step falls back to cache on its own if net fails.
-  if offline_is_on; then echo "[OFFLINE] Smart Restore - OFFLINE - ZERO net calls - cache only"; else echo "[SMART] Smart Restore - ONLINE first, cache fallback per-step if net fails"; fi
-  show_banner; line; info "Smart Restore - Packages -> Plugins + Extras -> Files -> BootLogo Auto (END) - Online first, cache fallback"
-  echo "Restore Order (AUTO, no mid prompts): 1) Packages  2) Plugins + Force Tarball + Verify + FootOnSat  3) Files (verify)  4) BootLogo Auto - END"
+  echo "[ONLINE] Smart Restore - ONLINE only - Packages -> Plugins + Extras -> Files"
+Smart Restore - Packages -> Plugins + Extras -> Files - ONLINE only
+  echo "Restore Order (AUTO, no mid prompts): 1) Packages  2) Plugins + Force Tarball + Verify + FootOnSat  3) Files (verify)"
   printf "Press ENTER to start Full Restore AUTO - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   FULL_AUTO=1
-  # V30: Smart Restore has its OWN cache - pre-fill Offline-Cache (packages + FootOnSat + BootLogo) while online,
-  # so if net drops mid-restore, Packages/FootOnSat fall back to cache instead of failing.
-  if ! offline_is_on; then
-    PLUGINS_BKDIR="$(get_plugins_backup_dir)"
-    _OC_HAS="$(ls "$(offline_cache_dir)/packages/"*.ipk "$(offline_cache_dir)/packages/"*.deb 2>/dev/null | wc -l)"
-    if [ "$_OC_HAS" = "0" ]; then echo "[SMART-CACHE] Offline-Cache empty - preloading Packages + FootOnSat + BootLogo (online, once)..."; cache_offline_assets; else echo "[SMART-CACHE] Offline-Cache ready: $_OC_HAS packages cached"; fi
-  else echo "[SMART-CACHE] OFFLINE mode - using existing Offline-Cache only, no downloads"; fi
   line; info "Full Restore Step 1/4 - Packages (AUTO)"; install_packages
   line; info "Full Restore - Stopping Enigma ONCE for Plugins + Files"; /sbin/init 4 2>/dev/null || /usr/sbin/init 4 2>/dev/null || /bin/init 4 2>/dev/null; sleep 3; /usr/bin/killall -9 enigma2 2>/dev/null || /bin/killall -9 enigma2 2>/dev/null; sleep 2
   line; info "Full Restore Step 2-3/4 - Restore Plugins then Files (Plugins First, AUTO)"
   restore_plugins_then_files
   _FULL_RC=$?
   echo "Full Restore rc=$_FULL_RC - plugins_verify=${PLUGINS_VERIFY_RC:-?}" > /tmp/upanel_last_result
-  if [ "$_FULL_RC" != "0" ]; then echo "Full Restore stopped early (rc=$_FULL_RC) - Enigma left as you chose, BootLogo skipped"; FULL_AUTO=0; printf "Press ENTER to return... "; read _back; return $_FULL_RC; fi
-  line; info "Full Restore Step 4/4 - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - END"; install_bootlogo_auto
-  if offline_is_on; then echo "[OFFLINE] Abertis skipped (needs net)"; elif ! check_net 2>/dev/null; then echo "[SMART-FALLBACK] Abertis skipped (no net - cache has no Abertis)"; else tools_abertis_astra auto; fi
+  if [ "$_FULL_RC" != "0" ]; then echo "Full Restore stopped early (rc=$_FULL_RC) - Enigma left as you chose"; FULL_AUTO=0; printf "Press ENTER to return... "; read _back; return $_FULL_RC; fi
+if ! check_net 2>/dev/null; then echo "[ONLINE-REQUIRED] Abertis skipped (needs net)"; else tools_abertis_astra auto; fi
   write_unified_report
-  show_summary; echo "Full Restore Done - AUTO - Ended after BootLogo - No Reboot"
-  OFFLINE_MODE=0
+  show_summary; echo "Full Restore Done - AUTO - No Reboot"
   FULL_AUTO=0
   ask_retrieve_enigma
   printf "Press ENTER to return to Main Menu... "; read _back; return 0
 }
 packages_only_menu() {
-  show_banner; line; info "Packages Only - install system packages, no Plugins / Files / BootLogo"
+  show_banner; line; info "Packages Only - install system packages, no Plugins / Files"
   printf "Press ENTER to install Packages - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-  install_packages
+  FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0
   echo "Packages Only Done"
   printf "Press ENTER to return... "; read _back; return 0
 }
@@ -12704,7 +13331,7 @@ upanel_fix_bootmenu() {
 # If step 1 is cancelled/failed, NOTHING else runs and there is NO reboot.
 upanel_force_reboot_bg() { # $1=delay seconds (default 3) - FORCED reboot that survives the web job ending: reboot -f -> /sbin/reboot -f -> init 6 -> shutdown -> sysrq
   _RD="${1:-3}"
-  _RC="sleep $_RD; sync; reboot -f; sleep 3; /sbin/reboot -f; sleep 3; init 6; sleep 3; shutdown -r now; sleep 3; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; echo b > /proc/sysrq-trigger 2>/dev/null"
+  _RC="sleep $_RD; sync; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; reboot -f; sleep 3; /sbin/reboot -f; sleep 3; init 6; sleep 3; shutdown -r now; sleep 3; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; echo b > /proc/sysrq-trigger 2>/dev/null"
   if command -v setsid >/dev/null 2>&1; then setsid nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & else nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & fi
 }
 upanel_formatting_slots() { # $1=kind (sd|hdd, empty = ask) $2=disk $3=slots $4=size $5=storage spec
@@ -12915,9 +13542,9 @@ custom_menu() {
 #         settings = ALLOWLIST merge only. NEVER: full settings, skin folder,
 #         oscam binary, /etc/init.d/softcam*, /etc/*.emu, smb.conf, plugins .py
 #  PLUGINS: NEVER copy .py/.pyc/.so from another image.
-#         Order per plugin: 1) feed of CURRENT image (opkg/apt)
-#                           2) cache of SOURCE backup (offline_install_pkg)
-#                           3) original installer (install_plugin_by_num / secure_run cache)
+#         Order per plugin: 0) Cross-Cache (inside source backup)
+#                           1) feed of CURRENT image (opkg/apt)
+#                           2) original installer (install_plugin_by_num)
 #         Then restore DATA files only (.json/.xml/.cfg/.txt/.list/.m3u/.bouquet)
 #         SystemPlugins + device-gated plugins are NEVER restored as files.
 #  PYTHON: if source Python != current Python -> plugins-files step is BLOCKED,
@@ -13083,11 +13710,11 @@ cross_image_restore_files() {
 
 
 # ===== CACHES - V 3.6 : NO MERGE. Every flow has its OWN cache, alone. =====
-#   Setup your Enigma  -> Setup-Cache (per image+Python, label-based) - filled by secure_run
-#   Smart Restore      -> Offline-Cache (inside plugins backup: packages + footonsat + bootlogo)
+#   Setup your Enigma  -> ONLINE only (V6.75: Setup-Cache fallback deleted)
+#   Smart Restore      -> ONLINE only - no cache (V6.75: Offline-Cache deleted)
 #   Cross Restore      -> Cross-Cache: global $UPANEL_ROOT-Cross-Cache + portable <backup>/cross-cache/
 #   NO merged cache anymore: nothing copies between caches, nothing reads another
-#   flow's cache. Each restore reads ONLY its own cache (+ feed, if online).
+#   Cross Restore reads ONLY its own Cross-Cache (+ feed, if online). Main flows are ONLINE only.
 #   The old $UPANEL_ROOT-Cache folder (V3.1-V3.5) is NOT deleted by the script -
 #   it just sits unused. Delete it by hand if you want the space back.
 #   Preload is AUTOMATIC now: picking a source in Smart Restore (SAFE mode,
@@ -13095,10 +13722,10 @@ cross_image_restore_files() {
 #   Restore itself re-checks the cache before starting (existing V33 guard).
 
 # ===== CACHE PRELOAD (V30) - every flow has its OWN cache, net-fail safe =====
-#   Setup your Enigma  -> Setup-Cache (per image+Python, label-based) - filled by secure_run as it installs
-#   Ur Favourite Setup -> SAME Setup-Cache (replays it) - no new code needed, secure_run fallback already does it
-#   Smart Restore       -> Offline-Cache (inside plugins backup: offline-cache/packages + footonsat + bootlogo)
-#                          + Plugins/Files Backup itself. V30: full_restore() pre-fills Offline-Cache while online.
+#   Setup your Enigma  -> ONLINE only (V6.75: Setup-Cache fallback deleted)
+#   Ur Favourite Setup -> ONLINE only (replays via secure_run, fresh download)
+#   Smart Restore       -> ONLINE only - no cache (V6.75: Offline-Cache deleted)
+#                          + Plugins/Files Backup itself (restore reads the backup folder, not a cache).
 #   Cross Image Restore -> Cross-Cache (.ipk) + Cross Setup-Cache (per-plugin installers) + Cross Packages Cache
 #                          V3.6: cross_preload_cache() is AUTOMATIC - it runs once per source right after
 #                          you pick it in Smart Restore (SAFE mode, net ON). Restore re-checks the
@@ -13112,7 +13739,7 @@ cross_installer_url() {
     internet-speedtest) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/internet-speedtest.sh" ;;
     emuinstaller) echo "https://raw.githubusercontent.com/popking159/EmuInstaller/refs/heads/main/myinstaller.sh" ;;
     ipaudiopro) echo "https://raw.githubusercontent.com/zKhadiri/IPAudioPro-Releases-/main/installer.sh" ;;
-    epg-grabber) echo "https://dreambox4u.com/emilnabil237/plugins/Epg-Grabber/installer.sh" ;;
+    epg-grabber) echo "https://raw.githubusercontent.com/ziko-ZR1/Epg-plugin/master/Download/installer.sh" ;;
     emilremovepackage) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/EmilRemovePackage/EmilRemovePackage.sh" ;;
     customchannelselection) echo "https://raw.githubusercontent.com/popking159/customchannelselection/refs/heads/main/myinstaller.sh" ;;
     crashlogviewer) echo "https://dreambox4u.com/emilnabil237/plugins/crashlogviewer/crashlogviewer_1.9.sh" ;;
@@ -13139,11 +13766,9 @@ cross_installer_url() {
     furyskin) echo "https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh" ;;
     lukaatv-skin) echo "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" ;;
     enigmaplay-repo) echo "https://raw.githubusercontent.com/Ahmadarjan1/EnigmaPlay-Repo/main/install.sh" ;;
-    mohamedstore) echo "https://raw.githubusercontent.com/wwwgoper77-wq/MohamedStore/main/install.sh" ;;
     servercoloring-fury) echo "https://raw.githubusercontent.com/islam-2412/ServerColoring/main/fury/installer.sh" ;;
     sherlockmod) echo "https://raw.githubusercontent.com/emil237/sherlockmod/main/installer.sh" ;;
     bouquetmakerxtream) echo "http://dreambox4u.com/emilnabil237/plugins/BouquetMakerXtream/installer.sh" ;;
-    neoboot-fury) echo "https://raw.githubusercontent.com/islam-2412/neoboot/refs/heads/main/fury/installer.sh" ;;
     *) return 1 ;;
   esac
 }
@@ -13312,11 +13937,9 @@ cross_installer_label() {
     furyskin) echo "installer.sh" ;;
     lukaatv-skin) echo "installer.sh" ;;
     enigmaplay-repo) echo "install.sh" ;;
-    mohamedstore) echo "install.sh" ;;
     servercoloring-fury) echo "installer.sh" ;;
     sherlockmod) echo "installer.sh" ;;
     bouquetmakerxtream) echo "installer.sh" ;;
-    neoboot-fury) echo "installer.sh" ;;
     *) echo "installer.sh" ;;
   esac
 }
@@ -13414,7 +14037,7 @@ cross_download_plugin() {
   #     but keyed by plugin name so label collisions (myinstaller.sh) cannot run the wrong installer
   if cross_setup_cache_run "$_CDP"; then cross_cache_save "$_CDP" "$_CDPKG"; return 0; fi
   # 1) Current-image feed first (correct Python + correct deps for THIS image)
-  if [ -n "$_CDPKG" ] && ! offline_is_on 2>/dev/null; then
+if [ -n "$_CDPKG" ]; then
     echo "  [SMART-DOWNLOAD] $_CDP: feed first -> opkg install $_CDPKG"
     if opkg_with_retry "$_CDPKG" 2>/dev/null; then
       if ls /usr/lib/enigma2/python/Plugins/Extensions/"$_CDP"/*.py >/dev/null 2>&1; then
@@ -13423,7 +14046,7 @@ cross_download_plugin() {
       echo "  [SMART-WARN] $_CDP from feed failed py_compile - trying installer..."
     else echo "  [SMART-WARN] $_CDP not in feed / opkg failed - trying installer..."; fi
   fi
-  # 2) Original installer (known PLUGINS list) - secure_run already caches the installer in Setup-Cache
+# 2) Original installer (known PLUGINS list) - secure_run downloads it fresh (ONLINE only)
   _CDNUM="$(cross_plugin_known_num "$_CDP")"
   if [ -n "$_CDNUM" ]; then
     echo "  [SMART-DOWNLOAD] $_CDP: installer #$_CDNUM (secure_run, hash-pinned)"
@@ -13443,7 +14066,7 @@ cross_install_cached_packages() {
   # V33: the step V30/V31/V32 were MISSING - preload DOWNLOADED packages to cache, but NOTHING ever INSTALLED them.
   # This installs PACKAGESPY3 before Cross Plugins/All restore, so plugins that need those system packages work.
   # Order per package: portable Cross packages (this backup) -> global Cross packages
-  #   -> if ONLINE: feed (opkg install). If OFFLINE: cache only, ZERO net calls.
+#   -> if ONLINE: feed (opkg install). No net = warning only, restore continues.
   #   V3.6: NO Unified, NO Offline-Cache here - Cross reads ONLY its own cache.
   # Already-installed packages are skipped. Missing + offline = warning only, restore continues (plugins may still work).
   line; info "Cross Packages - installing system packages BEFORE Plugins (portable Cross -> global Cross -> feed)"
@@ -13497,7 +14120,7 @@ cross_image_restore_plugins() {
   echo "  [SMART] COPY (safe, pure-py):$(echo "$_COPY" | wc -w) -> $_COPY"
   echo "  [SMART] DOWNLOAD (feed/installer):$(echo "$_DOWNLOAD" | wc -w) -> $_DOWNLOAD"
   if [ -n "$_SYS" ]; then echo "  [SMART] SystemPlugins (feed only, never copied): $_SYS"; fi
-  if ! check_net 2>/dev/null && ! offline_is_on 2>/dev/null; then
+if ! check_net 2>/dev/null; then
     echo "[SMART-WARN] No net - downloads impossible. COPY set will be restored, DOWNLOAD set will be SKIPPED (not copied broken)."
     echo "  Re-run with net to download the rest."
   fi
@@ -13529,7 +14152,7 @@ cross_image_restore_plugins() {
   # --- Phase 2: DOWNLOAD set ---
   _DL_OK=""; _DL_FAIL=""
   if [ -n "$_DOWNLOAD" ]; then
-    if check_net 2>/dev/null || offline_is_on 2>/dev/null; then
+if check_net 2>/dev/null; then
       for _DP in $_DOWNLOAD; do
         _DPKG="$(grep -i -m1 "$_DP" "$CROSS_SRC_PLUGINS/plugins_opkg.txt" 2>/dev/null | awk '{print $1}')"
         if cross_download_plugin "$_DP" "$_DPKG"; then _DL_OK="$_DL_OK $_DP"; else _DL_FAIL="$_DL_FAIL $_DP"; fi
@@ -13735,11 +14358,10 @@ smart_restore_menu() {
   while true; do
     show_banner; menu_head_box_c "SMART RESTORE"
     menu_head "Smart Restore - LATEST BACKUP ONLY - mode auto-detected: SAME NAME + SAME PYTHON = FULL, else SAFE"
-    menu_head "BootLogo: in All only, for the CURRENT image (FULL = same image, SAFE = new image)"
     menu_head "Preload is AUTOMATIC after picking a source (SAFE mode, net ON) - each flow uses its OWN cache"
     menu_item "1) Packages and Plugins"
     menu_item "2) Files Only"
-    menu_item "3) All - Packages + Plugins + Files + BootLogo"
+    menu_item "3) All - Packages + Plugins + Files"
     menu_item "M) Main Menu"
     menu_bot
     if [ -n "$CROSS_SRC_ROOT" ]; then
@@ -13775,18 +14397,17 @@ smart_restore_menu() {
          fi ;;
       3)          smart_restore_detect_mode
          if [ "$SMART_MODE" = "FULL" ]; then
-           echo "FULL All: Smart Restore flow - Packages -> Plugins + Files -> BootLogo Auto."
+           echo "FULL All: Smart Restore flow - Packages -> Plugins + Files."
            printf "Type YES / y to continue: "; read _CF; is_yes "$_CF" || { echo "Cancelled."; continue; }
            personal_full_restore
          else
-           echo "SAFE All: Plugins (feed/cache/installer) THEN Files (safe only) THEN BootLogo Auto for CURRENT image. Enigma stopped once."
+           echo "SAFE All: Plugins (feed/cache/installer) THEN Files (safe only). Enigma stopped once."
            printf "Type YES / y to continue: "; read _CF; is_yes "$_CF" || { echo "Cancelled."; continue; }
            CROSS_ENIGMA_STOPPED=0; RESTORE_BATCH=1
            cross_image_restore_plugins; _PRC=$?
            cross_image_restore_files; _FRC=$?
            RESTORE_BATCH=0
            echo "Smart Restore All done: Plugins rc=$_PRC Files rc=$_FRC"
-           if [ "$_PRC" = "0" ] && [ "$_FRC" = "0" ]; then line; info "SAFE All - BootLogo Auto for CURRENT image ($IMAGE)"; install_bootlogo_auto; else echo "BootLogo skipped (a restore step failed)"; fi
            ask_retrieve_enigma; printf "Press ENTER... "; read _b
          fi ;;
       m|M) return 0 ;;
@@ -13835,7 +14456,7 @@ web_backup_manager_run() { case "$1" in cleanup) printf "2\n\n" | show_backup_ma
 web_multiboot_run() { printf "\n" | boot_slot_manager; }
 web_servers_run() { case "$1" in backup) printf "5\n\n" | my_servers_menu;; restore) printf "6\n%s\ny\n\n" "$2" | my_servers_menu;; delete) printf "4\n%s\ny\n\n" "$2" | my_servers_menu;; esac; }
 web_iptv_run() { case "$1" in free) printf "3\n\n" | my_iptv_menu;; delete) printf "5\n%s\ny\n\n" "$2" | my_iptv_menu;; backup) printf "6\n\n" | my_iptv_menu;; restore) printf "7\n%s\ny\n\n" "$2" | my_iptv_menu;; esac; }
-web_channellist_run() { case "$1" in auto-on) printf "2\n\n" | emoati_channellist_menu;; auto-off) printf "3\n\n" | emoati_channellist_menu;; install-plugin) printf "4\n\n" | emoati_channellist_menu;; esac; }
+web_channellist_run() { case "$1" in auto-on) printf "2\n\n" | emoati_channellist_menu;; auto-off) printf "3\n\n" | emoati_channellist_menu;; esac; }
 web_skin_apply() { _SC_I=0; _SC_N=""; for _d in /usr/share/enigma2/*/; do [ -f "$_d/skin.xml" ] || continue; _n=$(basename "$_d"); [ "$_n" = "skin_default" ] && continue; _SC_I=$((_SC_I+1)); [ "$_n" = "$1" ] && _SC_N=$_SC_I; done; [ -z "$_SC_N" ] && { echo "[ERROR] Skin not found: $1"; return 1; }; printf "1\n%s\ny\n\n" "$_SC_N" | skin_changer_menu; }
 web_images_cleanup() { printf "C\n\n" | my_images_menu; }
 web_mylinks_run() { case "$1" in delete) printf "D\n%s\n\n" "$2" | user_links_menu;; esac; }
@@ -13928,6 +14549,7 @@ boot_slot_manager() {
     echo "  [4] Wipe / Clear Selected Slot"
     echo "  [5] Inject Plugin to All Installed Slots"
     echo "  [6] Fix Bootmenu - rebuild + sync + hide empty + names (NO re-partition)"
+    echo "  [7] Repair Slots + Bootmenu - Fix + Sync + Internal + Diagnose (NO re-partition)"
     echo "  [0] Back"
     printf "Your choice: "; read _BC || return 0
     case "$_BC" in
@@ -13975,6 +14597,7 @@ boot_slot_manager() {
         case "$_BM_INJ" in 1) upanel_plugin_inject_all_mode sd;; 2) upanel_plugin_inject_all_mode hdd;; 3) upanel_plugin_inject_all;; 0) ;; *) wrong_choice;; esac
         printf "Press ENTER... "; read _b ;;
       6) upanel_fix_bootmenu; printf "Press ENTER... "; read _b ;;
+      7) upanel_repair_slots_menu; printf "Press ENTER... "; read _b ;;
       *) wrong_choice ;;
     esac
   done
@@ -14019,12 +14642,12 @@ web_multiboot_rename() { printf "%s\n%s\n\n" "$1" "$2" | upanel_rename_menu; }
 web_multiboot_restore() { boot_slot_manager; }
 web_multiboot_restore_pick() { _BL=$(ls -td /media/hdd/U-Panel-Backup-* /media/usb/U-Panel-Backup-* /media/mmc/U-Panel-Backup-* 2>/dev/null); [ -z "$_BL" ] && { echo "No backups found."; return 1; }; _SEL=$(echo "$_BL" | sed -n "${1}p"); [ -z "$_SEL" ] && { echo "Bad number."; return 1; }; _CS=$(upanel_current); { printf "\n5\n%s\n%s\n" "$1" "$_CS"; case "$(basename "$_SEL")" in *"SLOT$_CS"*|*"${IMAGE}"*) ;; *) printf "YES\n";; esac; printf "YES\nYES\n%s\n\n\n" "$2"; } | boot_slot_manager; }
 web_smart_restore_part() { smart_restore_pick_latest_backup || return 1; smart_restore_detect_mode; echo "MODE: $SMART_MODE - $SMART_MODE_WHY"; case "$1" in packages) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; RESTORE_BATCH=1; install_packages; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Smart Packages+Plugins done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_plugins; echo "Smart SAFE Packages+Plugins done"; fi;; files) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Smart Files done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_files; echo "Smart SAFE Files done"; fi;; esac; }
-web_custom_restore_part() { case "$1" in plugins) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)";; files) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)";; all) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then install_bootlogo_auto; if check_net 2>/dev/null; then tools_abertis_astra auto; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)";; esac; }
+web_custom_restore_part() { case "$1" in plugins) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)";; files) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)";; all) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then if check_net 2>/dev/null; then tools_abertis_astra auto; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)";; esac; }
 web_backup_manager_rollback_plugins() { _PL=$(ls -dt "$(get_plugins_backup_dir)"/BeforeRestore-* 2>/dev/null | head -n 1); [ -n "$_PL" ] && echo "Plugins rollback: cp -a $_PL/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ - then init 3" && cp -a "$_PL"/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null; [ -z "$_PL" ] && echo "No plugins BeforeRestore found"; }
 web_backup_location() { printf "%s\n" "$1" | ask_backup_root; }
 web_ui_style() { UI_STYLE="$1"; ui_save; ui_preview_auto; }
 web_ui_color() { UI_COLOR="$1"; ui_save; ui_apply_color; ui_preview_auto; }
-web_packages_only() { install_packages; echo "Packages Only Done"; }
+web_packages_only() { FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Only Done"; }
 web_image_links() { if is_novaler; then printf "0\n" | novaler_image_links_menu; else printf "0\n" | device_image_links_menu; fi; }
 web_image_links_list() {
   rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
@@ -14080,31 +14703,42 @@ web_setup_step() {
   SETUP_BATCH=1
   _step="$1"
   case "$_step" in
-    1) setup_reboot_guard "Setup - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Setup your Enigma" || return 1; install_packages; echo "Packages Done - No Reboot" ;;
-    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; install_selected_basket; echo "Plugins Installed - No Reboot" ;;
+    1) setup_reboot_guard "Setup - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Setup your Enigma" || return 1; FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot" ;;
+    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
     3) ensure_files_backup_extracted; if [ ! -d "$BKDIR" ]; then echo "[INFO] No Files backup found ($BKDIR) - restore skipped - do Backup first"; return 0; fi; run_recorded_restore "$2"; selective_start_enigma; echo "Restore Files Done - Enigma restarted" ;;
-    4) show_banner; line; info "Step - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image)"; install_bootlogo_auto ;;
-    5) selective_stop_enigma; run_recorded_channel "$2"; selective_start_enigma; echo "Channel List Done - Enigma restarted" ;;
-    6) save_favourite "$2" "$3" "$4" "Auto" "$5"; if [ "$5" = "y" ]; then backup_full_image; else echo "Full Backup Skipped"; fi; echo "Setup your Enigma Done - Favourite Saved - No Reboot" ;;
+    4) selective_stop_enigma; run_recorded_channel "$2"; selective_start_enigma; echo "Channel List Done - Enigma restarted" ;;
+    5) install_bootlogo "Auto"; save_favourite "$2" "$3" "$4" "Auto" "$5"; if [ "$5" = "y" ]; then backup_full_image; else echo "Full Backup Skipped"; fi; echo "Setup your Enigma Done - Favourite Saved - BootLogo Auto - No Reboot" ;;
   esac
 }
 
 web_setup_run() { personal_setup; }
 web_fav_run() { favourite_setup; }
-web_image_essentials_run() { image_build_essentials "web"; }
+web_bootlogo_run() { install_bootlogo "$1"; }
+bootlogo_menu_options() {
+  # V6.74: one CODE|DISPLAY|FILE per line for the manual BootLogo menu - FILE is already device-correct (Novaler or not).
+  echo "Auto|Auto (by your image + device)|$(get_bootlogo_file "$(get_bootlogo_by_image)")"
+  echo "ATV|OpenATV|$(get_bootlogo_file ATV)"
+  echo "VIX|OpenVIX|$(get_bootlogo_file VIX)"
+  echo "BH|Black Hole|$(get_bootlogo_file BH)"
+  echo "Egami|Egami|$(get_bootlogo_file Egami)"
+  echo "PLi|OpenPLi|$(get_bootlogo_file PLi)"
+  echo "PUR|PUR-E2|$(get_bootlogo_file PUR)"
+  echo "SPA|OpenSPA|$(get_bootlogo_file SPA)"
+  echo "TeamBlue|TeamBlue|$(get_bootlogo_file TeamBlue)"
+  echo "Vision|OpenVision / HDF|$(get_bootlogo_file Vision)"
+}
 
 web_smart_restore_all() {
   smart_restore_pick_latest_backup || return 1
   smart_restore_detect_mode
   echo "WEB Smart Restore - MODE: $SMART_MODE - $SMART_MODE_WHY"
   if [ "$SMART_MODE" = "FULL" ]; then personal_full_restore; return $?; fi
-  echo "WEB Smart Restore - SAFE All: Plugins THEN Files THEN BootLogo"
+  echo "WEB Smart Restore - SAFE All: Plugins THEN Files"
   CROSS_ENIGMA_STOPPED=0; RESTORE_BATCH=1
   cross_image_restore_plugins; _PRC=$?
   cross_image_restore_files; _FRC=$?
   RESTORE_BATCH=0
   echo "WEB Smart Restore All done: Plugins rc=$_PRC Files rc=$_FRC"
-  if [ "$_PRC" = "0" ] && [ "$_FRC" = "0" ]; then line; info "SAFE All - BootLogo Auto for CURRENT image ($IMAGE)"; install_bootlogo_auto; else echo "BootLogo skipped (a restore step failed)"; fi
   ask_retrieve_enigma
 }
 # V5.40: one-time auto-migration U-Script -> U-Panel. Runs at EVERY startup, fully idempotent:
@@ -14189,7 +14823,7 @@ case "$1" in
     done
     sh "__UPANEL_PATH__" --web-start-bg
     ;;
-  stop) pkill -f "u-panel-web.py" 2>/dev/null; pkill -f "u-script-web.py" 2>/dev/null ;;  # V5.41 TRANSITION
+  stop) for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then kill "${_d#/proc/}" 2>/dev/null; fi; done ;;  # V6.72: exact PIDs only, no pkill -f
   restart) $0 stop; sleep 1; $0 start ;;
   *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
 esac
@@ -14287,7 +14921,11 @@ case "$1" in
   --web-image-pin) lock_startup_check; web_image_pin "$2"; exit $?;;
   --web-setup) lock_startup_check; web_setup_run; exit $?;;
   --web-setup-step) lock_startup_check; web_setup_step "$2" "$3" "$4" "$5" "$6"; exit $?;;
-  --web-fav) lock_startup_check; web_fav_run; exit $?;; --web-image-essentials) lock_startup_check; web_image_essentials_run; exit $?;;
+  --web-basics-step) lock_startup_check; web_basics_step "$2" "$3"; exit $?;;
+  --remote-settings) lock_startup_check; remote_settings_menu; exit $?;;
+  --web-plugins-basket) lock_startup_check; web_plugins_basket "$2"; exit $?;;
+  --web-multiboot-repair-all) lock_startup_check; web_multiboot_repair_all; exit $?;;
+  --web-fav) lock_startup_check; web_fav_run; exit $?;; --web-bootlogo) lock_startup_check; web_bootlogo_run "$2"; exit $?;; --web-bootlogo-options) bootlogo_menu_options; exit 0;;
   --web-check-alerts) epg_check_alerts; exit $?;;
 esac
 # V4.15: autorefresh auto-installs on the receiver - runs BEFORE lock check / main menu
@@ -14301,56 +14939,59 @@ lock_startup_check
   menu_head_box_c "MAIN MENU"
   menu_section "INSTALLATION" "$C_TITLE_INSTALL"
   menu_item "1) Setup your Enigma"
-  menu_item "2) Ur Favourite Setup"
-  menu_item "3) Plugins Manual"
-  menu_item "4) Packages Only"
+  menu_item "2) Build With Basics"
+  menu_item "3) Ur Favourite Setup"
+  menu_item "4) Plugins Manual"
+  menu_item "5) Packages Only"
   menu_sep
   menu_section "BACKUP AND RESTORE" "$C_TITLE_BACKUP"
-  menu_item "5) Backup Your Data"
-  menu_item "6) Backup Your Files"
-  menu_item "7) Smart Restore"
-  menu_item "8) Custom Restore"
+  menu_item "6) Backup Your Data"
+  menu_item "7) Backup Your Files"
+  menu_item "8) Smart Restore"
+  menu_item "9) Custom Restore"
   menu_sep
   menu_section "ENIGMA UI" "$C_TITLE_TOOLS"
-  menu_item "9) U-Panel Channel Editor"
-  menu_item "10) U-Panel Streaming"
-  menu_item "11) U-Panel Picons"
-  menu_item "12) U-Panel EPG"
-  menu_item "13) Skin Changer"
+  menu_item "10) U-Panel Channel Editor"
+  menu_item "11) U-Panel Streaming"
+  menu_item "12) U-Panel Picons"
+  menu_item "13) U-Panel EPG"
+  menu_item "14) Skin Changer"
+  menu_item "15) Remote Control Settings"
   menu_sep
   menu_section "TOOLS & MANAGEMENT" "$C_TITLE_TOOLS"
-  menu_item "14) Multiboot Manager"
-  menu_item "15) Image Update"
-  menu_item "16) Download Image"
-  menu_item "17) Backup Image"
-  menu_item "18) Backup Manager"
-  menu_item "19) Enigma Tools"
-  menu_item "20) U-Panel Setting"; menu_item "21) Image Build with Essentials"
+  menu_item "16) Multiboot Manager"
+  menu_item "17) Image Update"
+  menu_item "18) Download Image"
+  menu_item "19) Backup Image"
+  menu_item "20) Backup Manager"
+  menu_item "21) Enigma Tools"
+  menu_item "22) U-Panel Setting"
   menu_item "e) End"
   menu_bot
   printf "Your choice: "; read CHOICE
   case "$CHOICE" in
     1) personal_setup ;;
-    2) favourite_setup ;;
-    3) plugins_manual ;;
-    4) packages_only_menu ;;
-    5) backup_plugins_then_files; printf "Press ENTER to return... "; read _back ;;
-    6) backup_files; printf "Press ENTER to return... "; read _back ;;
-    7) smart_restore_menu ;;
-    8) selective_restore_menu ;;
-    9) channel_editor_menu ;;
-    10) streaming_menu ;;
-    11) download_picons_menu ;;
-    12) emoati_epg_menu ;;
-    13) skin_changer_menu ;;
-    14) boot_slot_manager ;;
-    15) image_update_menu ;;
-    16) download_image_menu ;;
-    17) backup_full_image; printf "Press ENTER to return... "; read _back ;;
-    18) show_backup_manager ;;
-    19) show_tools_menu ;;
-    20) enigma_setting_menu ;;
-    21) image_build_essentials ;;
+    2) build_with_basics ;;
+    3) favourite_setup ;;
+    4) plugins_manual ;;
+    5) packages_only_menu ;;
+    6) backup_plugins_then_files; printf "Press ENTER to return... "; read _back ;;
+    7) backup_files; printf "Press ENTER to return... "; read _back ;;
+    8) smart_restore_menu ;;
+    9) selective_restore_menu ;;
+    10) channel_editor_menu ;;
+    11) streaming_menu ;;
+    12) download_picons_menu ;;
+    13) emoati_epg_menu ;;
+    14) skin_changer_menu ;;
+    15) remote_settings_menu ;;
+    16) boot_slot_manager ;;
+    17) image_update_menu ;;
+    18) download_image_menu ;;
+    19) backup_full_image; printf "Press ENTER to return... "; read _back ;;
+    20) show_backup_manager ;;
+    21) show_tools_menu ;;
+    22) enigma_setting_menu ;;
     e|E) ask_reboot_optional ;;
     *) wrong_choice ;;
   esac
