@@ -14,6 +14,8 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.99 (2 Dec): HOTKEY - full native Hotkey action list (EPG / InfoBar / Zap-Volume / Recording-Timeshift / Subtitles-PiP / Power / Scanning / Setup) with friendly names + groups, so every function in the image HotKey plugin is programmable from U-Panel. PLUGIN BUTTONS - a remote button can now open any installed plugin (Open Plugin) or run any EventInfo plugin function (Plugin Function, e.g. "LukaConnect - Stream EPG Event") via the new U-Panel Hotkey Bridge plugin (installed into every slot image, targets in /etc/enigma2/upanel_hotkey_bridge.conf). NEW PLUGINS - a newly installed plugin is programmable immediately: the bridge exports the plugin list at every Enigma2 start, and U-Panel also scans plugin.py files on disk. HOTKEY FIX - keymap merge base is now the PRISTINE stock keymap backup, not the already-merged stock file, so an assignment you removed (set to "none") no longer stays baked in forever. KEYBOARD FIX - the WebUI Receiver Keyboard now actually types: the uinput event struct was 24 bytes (qqHHi) but the 32-bit kernel expects 16 (llHHi), so every key was discarded; Backspace/Enter/Tab/Space/arrows/Shift keybits were never enabled, so those keys could never fire; and one failed open latched the keyboard dead until the server restarted (now retries after 30s). ENGLISH (en_GB) is the default layout tab - Arabic types only when the receiver keyboard layout is Arabic.
+# V6.97 (2 Dec): HIDE OTHER SLOTS - Multiboot Manager [9]: Enable installs a slot-agnostic boot script (S99upanel-hide-slots + flag) into the CURRENT image + EVERY other slot image. At every boot it unmounts every LABEL=linuxN partition except the running slot one, and gives it an fstab noauto entry (kills Enigma2 automount). Storage partitions (LABEL != linuxN) are NEVER touched. Disable removes script + flag + fstab lines from all images; slots reappear after reboot.
 # V6.96 (2 Dec): STORAGE HEALTH - Multiboot Manager [8] Storage Health: [1] internal flash NAND bad blocks (MTD bad_blocks + dmesg ECC errors - READ-ONLY, physical bad blocks can NEVER be repaired, only skipped by MTD/UBI), [2] slot partition scan (badblocks read-only + e2fsck -n), [3] disks SMART + kernel errors, [4] FIX slot partition (e2fsck -f -y + e2fsck -c -y marks bad blocks) - Fix REFUSES running slot + mounted partitions. Plus --web-storage-health non-interactive report. Also fixed the two remaining blind image scans (My Images + Boot Slot Manager [2]) to use the shared dynamic roots scan - they still used /media/hdd:/media/usb:/media/mmc only.
 # V6.95 (2 Dec): FLASH SCAN SEES REAL USB - upanel_flash + WebUI /images scanned only /media/hdd:/media/usb:/media/mmc top-level, so a USB mounted as /media/sda1, /media/usb1 or /media/<LABEL> (and images in a subfolder like /media/hdd/images/) were invisible - looked like "no image choice". Now both discover EVERY storage under /media from /proc/mounts + /media/*/, recurse 2 levels for .zip, canonicalize paths (same disk via /media/usb + /media/sda1 listed once). Empty result now prints the scanned storage so you can see the USB was detected.
 # V6.94 (2 Dec): FuryCaster (#46) removed from BASICS list (Basics now 19 plugins). Plugin itself NOT deleted: still #46 in PLUGINS + Streaming / IPTV category, installs fine manually. To bring it back: add 46 at the end of BASICS_PLUGINS.
@@ -56,7 +58,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.96 - U-PANEL"
+_SCRIPT_VERSION="V 6.99 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -1986,6 +1988,8 @@ def _setup_wizard_html(step):
 # Assignments: /etc/enigma2/upanel_remote.conf  |  Applied keymap override: /etc/enigma2/keymap.xml (backup .upanel-bak, Reset restores it).
 # Keymap flags: m = short press (make), l = long press. NO auto reboot - user applies with manual Restart Enigma.
 REMOTE_CONF_PATH = "/etc/enigma2/upanel_remote.conf"
+REMOTE_BRIDGE_CONF = "/etc/enigma2/upanel_hotkey_bridge.conf"
+REMOTE_PLUGINS_JSON = "/etc/enigma2/upanel_plugins.json"
 REMOTE_KEYMAP_PATH = "/etc/enigma2/keymap.xml"
 REMOTE_KEYMAP_BAK = "/etc/enigma2/keymap.xml.upanel-bak"
 REMOTE_KEYCODES = {"power": "KEY_POWER", "mute": "KEY_MUTE", "audio": "KEY_AUDIO", "subtitle": "KEY_SUBTITLE", "aspect": "KEY_ZOOM", "help": "KEY_HELP",
@@ -2096,7 +2100,65 @@ _REMOTE_FRIENDLY = {
  "showPiP": ("Picture in Picture", "صورة في صورة", "Image dans image"),
  "showVirtualKeyboard": ("Virtual Keyboard", "الكيبورد الافتراضي", "Clavier virtuel"),
  "showVKeyboard": ("Virtual Keyboard", "الكيبورد الافتراضي", "Clavier virtuel"),
+  "showEventInfoPlugins": ("Show eventinfo plugins", "Show eventinfo plugins", "Show eventinfo plugins"),
+  "showGraphicalEPG": ("Show graphical multi EPG", "Show graphical multi EPG", "Show graphical multi EPG"),
+  "showEventDetails": ("Show event details", "Show event details", "Show event details"),
+  "showEPGSearch": ("Search EPG", "Search EPG", "Search EPG"),
+  "showServicelistOrMovies": ("Show servicelist or movies", "Show servicelist or movies", "Show servicelist or movies"),
+  "enableDigitalDownmix": ("Enable digital downmix", "Enable digital downmix", "Enable digital downmix"),
+  "disableDigitalDownmix": ("Disable digital downmix", "Disable digital downmix", "Disable digital downmix"),
+  "historyNext": ("History next", "History next", "History next"),
+  "instantRecord": ("Instant record", "Instant record", "Instant record"),
+  "activateTimeshiftEnd": ("Activate time shift End", "Activate time shift End", "Activate time shift End"),
+  "startTimeshift": ("Start time shift", "Start time shift", "Start time shift"),
+  "stopTimeshift": ("Stop time shift", "Stop time shift", "Stop time shift"),
+  "showSubserviceSelection": ("Show subservice selection", "Show subservice selection", "Show subservice selection"),
+  "showSubtitleSelection": ("Show subtitle selection", "Show subtitle selection", "Show subtitle selection"),
+  "letterboxZoom": ("LetterBox zoom", "LetterBox zoom", "LetterBox zoom"),
+  "seekbar": ("SeekBar", "SeekBar", "SeekBar"),
+  "swapPiP": ("Swap PiP", "Swap PiP", "Swap PiP"),
+  "movePiP": ("Move PiP", "Move PiP", "Move PiP"),
+  "togglePiPzap": ("Toggle PiPzap", "Toggle PiPzap", "Toggle PiPzap"),
+  "cyclePiP": ("Cycle PiP(zap)", "Cycle PiP(zap)", "Cycle PiP(zap)"),
+  "activateHbbTV": ("Activate HbbTV (RED button)", "Activate HbbTV (RED button)", "Activate HbbTV (RED button)"),
+  "showMultiBootManager": ("MultiBoot Manager", "MultiBoot Manager", "MultiBoot Manager"),
+  "power_down": ("Standby", "Standby", "Standby"),
+  "power_restart": ("Restart", "Restart", "Restart"),
+  "restartEnigma": ("Restart enigma", "Restart enigma", "Restart enigma"),
+  "deepStandby": ("Deep Standby", "Deep Standby", "Deep Standby"),
+  "showSleepTimer": ("SleepTimer", "SleepTimer", "SleepTimer"),
+  "showScheduler": ("Scheduler", "Scheduler", "Scheduler"),
+  "showTunerConfiguration": ("Tuner Configuration", "Tuner Configuration", "Tuner Configuration"),
+  "showManualScan": ("Manual Scan", "Manual Scan", "Manual Scan"),
+  "showAutomaticScan": ("Automatic Scan", "Automatic Scan", "Automatic Scan"),
+  "showAutoBouquetsMaker": ("AutoBouquetsMaker", "AutoBouquetsMaker", "AutoBouquetsMaker"),
+  "showBlindScan": ("Blind scan", "Blind scan", "Blind scan"),
+  "showSignalFinder": ("Signal Finder", "Signal Finder", "Signal Finder"),
+  "showHotkeySettings": ("Hotkey Settings", "Hotkey Settings", "Hotkey Settings"),
+  "showSoftwareUpdate": ("Software Update", "Software Update", "Software Update"),
+  "showSoftcamSetup": ("Softcam Setup", "Softcam Setup", "Softcam Setup"),
+  "showVideoSetup": ("Videosetup", "Videosetup", "Videosetup"),
+  "showNetworkMenu": ("Network menu", "Network menu", "Network menu"),
+  "showChannelInfo": ("Channel Info", "Channel Info", "Channel Info"),
+  "showPluginBrowser": ("Plugin Browser", "Plugin Browser", "Plugin Browser"),
 }
+_REMOTE_GROUP = {}
+for _a in ["showEPG", "showSingleEPG", "showMultiEPG", "showGraphicalEPG", "showEventInfo", "showEventInfoPlugins", "showEventDetails", "showEPGSearch"]:
+    _REMOTE_GROUP[_a] = "EPG"
+for _a in ["mainMenu", "showHelp", "showExtensionSelection", "showInfobar", "showChannelSelection", "showFavourites", "showSatellites", "showBouquets", "showProviders", "showTimerList", "showMovies", "showRecordings", "showMediaPlayer", "showRadio", "showTv", "showAudio", "showSubtitles", "showTeletext"]:
+    _REMOTE_GROUP[_a] = "InfoBar"
+for _a in ["zapUp", "zapDown", "volumeUp", "volumeDown", "volumeMute", "historyBack", "historyNext", "enableDigitalDownmix", "disableDigitalDownmix", "showServicelistOrMovies"]:
+    _REMOTE_GROUP[_a] = "Zap / Volume"
+for _a in ["instantRecord", "activateTimeshiftEnd", "startTimeshift", "stopTimeshift"]:
+    _REMOTE_GROUP[_a] = "Recording / Timeshift"
+for _a in ["showSubservices", "showSubserviceSelection", "showSubtitleSelection", "letterboxZoom", "seekbar", "showPiP", "swapPiP", "movePiP", "togglePiPzap", "cyclePiP", "activateHbbTV", "showMultiBootManager"]:
+    _REMOTE_GROUP[_a] = "Subtitles / PiP"
+for _a in ["power_up", "power_long", "power_down", "power_restart", "restartEnigma", "deepStandby", "showSleepTimer", "showScheduler"]:
+    _REMOTE_GROUP[_a] = "Power"
+for _a in ["showTunerConfiguration", "showManualScan", "showAutomaticScan", "showAutoBouquetsMaker", "showBlindScan", "showSignalFinder"]:
+    _REMOTE_GROUP[_a] = "Scanning"
+for _a in ["showHotkeySettings", "showSoftwareUpdate", "showSoftcamSetup", "showVideoSetup", "showNetworkMenu", "showPluginBrowser", "showChannelInfo"]:
+    _REMOTE_GROUP[_a] = "Setup"
 def _remote_stock_actions():
     global _REMOTE_STOCK_CACHE
     if _REMOTE_STOCK_CACHE is not None:
@@ -2115,19 +2177,60 @@ def _remote_stock_actions():
         pass
     _REMOTE_STOCK_CACHE = _out
     return _out
+def _remote_plugin_options():
+    # Plugins + EventInfo functions. Primary source: the bridge plugin JSON
+    # (exported at every Enigma2 start). Fallback: scan plugin.py files on
+    # disk, classifying each PluginDescriptor by its nearest where= - so a
+    # NEWLY installed plugin is programmable immediately, before any restart.
+    _data = {}
+    try:
+        import json as _j
+        with open(REMOTE_PLUGINS_JSON) as _f:
+            _data = _j.load(_f)
+    except Exception:
+        _data = {}
+    if not _data.get("plugins") and not _data.get("eventinfo"):
+        try:
+            import glob as _g, re as _re
+            _pl, _ev = set(), set()
+            for _pf in _g.glob("/usr/lib/enigma2/python/Plugins/*/*/plugin.py"):
+                try:
+                    _txt = open(_pf, errors="ignore").read()
+                except Exception:
+                    continue
+                for _m in _re.finditer(r'name\s*=\s*"([^"]+)"', _txt):
+                    _nm = _m.group(1); _p = _m.start()
+                    _wb = _re.findall(r'where\s*=\s*PluginDescriptor\.(\w+)', _txt[max(0, _p - 1500):_p])
+                    _wa = _re.findall(r'where\s*=\s*PluginDescriptor\.(\w+)', _txt[_p:_p + 1500])
+                    _w = _wb[-1] if _wb else (_wa[0] if _wa else "")
+                    if _w == "WHERE_EVENTINFO":
+                        _ev.add(_nm)
+                    elif _w in ("WHERE_PLUGINMENU", "WHERE_EXTENSIONSMENU", ""):
+                        _pl.add(_nm)
+            _data = {"plugins": sorted(_pl), "eventinfo": sorted(_ev)}
+        except Exception:
+            _data = {}
+    _out = []
+    for _n in _data.get("plugins", []):
+        _out.append(("openplugin:" + _n, "Open Plugin: " + _n, "فتح بلوجن: " + _n, "Ouvrir plugin : " + _n, "Open Plugin"))
+    for _n in _data.get("eventinfo", []):
+        _out.append(("eventinfo:" + _n, "Plugin Function: " + _n, "وظيفة بلوجن: " + _n, "Fonction plugin : " + _n, "Plugin Function (EPG)"))
+    return _out
 def _remote_action_options():
-    _opts = [("none", "No Action / Default", "بدون تغيير / افتراضي", "Aucune action / Défaut")]
+    _opts = [("none", "No Action / Default", "بدون تغيير / افتراضي", "Aucune action / Défaut", "")]
     for _a in sorted(_remote_stock_actions()):
         _f = _REMOTE_FRIENDLY.get(_a)
         if _f:
-            _opts.append((_a,) + _f)
+            _opts.append((_a,) + _f + (_REMOTE_GROUP.get(_a, "Enigma Actions"),))
         else:
-            _opts.append((_a, _a, _a, _a))
+            _opts.append((_a, _a, _a, _a, "Enigma Actions"))
+    _opts.extend(_remote_plugin_options())
     return _opts
 def _remote_keymap_xml(_assign):
     _stock = _remote_stock_actions()
     _skipped = []
     _wanted = []
+    _plugin_wanted = []
     for _k in sorted(_assign):
         try:
             _keyid, _press = _k.split("|", 1)
@@ -2136,6 +2239,10 @@ def _remote_keymap_xml(_assign):
         _kc = REMOTE_KEYCODES.get(_keyid)
         _action = _assign[_k]
         if not _kc or not _action or _action == "none":
+            continue
+        if _action.startswith("openplugin:") or _action.startswith("eventinfo:"):
+            _flag = "m" if _press == "short" else "l"
+            _plugin_wanted.append((_kc, _flag, _action))
             continue
         _ctxs = _stock.get(_action)
         if not _ctxs:
@@ -2147,16 +2254,14 @@ def _remote_keymap_xml(_assign):
         _flag = "m" if _press == "short" else "l"
         for _ctx in _ctxs:
             _wanted.append((_ctx, _kc, _action, _flag))
-    # V6.86 MERGE: start from the STOCK keymap (/usr/share/enigma2/keymap.xml - the
-    # file Enigma2 actually loads), keep ALL default mappings, and replace only
-    # the assigned keys (same id removed from the context AND from any <device>
-    # block inside it, so a device-specific stock binding cannot shadow ours).
-    # The old code wrote a file with ONLY the assigned keys to /etc/enigma2/ -
-    # on images that ignore that file the hotkey never applied, on images that
-    # load it as the whole keymap every default key was lost.
+    # V6.99 HOTKEY FIX: merge base MUST be the PRISTINE stock keymap (the
+    # .upanel-bak backup), NOT the current stock file. The current stock file
+    # is already a merged file from the previous save, so an assignment you
+    # REMOVED (set to "none") stayed baked into it forever.
     try:
         import xml.etree.ElementTree as _et
-        _root = _et.parse("/usr/share/enigma2/keymap.xml").getroot()
+        _base = REMOTE_KEYMAP_STOCK_BAK if os.path.exists(REMOTE_KEYMAP_STOCK_BAK) else REMOTE_KEYMAP_STOCK
+        _root = _et.parse(_base).getroot()
         _maps = {}
         for _m in _root.iter("map"):
             _maps[_m.get("context")] = _m
@@ -2172,20 +2277,38 @@ def _remote_keymap_xml(_assign):
                     _dev.remove(_old)
             _nk = _et.SubElement(_m, "key")
             _nk.set("id", _kc); _nk.set("mapto", _action); _nk.set("flags", _flag)
-        _xml = "<!-- U-Panel Remote Control Settings - merged keymap (stock defaults + your assignments). Reset in Remote Control Settings restores the stock backup. -->\n" + _et.tostring(_root, encoding="unicode")
+        _bridge = []
+        for _i, (_kc, _flag, _target) in enumerate(_plugin_wanted):
+            for _m in _root.iter("map"):
+                for _old in [x for x in _m.findall("key") if x.get("id") == _kc]:
+                    _m.remove(_old)
+                for _dev in _m.findall("device"):
+                    for _old in [x for x in _dev.findall("key") if x.get("id") == _kc]:
+                        _dev.remove(_old)
+            _bm = _maps.get("U-PanelHotkeyActions")
+            if _bm is None:
+                _bm = _et.SubElement(_root, "map", {"context": "U-PanelHotkeyActions"})
+                _maps["U-PanelHotkeyActions"] = _bm
+            _nk = _et.SubElement(_bm, "key")
+            _nk.set("id", _kc); _nk.set("mapto", "upanel_hotkey_%d" % _i); _nk.set("flags", _flag)
+            _bridge.append("upanel_hotkey_%d = %s" % (_i, _target))
+        _xml = "<!-- U-Panel Remote Control Settings - merged keymap (stock defaults + your assignments). -->\n" + _et.tostring(_root, encoding="unicode")
     except Exception:
         _by_ctx = {}
         for _ctx, _kc, _action, _flag in _wanted:
-            _by_ctx.setdefault(_ctx, []).append('  <key id="%s" mapto="%s" flags="%s" />' % (_kc, _action, _flag))
-        _body = []
-        for _ctx in sorted(_by_ctx):
-            _body.append('<map context="%s">' % _ctx)
-            _body.extend(_by_ctx[_ctx])
-            _body.append('</map>')
-        _xml = "<!-- U-Panel Remote Control Settings - keymap override (stock keymap unreadable, assigned keys only). -->\n<keymap>\n" + "\n".join(_body) + "\n</keymap>\n"
-    return (_xml, _skipped)
-REMOTE_KEYMAP_STOCK = "/usr/share/enigma2/keymap.xml"
-REMOTE_KEYMAP_STOCK_BAK = "/usr/share/enigma2/keymap.xml.upanel-bak"
+            _by_ctx.setdefault(_ctx, []).append('  <key id="' + _kc + '" mapto="' + _action + '" flags="' + _flag + '" />')
+        _bridge = []
+        for _i, (_kc, _flag, _target) in enumerate(_plugin_wanted):
+            _by_ctx.setdefault("U-PanelHotkeyActions", []).append('  <key id="' + _kc + '" mapto="upanel_hotkey_' + str(_i) + '" flags="' + _flag + '" />')
+            _bridge.append("upanel_hotkey_%d = %s" % (_i, _target))
+        _body = ["<!-- U-Panel Remote Control Settings - keymap override (stock keymap unreadable, assigned keys only). -->", "<keymap>"]
+        for _c in sorted(_by_ctx):
+            _body.append('<map context="' + _c + '">')
+            _body.extend(_by_ctx[_c])
+            _body.append("</map>")
+        _body.append("</keymap>")
+        _xml = chr(10).join(_body) + chr(10)
+    return (_xml, _skipped, _bridge)
 def _remote_settings_write(_assign):
     try:
         if not os.path.exists(REMOTE_KEYMAP_BAK) and os.path.exists(REMOTE_KEYMAP_PATH):
@@ -2205,16 +2328,33 @@ def _remote_settings_write(_assign):
                 _f.write("%s=%s\n" % (_k, _assign[_k]))
     except Exception:
         pass
+    _skipped = []
     try:
-        _xml, _skipped = _remote_keymap_xml(_assign)
+        _xml, _skipped, _bridge = _remote_keymap_xml(_assign)
         with open(REMOTE_KEYMAP_PATH, "w") as _f:
             _f.write(_xml)
         with open(REMOTE_KEYMAP_STOCK, "w") as _f:
             _f.write(_xml)
+        with open(REMOTE_BRIDGE_CONF, "w") as _f:
+            _f.write("# U-Panel Hotkey Bridge targets - one per remote button (openplugin: / eventinfo:).\n")
+            for _ln in _bridge:
+                _f.write(_ln + "\n")
+        # Install the bridge plugin into this image + every slot image, so a
+        # plugin/function button works no matter which slot is booted.
+        try:
+            import subprocess as _sp
+            _sp.run(["sh", SCRIPT, "--web-install-hotkey-bridge"], timeout=120)
+        except Exception:
+            pass
     except Exception:
         _skipped = []
     return _skipped
 def _remote_settings_reset():
+    try:
+        if os.path.exists(REMOTE_BRIDGE_CONF):
+            os.remove(REMOTE_BRIDGE_CONF)
+    except Exception:
+        pass
     try:
         if os.path.exists(REMOTE_KEYMAP_BAK):
             import shutil as _sh
@@ -2241,6 +2381,23 @@ def _remote_action_label(_val):
         if _a[0] == _val:
             return _a[_idx] or _a[1]
     return _val
+def _remote_options_html(_assign, _keyid, _press, _gidx):
+    _cur = _assign.get(_keyid + "|" + _press, "none")
+    _html = ""
+    _grp = None
+    for _a in _remote_action_options():
+        _g = _a[4] if len(_a) > 4 else "Enigma Actions"
+        if _g != _grp:
+            if _grp is not None:
+                _html += "</optgroup>"
+            if _g:
+                _html += "<optgroup label='%s'>" % html.escape(_g)
+            _grp = _g
+        _sel = " selected" if _cur == _a[0] else ""
+        _html += "<option value='%s'%s>%s</option>" % (html.escape(_a[0], quote=True), _sel, html.escape(_a[_gidx]))
+    if _grp is not None:
+        _html += "</optgroup>"
+    return _html
 def _remote_settings_html(_profile, _saved=False, _reset=False):
     _assign = _remote_assignments_load()
     _det = _remote_profile_detect()
@@ -2265,13 +2422,9 @@ def _remote_settings_html(_profile, _saved=False, _reset=False):
             if _kind == "kbd":
                 _blabel += " [Keyboard]"
             _body += "<div style='margin:6px 0'><b>%s</b><br><span class='small'>%s:</span> <select name='short_%s'>" % (_blabel, _tr("Short Press"), _keyid)
-            for _a in _remote_action_options():
-                _sel = " selected" if _assign.get(_keyid + "|short", "none") == _a[0] else ""
-                _body += "<option value='%s'%s>%s</option>" % (_a[0], _sel, _a[_gidx])
+            _body += _remote_options_html(_assign, _keyid, "short", _gidx)
             _body += "</select> &nbsp; <span class='small'>%s:</span> <select name='long_%s'>" % (_tr("Long Press"), _keyid)
-            for _a in _remote_action_options():
-                _sel = " selected" if _assign.get(_keyid + "|long", "none") == _a[0] else ""
-                _body += "<option value='%s'%s>%s</option>" % (_a[0], _sel, _a[_gidx])
+            _body += _remote_options_html(_assign, _keyid, "long", _gidx)
             _body += "</select></div>"
         _body += "</div>"
     _body += "<button>%s</button></form><a href='/panel'>%s</a>" % (_tr("Save Remote Settings"), _tr("Back to Panel"))
@@ -2725,7 +2878,7 @@ def run_job(job):
     if not resolve_script():
         job["output"] = ("SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.\n"
                          "Run the script once from its real location, e.g.\n"
-                         "  sh /etc/enigma2/U-Panel-V6.96.sh\n"
+                         "  sh /etc/enigma2/U-Panel-V6.97.sh\n"
                          "then reload this page. No command was executed.\n")
         job["status"] = "done"
         return
@@ -3169,15 +3322,21 @@ def openwebif_status():
 # they type correctly when the receiver keyboard language is Arabic.
 _KBD_DEV = None
 _KBD_DEAD = False
+_KBD_DEAD_AT = 0
 _KBD_KEYCODES = {"a": 30, "b": 48, "c": 46, "d": 32, "e": 18, "f": 33, "g": 34, "h": 35, "i": 23, "j": 36, "k": 37, "l": 38, "m": 50, "n": 49, "o": 24, "p": 25, "q": 16, "r": 19, "s": 31, "t": 20, "u": 22, "v": 47, "w": 17, "x": 45, "y": 21, "z": 44, "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 10, "0": 11, "grave": 41, "minus": 12, "equal": 13, "lbracket": 26, "rbracket": 27, "semicolon": 39, "apostrophe": 40, "backslash": 43, "comma": 51, "dot": 52, "slash": 53}
 _KBD_AR = {"ض": ("q", False), "ص": ("w", False), "ث": ("e", False), "ق": ("r", False), "ف": ("t", False), "غ": ("y", False), "ع": ("u", False), "ه": ("i", False), "خ": ("o", False), "ح": ("p", False), "ج": ("lbracket", False), "د": ("rbracket", False), "ش": ("a", False), "س": ("s", False), "ي": ("d", False), "ب": ("f", False), "ل": ("g", False), "ا": ("h", False), "ت": ("j", False), "ن": ("k", False), "م": ("l", False), "ؤ": ("semicolon", False), "ة": ("apostrophe", False), "ئ": ("z", False), "ء": ("x", False), "ر": ("v", False), "لا": ("b", False), "ى": ("n", False), "و": ("comma", False), "ز": ("dot", False), "ظ": ("slash", False), "ذ": ("grave", False), "أ": ("h", True), "ـ": ("j", True), "؟": ("grave", True)}
 _KBD_SYM = {"!": ("1", True), "@": ("2", True), "#": ("3", True), "$": ("4", True), "%": ("5", True), "^": ("6", True), "&": ("7", True), "*": ("8", True), "(": ("9", True), ")": ("0", True), "_": ("minus", True), "+": ("equal", True), ":": ("semicolon", True), '"': ("apostrophe", True), "?": ("slash", True), "<": ("comma", True), ">": ("dot", True), "{": ("lbracket", True), "}": ("rbracket", True), "|": ("backslash", True), "~": ("grave", True)}
 def _kbd_open():
-    global _KBD_DEV, _KBD_DEAD
+    global _KBD_DEV, _KBD_DEAD, _KBD_DEAD_AT
     if _KBD_DEV is not None: return True
-    if _KBD_DEAD: return False
+    if _KBD_DEAD:
+        # V6.99: one failed open used to latch the keyboard dead until the
+        # whole server restarted - retry after 30s instead.
+        import time as _t0
+        if _t0.time() - _KBD_DEAD_AT < 30: return False
+        _KBD_DEAD = False
     try:
-        import fcntl as _fc, struct as _st, subprocess as _sp
+        import fcntl as _fc, struct as _st, subprocess as _sp, time as _t1
         try: _fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
         except OSError:
             try: _sp.run(["modprobe", "uinput"], timeout=10)
@@ -3187,7 +3346,10 @@ def _kbd_open():
         # the ioctl arg VALUE itself, not a pointer - pass plain ints, never
         # packed bytes (bytes pass a pointer -> EINVAL -> dead keyboard).
         _fc.ioctl(_fd, 0x40045564, 1)
-        for _c in sorted(set(_KBD_KEYCODES.values())):
+        # V6.99: keybits for EVERY code we may send - letters/digits AND the
+        # special keys (Backspace/Enter/Tab/Space/arrows) AND Shift (42).
+        # A key whose bit was never set is silently dropped by the kernel.
+        for _c in sorted(set(_KBD_KEYCODES.values()) | {14, 15, 28, 42, 57, 105, 106}):
             _fc.ioctl(_fd, 0x40045565, _c)
         _dev = _st.pack("80s", b"U-Panel-Keyboard") + _st.pack("HHHH", 3, 0x1234, 0x5678, 1) + _st.pack("i", 0) + b"\x00" * (64 * 4 * 4)
         os.write(_fd, _dev)
@@ -3197,10 +3359,20 @@ def _kbd_open():
     except Exception:
         _KBD_DEV = None
         _KBD_DEAD = True
+        try:
+            import time as _t2
+            _KBD_DEAD_AT = _t2.time()
+        except Exception:
+            pass
         return False
 def _kbd_event(_type, _code, _val):
     import struct as _st
-    os.write(_KBD_DEV, _st.pack("qqHHi", 0, 0, _type, _code, _val))
+        # V6.99: input_event is 16 bytes on a 32-bit kernel (timeval = 2 x 4-byte
+    # long) and 24 on 64-bit. "qqHHi" is ALWAYS 24 bytes, so on the 32-bit
+    # receiver every key event was malformed and the kernel dropped it -
+    # the keyboard never typed. "llHHi" uses the native long: 16 on 32-bit,
+    # 24 on 64-bit - correct on both.
+    os.write(_KBD_DEV, _st.pack("llHHi", 0, 0, _type, _code, _val))
 def _kbd_press(_code, _shift=False):
     if not _kbd_open(): return False
     try:
@@ -3521,12 +3693,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.96"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.99"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
             if not _sp:
-                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.96.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
+                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.97.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
             def _do_restart():
                 time.sleep(2)
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4523,7 +4695,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.96").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.99").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -4942,7 +5114,7 @@ class H(BaseHTTPRequestHandler):
                    "</style>") + "<style>.kbd-display{min-height:52px;padding:12px;margin-bottom:8px;background:#000;border:1px solid rgba(255,255,255,.25);border-radius:12px;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:6px 2px 10px;line-height:1.6}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:11px 2px;font-size:19px}.kbgrid .rgrid{margin-top:3px !important;gap:4px !important}</style>"
             body = "<h1>Receiver Keyboard</h1>" + css + "<div class='remotebox' style='margin-top:8px'>"
             body += "<div id='kbdecho' class='kbd-display' dir='auto'></div>"
-            body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا - الحروف بتتكتب على الرسيفر. للعربي لازم لغة كيبورد الرسيفر تكون عربي.</div>"
+            body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا. الانجليزي بيكتب بلغة كيبورد الرسيفر (en_GB). العربي بيكتب بس لو لغة كيبورد الرسيفر عربي.</div>"
             body += "<div id='kbdver' class='kbd-note'>السيرفر اللي شغال دلوقتي: " + html.escape(os.environ.get("U_PANEL_VERSION", "?")) + " - لو لقيت رقم اقل من V6.55 دوس <a href='/restart-server'>إعادة تشغيل السيرفر</a> واستنى 6 ثواني واعمل ريفريش.</div>"
             body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr'><button type='button' class='rbtn laybtn c-ok' id='btn-en' data-lay='en'>EN</button><button type='button' class='rbtn laybtn' id='btn-ar' data-lay='ar'>عربي</button><button type='button' class='rbtn laybtn' id='btn-num' data-lay='num'>123</button></div>"
             body += "<div id='kb-en' class='kbgrid'>"
@@ -5860,7 +6032,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.96"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.99"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -10255,6 +10427,7 @@ finish_two_choices() {
 # V6.82 NEW: Remote Control Settings - Novaler profile (49 buttons, exact Novaler remote) + Generic profile (standard Enigma2 remote).
 # Assignments: /etc/enigma2/upanel_remote.conf | keymap override: /etc/enigma2/keymap.xml (backup .upanel-bak, Reset restores it). NO auto reboot.
 REMOTE_CONF="/etc/enigma2/upanel_remote.conf"
+REMOTE_BRIDGE_CONF="/etc/enigma2/upanel_hotkey_bridge.conf"
 REMOTE_KEYMAP="/etc/enigma2/keymap.xml"
 REMOTE_KEYMAP_BAK="/etc/enigma2/keymap.xml.upanel-bak"
 remote_profile_detect() {
@@ -10278,7 +10451,7 @@ remote_actions_list() {
   if command -v python3 >/dev/null 2>&1 && [ -f /usr/share/enigma2/keymap.xml ]; then
     _out=$(python3 - <<'PYEOF'
 import xml.etree.ElementTree as ET
-F = {"mainMenu": "Open Menu", "showEPG": "Open EPG", "showSingleEPG": "Single EPG", "showMultiEPG": "Multi EPG", "showEventInfo": "Show Info", "showEventInfoPlugin": "Info Plugin", "showMovies": "Open Recordings / Movies", "showRadio": "Open Radio", "showTv": "Open TV", "showFavourites": "Open Favourites", "showSatellites": "Open Satellites", "showProviders": "Open Providers", "showBouquets": "Open Bouquets", "showChannelSelection": "Open Channel List", "showTimerList": "Open Timers", "showRecordings": "Open Recordings", "showMediaPlayer": "Open Media Player", "volumeUp": "Volume Up", "volumeDown": "Volume Down", "volumeMute": "Mute / Unmute", "zapUp": "Zap Up", "zapDown": "Zap Down", "historyBack": "Previous Channel", "showHelp": "Help", "showExtensionSelection": "Extensions", "showAudio": "Audio Track", "showSubtitles": "Toggle Subtitles", "showSubservices": "Subservices", "showTeletext": "Teletext", "power_up": "Power / Standby", "power_long": "Power Long Press", "showInfobar": "Show Infobar", "showPiP": "Picture in Picture", "showVirtualKeyboard": "Virtual Keyboard", "showVKeyboard": "Virtual Keyboard"}
+F = {"mainMenu": "Open Menu", "showEPG": "Open EPG", "showSingleEPG": "Single EPG", "showMultiEPG": "Multi EPG", "showEventInfo": "Show Info", "showEventInfoPlugin": "Info Plugin", "showMovies": "Open Recordings / Movies", "showRadio": "Open Radio", "showTv": "Open TV", "showFavourites": "Open Favourites", "showSatellites": "Open Satellites", "showProviders": "Open Providers", "showBouquets": "Open Bouquets", "showChannelSelection": "Open Channel List", "showTimerList": "Open Timers", "showRecordings": "Open Recordings", "showMediaPlayer": "Open Media Player", "volumeUp": "Volume Up", "volumeDown": "Volume Down", "volumeMute": "Mute / Unmute", "zapUp": "Zap Up", "zapDown": "Zap Down", "historyBack": "Previous Channel", "showHelp": "Help", "showExtensionSelection": "Extensions", "showAudio": "Audio Track", "showSubtitles": "Toggle Subtitles", "showSubservices": "Subservices", "showTeletext": "Teletext", "power_up": "Power / Standby", "power_long": "Power Long Press", "showInfobar": "Show Infobar", "showPiP": "Picture in Picture", "showVirtualKeyboard": "Virtual Keyboard", "showVKeyboard": "Virtual Keyboard", "showEventInfoPlugins": "Show eventinfo plugins", "showGraphicalEPG": "Show graphical multi EPG", "showEventDetails": "Show event details", "showEPGSearch": "Search EPG", "showServicelistOrMovies": "Show servicelist or movies", "enableDigitalDownmix": "Enable digital downmix", "disableDigitalDownmix": "Disable digital downmix", "historyNext": "History next", "instantRecord": "Instant record", "activateTimeshiftEnd": "Activate time shift End", "startTimeshift": "Start time shift", "stopTimeshift": "Stop time shift", "showSubserviceSelection": "Show subservice selection", "showSubtitleSelection": "Show subtitle selection", "letterboxZoom": "LetterBox zoom", "seekbar": "SeekBar", "swapPiP": "Swap PiP", "movePiP": "Move PiP", "togglePiPzap": "Toggle PiPzap", "cyclePiP": "Cycle PiP(zap)", "activateHbbTV": "Activate HbbTV (RED button)", "showMultiBootManager": "MultiBoot Manager", "power_down": "Standby", "power_restart": "Restart", "restartEnigma": "Restart enigma", "deepStandby": "Deep Standby", "showSleepTimer": "SleepTimer", "showScheduler": "Scheduler", "showTunerConfiguration": "Tuner Configuration", "showManualScan": "Manual Scan", "showAutomaticScan": "Automatic Scan", "showAutoBouquetsMaker": "AutoBouquetsMaker", "showBlindScan": "Blind scan", "showSignalFinder": "Signal Finder", "showHotkeySettings": "Hotkey Settings", "showSoftwareUpdate": "Software Update", "showSoftcamSetup": "Softcam Setup", "showVideoSetup": "Videosetup", "showNetworkMenu": "Network menu", "showChannelInfo": "Channel Info", "showPluginBrowser": "Plugin Browser"}
 try:
     r = ET.parse("/usr/share/enigma2/keymap.xml").getroot()
     acts = set()
@@ -10289,6 +10462,34 @@ try:
     print("none|No Action / Default")
     for a in sorted(acts):
         print(a + "|" + F.get(a, a))
+    # Plugins + EventInfo functions (same source as the WebUI: bridge JSON,
+    # fallback = scan plugin.py files, classify by nearest where=).
+    try:
+        import json as _j, glob as _g, re as _re
+        _data = {}
+        try:
+            _data = _j.load(open("/etc/enigma2/upanel_plugins.json"))
+        except Exception:
+            _data = {}
+        if not _data.get("plugins") and not _data.get("eventinfo"):
+            _pl, _ev = set(), set()
+            for _pf in _g.glob("/usr/lib/enigma2/python/Plugins/*/*/plugin.py"):
+                try: _txt = open(_pf, errors="ignore").read()
+                except Exception: continue
+                for _m in _re.finditer(r'name\s*=\s*"([^"]+)"', _txt):
+                    _nm = _m.group(1); _p = _m.start()
+                    _wb = _re.findall(r'where\s*=\s*PluginDescriptor\.(\w+)', _txt[max(0, _p-1500):_p])
+                    _wa = _re.findall(r'where\s*=\s*PluginDescriptor\.(\w+)', _txt[_p:_p+1500])
+                    _w = _wb[-1] if _wb else (_wa[0] if _wa else "")
+                    if _w == "WHERE_EVENTINFO": _ev.add(_nm)
+                    elif _w in ("WHERE_PLUGINMENU", "WHERE_EXTENSIONSMENU", ""): _pl.add(_nm)
+            _data = {"plugins": sorted(_pl), "eventinfo": sorted(_ev)}
+        for _n in _data.get("plugins", []):
+            print("openplugin:" + _n + "|Open Plugin: " + _n)
+        for _n in _data.get("eventinfo", []):
+            print("eventinfo:" + _n + "|Plugin Function: " + _n)
+    except Exception:
+        pass
 except Exception:
     pass
 PYEOF
@@ -10341,6 +10542,8 @@ remote_write_keymap() {
   # Enigma2 actually loads) + write the same merged file to /etc/enigma2/keymap.xml.
   # Old code wrote assigned-keys-only to /etc - hotkey never applied on images
   # that ignore /etc, and defaults were lost on images that load it as full keymap.
+  # V6.99: merge base is the PRISTINE stock backup (see web code) + plugin targets
+  # (openplugin: / eventinfo:) go through the Hotkey Bridge.
   [ -f "$REMOTE_KEYMAP" ] && [ ! -f "$REMOTE_KEYMAP_BAK" ] && cp "$REMOTE_KEYMAP" "$REMOTE_KEYMAP_BAK" 2>/dev/null
   [ -f /usr/share/enigma2/keymap.xml ] && [ ! -f /usr/share/enigma2/keymap.xml.upanel-bak ] && cp /usr/share/enigma2/keymap.xml /usr/share/enigma2/keymap.xml.upanel-bak 2>/dev/null
   command -v python3 >/dev/null 2>&1 || { echo "python3 missing - remote keymap not written"; return 1; }
@@ -10360,6 +10563,7 @@ try:
 except Exception:
     pass
 wanted = []
+plugin = []
 skipped = []
 try:
     lines = open(conf).read().splitlines()
@@ -10377,6 +10581,10 @@ for ln in lines:
     kc = KC.get(keyid)
     if not kc or not v or v == "none":
         continue
+    if v.startswith("openplugin:") or v.startswith("eventinfo:"):
+        flag = "m" if press == "short" else "l"
+        plugin.append((kc, flag, v))
+        continue
     ctxs = stock.get(v)
     if not ctxs:
         if stock:
@@ -10388,7 +10596,9 @@ for ln in lines:
     for c in ctxs:
         wanted.append((c, kc, v, flag))
 try:
-    root = ET.parse("/usr/share/enigma2/keymap.xml").getroot()
+    import os as _os2
+    _base = "/usr/share/enigma2/keymap.xml.upanel-bak" if _os2.path.exists("/usr/share/enigma2/keymap.xml.upanel-bak") else "/usr/share/enigma2/keymap.xml"
+    root = ET.parse(_base).getroot()
     maps = {}
     for m in root.iter("map"):
         maps[m.get("context")] = m
@@ -10404,11 +10614,30 @@ try:
                 dev.remove(old)
         nk = ET.SubElement(mp, "key")
         nk.set("id", kc); nk.set("mapto", act); nk.set("flags", flag)
+    bridge = []
+    for i, (kc, flag, target) in enumerate(plugin):
+        for m in root.iter("map"):
+            for old in [x for x in m.findall("key") if x.get("id") == kc]:
+                m.remove(old)
+            for dev in m.findall("device"):
+                for old in [x for x in dev.findall("key") if x.get("id") == kc]:
+                    dev.remove(old)
+        bm = maps.get("U-PanelHotkeyActions")
+        if bm is None:
+            bm = ET.SubElement(root, "map", {"context": "U-PanelHotkeyActions"})
+            maps["U-PanelHotkeyActions"] = bm
+        nk = ET.SubElement(bm, "key")
+        nk.set("id", kc); nk.set("mapto", "upanel_hotkey_%d" % i); nk.set("flags", flag)
+        bridge.append("upanel_hotkey_%d = %s" % (i, target))
     xml = "<!-- U-Panel Remote Control Settings - merged keymap (stock defaults + your assignments). -->\n" + ET.tostring(root, encoding="unicode")
 except Exception:
     byctx = {}
     for ctx, kc, act, flag in wanted:
         byctx.setdefault(ctx, []).append('  <key id="' + kc + '" mapto="' + act + '" flags="' + flag + '" />')
+    bridge = []
+    for i, (kc, flag, target) in enumerate(plugin):
+        byctx.setdefault("U-PanelHotkeyActions", []).append('  <key id="' + kc + '" mapto="upanel_hotkey_' + str(i) + '" flags="' + flag + '" />')
+        bridge.append("upanel_hotkey_%d = %s" % (i, target))
     body = ["<!-- U-Panel Remote Control Settings - keymap override (stock keymap unreadable, assigned keys only). -->", "<keymap>"]
     for c in sorted(byctx):
         body.append('<map context="' + c + '">')
@@ -10418,6 +10647,10 @@ except Exception:
     xml = chr(10).join(body) + chr(10)
 open(out, "w").write(xml)
 open("/usr/share/enigma2/keymap.xml", "w").write(xml)
+with open("/etc/enigma2/upanel_hotkey_bridge.conf", "w") as _bf:
+    _bf.write("# U-Panel Hotkey Bridge targets - one per remote button (openplugin: / eventinfo:).\n")
+    for ln in bridge:
+        _bf.write(ln + "\n")
 for s in skipped:
     print("SKIP - " + s + " is not a real action on this image - pick a different action for that button.")
 PYEOF
@@ -10427,6 +10660,167 @@ remote_save_assignment() {
   grep -v "^$1|$2=" "$REMOTE_CONF" > "$_tmp" 2>/dev/null; mv "$_tmp" "$REMOTE_CONF" 2>/dev/null
   [ "$3" != "none" ] && echo "$1|$2=$3" >> "$REMOTE_CONF"
   remote_write_keymap
+  hotkey_bridge_install_to_root ""
+}
+# ================= V6.99 U-PANEL HOTKEY BRIDGE =================
+# Lets a remote button open any installed plugin or run any EventInfo plugin
+# function (EPG functions like "LukaConnect - Stream EPG Event").
+# The bridge plugin is installed into every slot image; it reads its targets
+# from /etc/enigma2/upanel_hotkey_bridge.conf on every press, so a NEWLY
+# installed plugin is programmable as soon as U-Panel lists it.
+hotkey_bridge_plugin_py() {
+  cat <<'PYEOF'
+# U-Panel Hotkey Bridge (V6.99): one tiny plugin, two jobs.
+# (1) Hotkey targets: Enigma2 HotKey actions call the hidden keymap entries
+# upanel_hotkey_N. This plugin exposes those actions and dispatches each one
+# to its target from /etc/enigma2/upanel_hotkey_bridge.conf:
+#   upanel_hotkey_0 = openplugin:LukaTV   -> open the LukaTV plugin
+#   upanel_hotkey_1 = eventinfo:Foo     -> run Foo's EventInfo function
+# (2) Plugin export: at every Enigma2 start, write the list of installed
+# plugins + EventInfo functions to /etc/enigma2/upanel_plugins.json, so
+# U-Panel can offer a newly installed plugin in Remote Settings immediately.
+from Plugins.Plugin import PluginDescriptor
+import os
+CONF = "/etc/enigma2/upanel_hotkey_bridge.conf"
+def _all_plugins():
+    # plugins_list() is NOT auto-imported into a plugin module - fetch it
+    # safely, with a PluginComponent fallback, or nothing works at all.
+    try:
+        from Plugins.Plugin import plugins_list
+        return plugins_list()
+    except Exception:
+        pass
+    try:
+        from Components.PluginComponent import plugins as _pc
+        from Plugins.Plugin import PluginDescriptor as _PD
+        _out = []
+        for _w in (_PD.WHERE_PLUGINMENU, _PD.WHERE_EXTENSIONSMENU, _PD.WHERE_EVENTINFO, _PD.WHERE_SESSIONSTART):
+            _out.extend(_pc.getPlugins(_w))
+        return _out
+    except Exception:
+        return []
+PLUGINS_JSON = "/etc/enigma2/upanel_plugins.json"
+def _targets():
+    out = {}
+    try:
+        for ln in open(CONF, errors="ignore").read().splitlines():
+            ln = ln.strip()
+            if not ln or ln.startswith("#") or "=" not in ln:
+                continue
+            k, v = ln.split("=", 1)
+            out[k.strip()] = v.strip()
+    except Exception:
+        pass
+    return out
+def _export_plugins():
+    # Only plugins Enigma2 actually loaded (plugins list in this session).
+    plugins, eventinfo = [], []
+    try:
+        from Plugins.Plugin import PluginDescriptor as PD
+        for p in _all_plugins():
+            if getattr(p, "where", None) == PD.WHERE_EVENTINFO:
+                eventinfo.append(p.name)
+            else:
+                plugins.append(p.name)
+    except Exception:
+        pass
+    try:
+        import json
+        tmp = PLUGINS_JSON + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"plugins": sorted(set(plugins)), "eventinfo": sorted(set(eventinfo))}, f)
+        os.rename(tmp, PLUGINS_JSON)
+    except Exception:
+        pass
+def _open_plugin(name, session):
+    # Open a plugin by name, the same way the Plugin Browser does.
+    try:
+        from Plugins.Plugin import PluginDescriptor as PD
+        from Screens.MessageBox import MessageBox
+        found = None
+        for p in _all_plugins():
+            if p.name == name and getattr(p, "where", None) in (PD.WHERE_PLUGINMENU, PD.WHERE_EXTENSIONSMENU):
+                found = p
+                break
+        if found is None:
+            session.open(MessageBox, "Plugin not found: " + name, MessageBox.TYPE_ERROR, timeout=5)
+            return
+        session.open(found, session)
+    except Exception as e:
+        try:
+            from Screens.MessageBox import MessageBox
+            session.open(MessageBox, "Cannot open plugin " + name + ": " + str(e), MessageBox.TYPE_ERROR, timeout=5)
+        except Exception:
+            pass
+def _eventinfo(name, session):
+    # Run a plugin's EventInfo function (its EPG function) on the current event.
+    try:
+        from Plugins.Plugin import PluginDescriptor as PD
+        from Screens.MessageBox import MessageBox
+        from ServiceReference import ServiceReference
+        from enigma import eServiceReference, eEPGCache
+        found = None
+        for p in _all_plugins():
+            if p.name == name and getattr(p, "where", None) == PD.WHERE_EVENTINFO:
+                found = p
+                break
+        if found is None:
+            session.open(MessageBox, "Plugin function not found: " + name, MessageBox.TYPE_ERROR, timeout=5)
+            return
+        service = session.nav.getCurrentService()
+        info = service and service.info()
+        event = None
+        if info:
+            event = info.getEvent(0)
+        if event is None:
+            session.open(MessageBox, "No current event for " + name, MessageBox.TYPE_INFO, timeout=5)
+            return
+        ref = ServiceReference(session.nav.getCurrentlyPlayingServiceReference())
+        found(session, event, ref)
+    except Exception as e:
+        try:
+            from Screens.MessageBox import MessageBox
+            session.open(MessageBox, "Cannot run " + name + ": " + str(e), MessageBox.TYPE_ERROR, timeout=5)
+        except Exception:
+            pass
+def _make_action(idx):
+    def action(session, *args, **kwargs):
+        tgt = _targets().get("upanel_hotkey_%d" % idx, "")
+        if tgt.startswith("openplugin:"):
+            _open_plugin(tgt[len("openplugin:"):], session)
+        elif tgt.startswith("eventinfo:"):
+            _eventinfo(tgt[len("eventinfo:"):], session)
+    return action
+def _session_start(reason, session=None, **kwargs):
+    _export_plugins()
+def Plugins(**kwargs):
+    # 16 slots - Remote Settings assigns at most one target per remote button,
+    # and a remote has at most 49 buttons, so 16 is far more than enough.
+    out = [PluginDescriptor(name="U-Panel Hotkey Bridge", description="U-Panel: remote buttons open plugins / run plugin functions", where=PluginDescriptor.WHERE_SESSIONSTART, fnc=_session_start, needsRestart=True)]
+    for i in range(16):
+        out.append(PluginDescriptor(name="U-Panel Hotkey %d" % i, description="U-Panel remote button -> plugin / plugin function", where=PluginDescriptor.WHERE_EVENTINFO, fnc=_make_action(i)))
+    return out
+PYEOF
+}
+hotkey_bridge_install_to_root() {
+  _HR="$1"; _BP="$_HR/usr/lib/enigma2/python/Plugins/Extensions/U-PanelHotkey"
+  mkdir -p "$_BP" 2>/dev/null
+  hotkey_bridge_plugin_py > "$_BP/plugin.py" 2>/dev/null
+  chmod 644 "$_BP/plugin.py" 2>/dev/null
+}
+hotkey_bridge_install_all() {
+  hotkey_bridge_install_to_root ""
+  for _N in $(upanel_slots); do
+    [ "$_N" = "$(upanel_current)" ] && continue
+    _RS=$(upanel_root "$_N"); case "$_RS" in *"|"*) _RP="${_RS%%|*}"; _SUB="${_RS#*|}";; *) _RP="$_RS"; _SUB="";; esac
+    [ -z "$_RP" ] && continue
+    _MP=$(awk -v _d="$_RP" '$1 == _d {print $2; exit}' /proc/mounts 2>/dev/null)
+    _MINE=0
+    if [ -z "$_MP" ]; then _MP=/tmp/upanel_hotkey_mnt; mkdir -p "$_MP"; mount "$_RP" "$_MP" 2>/dev/null || continue; _MINE=1; fi
+    _HR="$_MP"; [ -n "$_SUB" ] && _HR="$_MP/$_SUB"
+    hotkey_bridge_install_to_root "$_HR"
+    [ "$_MINE" = "1" ] && umount "$_MP" 2>/dev/null
+  done
 }
 remote_settings_menu() {
   _prof=$(remote_profile_detect)
@@ -10439,13 +10833,15 @@ remote_settings_menu() {
     menu_item "2) Edit a Button"
     menu_item "3) Show Current Assignments"
     menu_item "4) Reset to Default"
+    menu_item "5) Install Hotkey Bridge in All Slots"
     menu_item "B) Back"; menu_bot
     printf "Your choice: "; read _rc || return 0
     case "$_rc" in
       1) if [ "$_prof" = "novaler" ]; then _prof="generic"; else _prof="novaler"; fi; echo "  Profile now: $_prof"; sleep 1 ;;
       2) remote_edit_button "$_prof" ;;
+      5) hotkey_bridge_install_all; echo "  DONE - bridge installed in all slots."; sleep 1 ;;
       3) echo "  --- Current assignments (keyid|press=action) ---"; [ -f "$REMOTE_CONF" ] && cat "$REMOTE_CONF" || echo "  (none)"; printf "Press ENTER... "; read _b ;;
-      4) if [ -f "$REMOTE_KEYMAP_BAK" ]; then cp "$REMOTE_KEYMAP_BAK" "$REMOTE_KEYMAP" 2>/dev/null; elif [ -f "$REMOTE_KEYMAP" ]; then rm -f "$REMOTE_KEYMAP"; fi; if [ -f /usr/share/enigma2/keymap.xml.upanel-bak ]; then cp /usr/share/enigma2/keymap.xml.upanel-bak /usr/share/enigma2/keymap.xml 2>/dev/null; fi; rm -f "$REMOTE_CONF"; echo "  Reset done - previous keymap restored."; sleep 1 ;;
+      4) if [ -f "$REMOTE_KEYMAP_BAK" ]; then cp "$REMOTE_KEYMAP_BAK" "$REMOTE_KEYMAP" 2>/dev/null; elif [ -f "$REMOTE_KEYMAP" ]; then rm -f "$REMOTE_KEYMAP"; fi; if [ -f /usr/share/enigma2/keymap.xml.upanel-bak ]; then cp /usr/share/enigma2/keymap.xml.upanel-bak /usr/share/enigma2/keymap.xml 2>/dev/null; fi; rm -f "$REMOTE_CONF"; rm -f "$REMOTE_BRIDGE_CONF"; echo "  Reset done - previous keymap restored."; sleep 1 ;;
       b|B) return 0 ;; *) wrong_choice ;; esac
   done
 }
@@ -15033,6 +15429,105 @@ storage_health_menu() {
   done
 }
 
+# ---- Hide Other Slots Partitions (V6.97) ----
+# Each image shows ONLY its own slot partition + storage (HDD / USB).
+# Every other slot partition (LABEL=linuxN) is unmounted + given an fstab
+# noauto entry (kills Enigma2 automount) at every boot, in EVERY slot image.
+# The script is slot-agnostic: it detects the running slot at boot and hides
+# the rest. Storage partitions (LABEL != linuxN) are NEVER touched.
+slots_hide_install_to_root() {
+  _HR="$1"
+  mkdir -p "$_HR/etc/init.d" "$_HR/etc/rc3.d" 2>/dev/null
+  cat > "$_HR/etc/init.d/upanel-hide-slots" <<'EOF'
+#!/bin/sh
+# U-Panel Hide Other Slots - boot-time: unmount + noauto-hide every LABEL=linuxN
+# partition EXCEPT the one this image booted from. Storage (HDD/USB) untouched.
+### BEGIN INIT INFO
+# Provides:          upanel-hide-slots
+# Required-Start:    $local_fs
+# Default-Start:     3
+# Short-Description: U-Panel hide other slots partitions
+### END INIT INFO
+case "$1" in start|"") ;; *) exit 0;; esac
+[ -f /etc/u-panel-hide-slots.conf ] || exit 0
+sleep 5
+_CUR=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
+[ -z "$_CUR" ] && _CUR=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1)
+if [ -n "$_CUR" ] && [ ! -b "$_CUR" ]; then _R=$(readlink -f "$_CUR" 2>/dev/null); [ -n "$_R" ] && [ -b "$_R" ] && _CUR="$_R"; fi
+_CUR_LBL=$(blkid "$_CUR" 2>/dev/null | grep -o 'LABEL="[^"]*"' | cut -d'"' -f2)
+for _DEV in /dev/mmcblk*p* /dev/sd*[0-9]* /dev/nvme*n*p*; do
+  [ -b "$_DEV" ] || continue
+  _LBL=$(blkid "$_DEV" 2>/dev/null | grep -o 'LABEL="[^"]*"' | cut -d'"' -f2)
+  case "$_LBL" in linux[0-9]*) ;; *) continue;; esac
+  if [ "$_DEV" = "$_CUR" ] || [ "$_LBL" = "$_CUR_LBL" ]; then
+    grep -v "LABEL=$_LBL[[:space:]]" /etc/fstab > /tmp/fstab.tmp 2>/dev/null && mv /tmp/fstab.tmp /etc/fstab
+    continue
+  fi
+  _MP=$(awk -v _d="$_DEV" '$1 == _d {print $2; exit}' /proc/mounts 2>/dev/null)
+  if [ -n "$_MP" ]; then umount "$_DEV" 2>/dev/null || umount -f "$_DEV" 2>/dev/null; fi
+  if ! grep -q "LABEL=$_LBL[[:space:]]" /etc/fstab 2>/dev/null; then
+    echo "LABEL=$_LBL /media/$_LBL ext4 noauto 0 0  # U-Panel hide-slots" >> /etc/fstab
+  fi
+  [ -d "/media/$_LBL" ] && rmdir "/media/$_LBL" 2>/dev/null
+done
+EOF
+  chmod +x "$_HR/etc/init.d/upanel-hide-slots" 2>/dev/null
+  ln -sf ../init.d/upanel-hide-slots "$_HR/etc/rc3.d/S99upanel-hide-slots" 2>/dev/null
+  echo "1" > "$_HR/etc/u-panel-hide-slots.conf" 2>/dev/null
+}
+slots_hide_remove_from_root() {
+  _HR="$1"
+  rm -f "$_HR/etc/init.d/upanel-hide-slots" "$_HR/etc/rc3.d/S99upanel-hide-slots" "$_HR/etc/u-panel-hide-slots.conf" 2>/dev/null
+  if [ -f "$_HR/etc/fstab" ]; then grep -v "U-Panel hide-slots" "$_HR/etc/fstab" > /tmp/fstab.tmp 2>/dev/null && mv /tmp/fstab.tmp "$_HR/etc/fstab"; fi
+}
+slots_hide_each_slot() {
+  _ACT="$1"; _CS=$(upanel_current)
+  if [ "$_ACT" = "install" ]; then slots_hide_install_to_root ""; else slots_hide_remove_from_root ""; fi
+  for _N in $(upanel_slots); do
+    [ "$_N" = "$_CS" ] && continue
+    _RS=$(upanel_root "$_N"); case "$_RS" in *"|"*) _RP="${_RS%%|*}"; _SUB="${_RS#*|}";; *) _RP="$_RS"; _SUB="";; esac
+    [ -z "$_RP" ] && continue
+    _MP=$(awk -v _d="$_RP" '$1 == _d {print $2; exit}' /proc/mounts 2>/dev/null)
+    _MINE=0
+    if [ -z "$_MP" ]; then _MP=/tmp/upanel_hide_mnt; mkdir -p "$_MP"; mount "$_RP" "$_MP" 2>/dev/null || { echo "  SLOT $_N: cannot mount - skipped."; continue; }; _MINE=1; fi
+    _HR="$_MP"; [ -n "$_SUB" ] && _HR="$_MP/$_SUB"
+    if [ "$_ACT" = "install" ]; then slots_hide_install_to_root "$_HR"; echo "  SLOT $_N: hide installed."; else slots_hide_remove_from_root "$_HR"; echo "  SLOT $_N: hide removed."; fi
+    [ "$_MINE" = "1" ] && umount "$_MP" 2>/dev/null
+  done
+}
+slots_hide_enable() {
+  show_banner; line; info "Hide Other Slots Partitions - ON"
+  echo "  Each image will show ONLY its own slot partition + storage (HDD / USB)."
+  echo "  Other slots partitions (LABEL=linuxN) will not be mounted / automounted."
+  slots_hide_each_slot install
+  echo "  Applying NOW in the running image..."
+  /etc/init.d/upanel-hide-slots start
+  echo "  DONE - other slots hidden now + on every boot. Storage partitions untouched."
+}
+slots_hide_disable() {
+  show_banner; line; info "Hide Other Slots Partitions - OFF"
+  slots_hide_each_slot remove
+  echo "  DONE - other slots partitions will show again after REBOOT (automount resumes)."
+}
+slots_hide_menu() {
+  while true; do
+    show_banner; line; info "Hide Other Slots Partitions"
+    if [ -f /etc/u-panel-hide-slots.conf ]; then echo "  Status: ON - this image shows only its own slot + storage."; else echo "  Status: OFF - all slot partitions are visible."; fi
+    echo "  How: boot script (S99) + fstab noauto on every LABEL=linuxN except the running slot."
+    echo ""
+    echo "  [1] Enable - hide other slots everywhere (all slot images)"
+    echo "  [2] Disable - show all slots again (after reboot)"
+    echo "  [0] Back"
+    printf "Your choice: "; read _HM || return 0
+    case "$_HM" in
+      0) return 0 ;;
+      1) slots_hide_enable; printf "Press ENTER... "; read _b ;;
+      2) slots_hide_disable; printf "Press ENTER... "; read _b ;;
+      *) wrong_choice ;;
+    esac
+  done
+}
+
 boot_slot_manager() {
   while true; do
     show_banner; line; info "Boot Slot Manager - Box: $BOX - Machine: $MACHINE"
@@ -15049,6 +15544,7 @@ boot_slot_manager() {
     echo "  [6] Fix Bootmenu - rebuild + sync + hide empty + names (NO re-partition)"
     echo "  [7] Repair Slots + Bootmenu - Fix + Sync + Internal + Diagnose (NO re-partition)"
     echo "  [8] Storage Health - Bad Blocks / Bad Sectors Scan + Fix"
+    echo "  [9] Hide Other Slots Partitions - show only my slot + storage"
     echo "  [0] Back"
     printf "Your choice: "; read _BC || return 0
     case "$_BC" in
@@ -15098,6 +15594,7 @@ boot_slot_manager() {
       6) upanel_fix_bootmenu; printf "Press ENTER... "; read _b ;;
       7) upanel_repair_slots_menu; printf "Press ENTER... "; read _b ;;
       8) storage_health_menu ;;
+      9) slots_hide_menu ;;
       *) wrong_choice ;;
     esac
   done
@@ -15393,6 +15890,7 @@ case "$1" in
   --web-plugin-uninstall) lock_startup_check; web_plugin_uninstall "$2"; exit $?;;
   --web-plugin-custom) lock_startup_check; custom_run_by_num "$2"; exit $?;;
   --web-multiboot-show) lock_startup_check; web_multiboot_show; exit $?;;
+  --web-install-hotkey-bridge) hotkey_bridge_install_all; exit $?;;
   --web-multiboot-switch) lock_startup_check; web_multiboot_switch "$2"; exit $?;;
   --web-multiboot-backup) lock_startup_check; web_multiboot_backup; exit $?;;
   --web-multiboot-diagnose) lock_startup_check; web_multiboot_diagnose; exit $?;;
