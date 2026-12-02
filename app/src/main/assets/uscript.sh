@@ -14,6 +14,7 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.91 (2 Dec): check_net REBUILT - the old check (ping 8.8.8.8, then wget WITHOUT --no-check-certificate) false-reported "No net" on BlackHole + OpenViX while downloads still worked (busybox wget without SSL / blocked ICMP / old CA certs). New check tries HTTPS with the SAME --no-check-certificate flags secure_fetch uses, then plain HTTP, curl, DNS, and ping LAST - any one success = Net OK. check_hdd_space_net now reuses check_net instead of its own duplicated ping-first check (that duplicate was the one printing the false NoNet).
 # V6.90 (2 Dec): NEW PLUGIN FuryCaster = #46 (appended - NO old number moved): user's VERBATIM command wget -q --no-check-certificate -O - https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh | /bin/sh - added to PLUGINS + PLUGINS_WEB, Streaming / IPTV category (Terminal CAT_STREAMING + WebUI CAT_WEB), BASICS list (now 21 plugins), cross_installer_url/label. FurySkin keeps its own verbatim command from V6.89.
 # V6.89 (2 Dec): FurySkin installer replaced with the user's VERBATIM command: wget -q "--no-check-certificate" https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh -O - | /bin/sh (streams straight to /bin/sh, no secure_run download/hash step).
 # V6.88 (2 Dec): ONE FAILURE NEVER STOPS THE LIST - install_plugins_one_by_one auto-continues in auto/batch mode or when stdin is not a terminal (WebUI): the old Continue? prompt read EOF in the WebUI and aborted the remaining 13 plugins after the first failure (that is why everything after FurySkin never got tried). SANITIZER V2: replaces ONLY the dangerous command segment with true instead of commenting the whole line, so multi-command lines like opkg install + killall keep their install part.
@@ -50,7 +51,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.90 - U-PANEL"
+_SCRIPT_VERSION="V 6.91 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -2719,7 +2720,7 @@ def run_job(job):
     if not resolve_script():
         job["output"] = ("SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.\n"
                          "Run the script once from its real location, e.g.\n"
-                         "  sh /etc/enigma2/U-Panel-V6.90.sh\n"
+                         "  sh /etc/enigma2/U-Panel-V6.91.sh\n"
                          "then reload this page. No command was executed.\n")
         job["status"] = "done"
         return
@@ -3494,12 +3495,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.90"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.91"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
             if not _sp:
-                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.90.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
+                self.send_html("<h1>Restart failed</h1><div class='card'>SCRIPT NOT FOUND - the Panel server cannot find the U-Panel script file.<br>Re-run the script from its real location, e.g.<br>sh /etc/enigma2/U-Panel-V6.91.sh<br>then reload this page.</div><a href='/'>Back</a>"); return
             def _do_restart():
                 time.sleep(2)
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4496,7 +4497,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.90").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.91").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -5833,7 +5834,7 @@ class H(BaseHTTPRequestHandler):
         body = ""
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Device</span><b>%s</b></div>" % html.escape((box or "").replace("\n", " \u2022 ")) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.90"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.91"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -8645,10 +8646,24 @@ check_hdd_space() {
   echo "[CHECK-OK] $_NEED - HDD OK, Free: ${_FREE_KB}KB"; return 0
 }
 check_net() {
-  if ! ping -c 1 -W 3 8.8.8.8 >/dev/null 2>&1; then
-    if ! wget -q --timeout=5 -O /dev/null https://raw.githubusercontent.com 2>/dev/null; then echo "[CHECK-FAIL] NoNet"; return 1; fi
-  fi
-  echo "[CHECK-OK] Net OK"; return 0
+  # V6.91: NEVER trust ping alone (ICMP is blocked by many routers/ISPs) and
+  # NEVER verify TLS here - secure_fetch uses --no-check-certificate because
+  # many images have old/missing CA certs. The old check failed on BlackHole
+  # + OpenViX (ping blocked / TLS verify failed) while downloads still worked,
+  # so BootLogo + every check_net gate wrongly said "No net". Any ONE success
+  # below = net OK. A false OK only leads to a download attempt that fails
+  # gracefully; a false FAIL wrongly skips BootLogo entirely.
+  # 1) HTTPS to the real host, SAME flags secure_fetch uses
+  if wget -q --no-check-certificate --timeout=8 -O /dev/null https://raw.githubusercontent.com 2>/dev/null; then echo "[CHECK-OK] Net OK"; return 0; fi
+  # 2) plain HTTP (busybox wget on some images has NO SSL at all)
+  if wget -q --timeout=8 -O /dev/null http://example.com 2>/dev/null; then echo "[CHECK-OK] Net OK (HTTP)"; return 0; fi
+  # 3) curl if present
+  if command -v curl >/dev/null 2>&1 && curl -sk -L --max-time 8 -o /dev/null https://raw.githubusercontent.com 2>/dev/null; then echo "[CHECK-OK] Net OK (curl)"; return 0; fi
+  # 4) DNS resolves
+  if getent hosts raw.githubusercontent.com >/dev/null 2>&1 || nslookup raw.githubusercontent.com >/dev/null 2>&1; then echo "[CHECK-OK] Net OK (DNS)"; return 0; fi
+  # 5) ping LAST - ICMP blocked on many routers
+  if ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 || ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then echo "[CHECK-OK] Net OK (ping)"; return 0; fi
+  echo "[CHECK-FAIL] NoNet"; return 1
 }
 # V20: backup/restore are LOCAL - they use check_hdd_space only. Net is checked only before downloads.
 check_hdd_space_net() {
@@ -8658,9 +8673,9 @@ check_hdd_space_net() {
   _FREE_KB=$(df /media/hdd 2>/dev/null | tail -n 1 | awk '{print $4}')
   [ -z "$_FREE_KB" ] && _FREE_KB=0
   if [ "$_FREE_KB" -lt 500000 ]; then _FAIL="$_FAIL LowSpace(${_FREE_KB}KB)"; fi
-  if ! ping -c 1 -W 3 8.8.8.8 >/dev/null 2>&1; then
-    if ! wget -q --timeout=5 -O /dev/null https://raw.githubusercontent.com 2>/dev/null; then _FAIL="$_FAIL NoNet"; fi
-  fi
+  # V6.91: reuse check_net - do NOT duplicate the old ping-first logic here
+  # (it false-reported NoNet on BlackHole/OpenViX while downloads worked).
+  if ! check_net 2>/dev/null; then _FAIL="$_FAIL NoNet"; fi
   if [ -n "$_FAIL" ]; then echo "[CHECK-FAIL] $_NEED blocked:$_FAIL"; echo "  Fix HDD / space / net and retry."; return 1; fi
   echo "[CHECK-OK] $_NEED - HDD OK, Free: ${_FREE_KB}KB, Net OK"; return 0
 }
