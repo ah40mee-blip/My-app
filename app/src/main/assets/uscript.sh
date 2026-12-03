@@ -14,6 +14,7 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.136 (3 Dec): PLUGIN LOGIC = U-SCRIPT V4.6 BY THE LETTER - secure_run replaced with script logic (hash-pin + REFUSE on change, SETUP-CACHE save + SMART-FALLBACK, NO Sanitizer), FurySkin + FuryCaster back inside secure_run (same URLs), NeoBoot-Fury added (#47, script URL), Chromium = plain opkg install like script, install tail = script Done (no verify), Setup/Basics/Favourite all share this one function so all three changed together. EPG link kept from Panel (ziko-ZR1) as asked - every other plugin link untouched. Hash key stays URL+filename (V6.59): script filename-only key collides (18x installer.sh, 9x myinstaller.sh) and would HASH-FAIL every 2nd plugin with the same label - policy identical, key fixed. Reboot Guard stays V5 (same policy, wider coverage).
 # V6.135 (3 Dec): Build With Basics + WebUI Setup/Basics steps now call sent_script_packages() (sent DREAMSATPANEL main block, verbatim) instead of install_packages "${PACKAGESPY3[@]}" alone - so Setup your Enigma, Ur Favourite Setup AND Build With Basics all run the SAME sent-script packages logic by the millimeter (python detect, PY3/PY2 dispatch, banner, init 4; sleep 6; init 3). NOTE: the sent script has NO plugin-installer lines at all (60 lines, packages only) - plugin installs stay panel one-by-one installers, no force flags.
 # V6.134 (3 Dec): SENT SCRIPT VERBATIM in Setup your Enigma + Ur Favourite Setup - the sent DREAMSATPANEL packages block is pasted BY TEXT (PACKAGESPY3/PY2 arrays, is_installed, install_packages "$@", PY3/PY2 dispatch, sync, banner, init 4; sleep 6; init 3) into sent_script_packages(), called by BOTH Setup Step 1 and Favourite Step 1. Fixes V6.133 bug: PACKAGESPY3 was an Array but the loop read $PACKAGESPY3 (= first element only, p7zip) so the other 44 packages never installed. 2 mechanical adaptations only: exit 0 -> return 0, python shim if `python` binary missing. Verbatim is_installed is global-grep (sent behaviour) and install_packages is opkg-only (no apt fallback).
 # V6.133 (3 Dec): PACKAGES + PLUGIN INSTALL = SENT-SCRIPT LOGIC - install_packages replaced entirely with the sent DREAMSATPANEL logic (one opkg update, skip if installed-ok, plain opkg install, NO force flags); is_installed now requires Status: install ok installed; NO-DEPS opkg shim DELETED (it rewrote every opkg install inside plugin installers to --force-depends --force-reinstall --force-overwrite - overwrote system files -> boot stuck at 31%); ALL FORCE_REINSTALL setters -> 0; _OPKG_FORCE --force-reinstall removed; FRESH delete-old-copy block removed.
@@ -106,7 +107,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.135 - U-PANEL"
+_SCRIPT_VERSION="V 6.136 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -4138,7 +4139,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.135"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.136"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -7601,7 +7602,7 @@ EOF
 #!/bin/sh
 # V6.87: kill <pid-of-enigma2> BLOCKED - 'kill $(ps...)' bypassed the pidof shim.
 # (In installer subshells the shell-builtin kill wins over PATH - the secure_run
-# SANITIZER is the real defence there; this shim covers external kill calls.)
+# V6.136: Sanitizer REMOVED - script policy is hash-pin + REFUSE on change; this shim covers external kill calls.)
 for _a in "$@"; do case "$_a" in -*) continue ;; *) if [ -d "/proc/$_a" ] && tr '\0' ' ' < "/proc/$_a/cmdline" 2>/dev/null | grep -q enigma2; then echo "[BLOCKED] Auto Kill Enigma Blocked - kill $* - No Restart - Continue"; exit 0; fi ;; esac; done
 for _k in /bin/kill /usr/bin/kill; do [ -x "$_k" ] && exec "$_k" "$@"; done
 exit 0
@@ -8323,7 +8324,7 @@ sent_script_packages() {
   unset -f python 2>/dev/null
   return 0
 }
-PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher FuryCaster"
+PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher FuryCaster NeoBoot-Fury"
 # V6.85 BASICS plugin list (user-supplied, 2 Dec) - in user order: AJPanel + Chromium + MyStreamer + LukaConnect + LukaTV + FootOnsat + ServerColoring-Fury + FurySkin + Aglare + Epg-Grabber + EmuInstaller + oscam-by-lenuxsat + SimplySports + customchannelselection + SubExtractorLite + novalerStore + ipaudiplus + novalerdownloader + SubsSupportPro + AutoSub.
 # NOTE: plain SubsSupport is NOT in the 45 and has NO installer - it is NOT in this list. Novaler-only entries (novalerStore / ipaudiplus / novalerdownloader) are auto-skipped on non-Novaler by plugin_allowed_by_device.
 BASICS_PLUGINS="3 39 1 44 19 18 41 35 22 6 32 16 10 34 20 21 2 4 33"
@@ -8401,10 +8402,8 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     novalerdownloader|novalerStore|ipaudiplus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
   esac
   [ "$NAME" = "Aglare" ] && NAME="$AGLARE"
-  # V6.133: FRESH delete-old-copy block REMOVED - sent-script logic: never delete an installed copy, never --force-reinstall.
-  _OPKG_FORCE=""
   echo "------------------------------------------------------------"
-  echo "[$N/46] Installing $NAME... - Reboot Guard V5 ON"
+  echo "[$N/47] Installing $NAME... - Reboot Guard V5 ON"
   echo "------------------------------------------------------------"
   case "$NAME" in
     MyStreamer) secure_run "https://raw.githubusercontent.com/popking159/MyStreamer/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
@@ -8441,29 +8440,23 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     quran) secure_run "https://raw.githubusercontent.com/emil237/quran/main/installer.sh" "installer.sh" ;;
     AutoSub) secure_fetch_file "https://raw.githubusercontent.com/HBK2010/AutoSub/main/AutoSub.tar.gz" "/tmp/AutoSub.tar.gz" "AutoSub.tar.gz" && tar xzf /tmp/AutoSub.tar.gz -C /usr/lib/enigma2/python/Plugins/Extensions && rm -f /tmp/AutoSub.tar.gz ;;
     SubExtractorLite) secure_run "https://raw.githubusercontent.com/Arian7s/SubExtractorLite/main/installer.sh" "installer.sh" ;;
-    # V6.89 FurySkin = user's VERBATIM command (streams straight to /bin/sh, no secure_run):
-    FurySkin) wget -q "--no-check-certificate" https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh -O - | /bin/sh ;;
-    # V6.90 FuryCaster = user's VERBATIM command (streams straight to /bin/sh):
-    FuryCaster) wget -q --no-check-certificate -O - https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh | /bin/sh ;;
+    FurySkin) secure_run "https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh" "installer.sh" ;;
+    FuryCaster) secure_run "https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh" "installer.sh" ;;
     lukaatv-skin) secure_run "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" "installer.sh" ;;
     EnigmaPlay-Repo) secure_run "https://raw.githubusercontent.com/Ahmadarjan1/EnigmaPlay-Repo/main/install.sh" "install.sh" ;;
-    Chromium) if ! opkg list 2>/dev/null | grep -q "^enigma2-plugin-extensions-chromium "; then echo "[$N/46] Chromium SKIP - not in this image's feed (no candidate - e.g. Python 3.14 image) - skipped, continuing"; return 3; fi; opkg install $_OPKG_FORCE enigma2-plugin-extensions-chromium ;;
-    Novaler-Multiboot) secure_fetch_file "https://github.com/KhaledAli65/Slot/releases/download/v1.0.0/novalermultiboot.ipk" "/tmp/novalermultiboot.ipk" "novalermultiboot.ipk" && opkg install $_OPKG_FORCE /tmp/novalermultiboot.ipk && rm -f /tmp/novalermultiboot.ipk ;;
+    Chromium) opkg install enigma2-plugin-extensions-chromium ;;
+    Novaler-Multiboot) secure_fetch_file "https://github.com/KhaledAli65/Slot/releases/download/v1.0.0/novalermultiboot.ipk" "/tmp/novalermultiboot.ipk" "novalermultiboot.ipk" && opkg install /tmp/novalermultiboot.ipk && rm -f /tmp/novalermultiboot.ipk ;;
     ServerColoring-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/ServerColoring/main/fury/installer.sh" "installer.sh" ;;
     sherlockmod) secure_run "https://raw.githubusercontent.com/emil237/sherlockmod/main/installer.sh" "installer.sh" ;;
     BouquetMakerXtream) secure_run "http://dreambox4u.com/emilnabil237/plugins/BouquetMakerXtream/installer.sh" "installer.sh" ;;
+    NeoBoot-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/neoboot/refs/heads/main/fury/installer.sh" "installer.sh" ;;
     myhits) secure_run "https://raw.githubusercontent.com/popking159/myhits/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     oscam-by-lenuxsat) secure_run "https://dreambox4u.com/emilnabil237/emu/oscam-by-lenuxsat/installer.sh" "installer.sh" ;;
     JediMakerXtream) secure_run "https://raw.githubusercontent.com/biko-73/JediMakerXtream/main/installer.sh" "installer.sh" ;;
     audioselectionpatcher) secure_run "https://raw.githubusercontent.com/popking159/audioselectionpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    *) echo "[$N/46] $NAME - No direct installer - Skipped" ;;
+    *) echo "[$N/47] $NAME - No direct installer - Skipped" ;;
   esac
-  _PRC=$?
-  if [ "$_PRC" = "3" ]; then return 3; fi
-  if [ "$_PRC" != "0" ]; then echo "[$N/46] $NAME FAILED - rc=$_PRC - NOT installed"; return $_PRC; fi
-  # V6.60: installer said 0 - prove it on disk before saying Done
-  if ! verify_plugin_installed "$NAME"; then echo "[$N/46] $NAME VERIFY-FAIL - installer exited 0 but plugin NOT found on disk (opkg/file copy inside installer failed) - NOT installed"; return 1; fi
-  echo "[$N/46] $NAME Done - No Reboot (VERIFIED on disk)"
+  echo "[$N/47] $NAME Done - No Reboot"
   return 0
 }
 uninstall_plugin_by_num() {
@@ -9670,82 +9663,39 @@ setup_cache_dir() {
   echo "$UPANEL_ROOT-Setup-Cache-$_IMG_FOLDER/Python$PY_MM"
 }
 setup_hash_file() { echo "$(setup_cache_dir)/U-Panel-Installer-Hashes.txt"; }
+migrate_setup_cache() {
+  _NEW="$(setup_cache_dir)/installers"; _OLD="$UPANEL_ROOT-Setup-Cache-$BK/installers"
+  [ -d "$_OLD" ] || return 0; mkdir -p "$_NEW" 2>/dev/null
+  if [ -z "$(ls "$_NEW" 2>/dev/null)" ] && [ -n "$(ls "$_OLD" 2>/dev/null)" ]; then
+    cp -a "$_OLD/." "$_NEW/" 2>/dev/null; echo "  [SETUP-CACHE-MIGRATE] Old Group cache ($BK) copied to per-image cache: $_NEW"
+  fi
+  _OLD_HASH="$UPANEL_ROOT-Installer-Hashes.txt"; _NEW_HASH="$(setup_hash_file)"
+  if [ -f "$_OLD_HASH" ] && [ ! -f "$_NEW_HASH" ]; then cp "$_OLD_HASH" "$_NEW_HASH" 2>/dev/null; echo "  [HASH-MIGRATE] Old hash pins copied to per-image hash file"; fi
+}
 secure_run() {
   _U="$1"; _L="${2:-installer}"
-  # V6.61: temp file MUST be unique per URL - same label + same PID reused one .tmp for
-  # different installers, and wget -c resumed one plugin onto the previous plugin's leftovers.
-  _UKEY_EARLY=$(printf '%s' "$_U" | sha256sum 2>/dev/null | cut -c1-16)
-  [ -z "$_UKEY_EARLY" ] && _UKEY_EARLY="noukey"
-  rm -f /tmp/secure_*_*.sh.tmp 2>/dev/null
-  _F="/tmp/secure_$$_${_UKEY_EARLY}_${_L}.sh"; _F=$(echo "$_F" | tr -cd 'a-zA-Z0-9_/.=-')
-  _UKEY="$_UKEY_EARLY" # V6.61: same key as the temp file
+  migrate_setup_cache
+  # V6.136: SCRIPT secure_run policy, verbatim - hash-pin + REFUSE on change, SETUP-CACHE save + SMART-FALLBACK, NO Sanitizer.
+  # Key = URL-hash + filename (V6.59): script filename-only key collides (18x installer.sh, 9x myinstaller.sh) and would HASH-FAIL every 2nd plugin sharing a label - policy identical, key fixed.
+  _UKEY=$(printf '%s' "$_U" | sha256sum 2>/dev/null | cut -c1-16)
+  [ -z "$_UKEY" ] && _UKEY="noukey"
+  _F="/tmp/secure_$$_${_UKEY}_${_L}.sh"; _F=$(echo "$_F" | tr -cd 'a-zA-Z0-9_/.=-')
+  _SCACHE="$(setup_cache_dir)/installers"; mkdir -p "$_SCACHE" 2>/dev/null
+  _CACHED="$_SCACHE/${_UKEY}_$(echo "$_L" | tr -cd 'a-zA-Z0-9_.-').sh"
   if ! secure_fetch "$_U" "$_F" "$_L" ""; then
-    echo "  [ONLINE-REQUIRED] $_L: download failed - no net / link down - giving up"; return 1
+    if [ -f "$_CACHED" ]; then echo "  [SMART-FALLBACK] $_L: download failed - using Setup-Cache installer: $_CACHED"; cp "$_CACHED" "$_F"; else echo "  [SMART] $_L: no cached installer - giving up"; return 1; fi
+  else
+    cp "$_F" "$_CACHED" 2>/dev/null && echo "  [SETUP-CACHE] $_L saved: $_CACHED"
   fi
-  # V6.59: pin key = URL-hash + filename. Pinning by filename alone broke everything:
-  # dozens of plugins share myinstaller.sh / installer.sh with DIFFERENT URLs, so after
-  # the first one pinned, every other one HASH-FAILed forever. Old filename-only pins are ignored.
-  # Mismatch = upstream installer updated (normal) -> re-pin + RUN, not refuse forever.
   _HASH_FILE="$(setup_hash_file)"
   _H=$(sha256sum "$_F" 2>/dev/null | cut -d' ' -f1)
   if [ -n "$_H" ]; then
     _PIN=$(grep -F "$_UKEY|$_L|" "$_HASH_FILE" 2>/dev/null | cut -d'|' -f3 | tail -1)
-    if [ -z "$_PIN" ]; then echo "$_UKEY|$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}";
-    elif [ "$_PIN" != "$_H" ]; then echo "  [HASH-UPDATE] $_L changed upstream - re-pinning new hash and running"; sed -i "/^$_UKEY|$_L|/d" "$_HASH_FILE" 2>/dev/null; echo "$_UKEY|$_L|$_H" >> "$_HASH_FILE" 2>/dev/null;
-    else echo "  [HASH-OK] $_L matches pinned hash"; fi
+    if [ -n "$_PIN" ] && [ "$_PIN" != "$_H" ]; then echo "  [HASH-FAIL] $_L changed since first download - REFUSING to run (possible tampering)"; rm -f "$_F"; return 1; fi
+    if [ -z "$_PIN" ]; then echo "$_UKEY|$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}"; else echo "  [HASH-OK] $_L matches pinned hash"; fi
   fi
-  # V6.87 INSTALLER SANITIZER - MAXIMUM PROTECTION. The PATH shims cannot stop
-  # ABSOLUTE-PATH calls (/sbin/reboot, /sbin/init 6, /usr/bin/killall -9 enigma2)
-  # or the shell-builtin kill inside an installer - that is how a plugin installer
-  # rebooted the box mid-Basics and the remaining plugins never installed.
-  # So the downloaded installer is SCRUBBED before it runs: every line that calls
-  # reboot/shutdown/poweroff/halt/kexec/telinit, init <level>, kill/killall/pkill
-  # on enigma, systemctl/service restart of enigma, busybox reboot, init.d enigma
-  # restart/stop, or sysrq-trigger is commented out and counted. The rest runs untouched.
-  _SAN_N=$(python3 - "$_F" <<'PYEOF'
-import sys, re
-p = sys.argv[1]
-lines = open(p).read().splitlines(True)
-# V6.88 SEGMENT replacement (was: comment out the WHOLE line - that also killed
-# innocent commands sharing the line, e.g. 'opkg install x; killall -9 enigma2'
-# lost the opkg install too). Now ONLY the dangerous command segment is replaced
-# with 'true', the rest of the line still runs.
-pairs = [
-  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?(reboot|shutdown|poweroff|halt|kexec)\b[^\n;|&]*', r'\1 true'),
-  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?telinit\b[^\n;|&]*', r'\1 true'),
-  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?init\s+[0-6]\b[^\n;|&]*', r'\1 true'),
-  (r'\b(killall|pkill|kill)\b[^\n;|&]*enigma[^\n;|&]*', 'true'),
-  (r'\bsystemctl\b[^\n;|&]*(reboot|poweroff|halt|restart\s+.*enigma|enigma.*restart)[^\n;|&]*', 'true'),
-  (r'\bservice\b[^\n;|&]*enigma[^\n;|&]*(restart|stop|start)[^\n;|&]*', 'true'),
-  (r'[^;|&\n]*sysrq-trigger[^;|&\n]*', 'true'),
-  (r'(^|[;|&])\s*(/sbin/|/usr/sbin/|/bin/|/usr/bin/)?busybox\b[^\n;|&]*(reboot|shutdown|poweroff|halt|telinit|\binit\s+[0-6])[^\n;|&]*', r'\1 true'),
-  (r'(/etc)?/init\.d/enigma2\b[^\n;|&]*(restart|stop|start)[^\n;|&]*', 'true'),
-]
-n = 0; out = []
-for ln in lines:
-    s = ln.lstrip()
-    if s.startswith('#'):
-        out.append(ln); continue
-    new = ln
-    for pt, repl in pairs:
-        new, c = re.subn(pt, repl, new)
-        n += c
-    out.append(new)
-open(p, 'w').write(''.join(out))
-print(n)
-PYEOF
-)
-  [ "$_SAN_N" != "0" ] && echo "  [SANITIZER] $_L: BLOCKED $_SAN_N reboot/restart line(s) inside the installer - install continues, NO reboot"
   echo "  [RUN] $_L: executing verified installer (${_F})"
-  # V6.79 REBOOT LOCK V6 - REVERSAL of V6.60: the Reboot Guard STAYS ON inside installers.
-  # V6.60 stripped /tmp/no-reboot from PATH so installers could stop Enigma - but that let
-  # ANY installer reboot the box mid-Setup (reboot / init 6 / systemctl reboot all worked).
-  # Now installers run WITH the guard: reboot/shutdown/halt/poweroff/init (ALL levels,
-  # INCLUDING 3/4)/telinit/kexec/ systemctl reboot / killall enigma2 / pkill enigma2 are all
-  # BLOCKED (exit 0, install continues). NO plugin install - manual or auto - restarts Enigma
-  # or reboots the box. Installers copy files over a running Enigma; the panel VERIFIES after,
-  # and the user reboots ONCE at the end with the Reboot button above Back to Panel.
-  ( PATH="/tmp/no-reboot:$PATH" /bin/sh "$_F" ); _RC=$?; rm -f "$_F"; [ "$_RC" != "0" ] && echo "  [RUN-FAIL] $_L: installer exited rc=$_RC" || echo "  [RUN-OK] $_L done (exit 0 - will be VERIFIED on disk)"
+  ( PATH="/tmp/no-reboot:$PATH" /bin/sh "$_F" ); _RC=$?; rm -f "$_F"; [ "$_RC" != "0" ] && echo "  [RUN-FAIL] $_L: installer exited rc=$_RC" || echo "  [RUN-OK] $_L done"
   return $_RC
 }
 secure_fetch_file() {
