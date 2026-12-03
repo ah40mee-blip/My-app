@@ -14,6 +14,7 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.143 (3 Dec): Packages FIX 1+2 for VIX/BH: (1) DIAGNOSIS - opkg update output is now captured to /tmp/upanel-opkg-update.log and its last 5 lines print on failure instead of the guessed "(no net / feed down)". (2) NO EARLY RETURN - when opkg update fails, Setup no longer jumps straight to (empty) cache: the SAME per-package loop runs (opkg install per package first, cache LAST), because one broken feed used to block installs from the good feeds.
 # V6.142 (3 Dec): SimplySports - killall -9 enigma2 REMOVED from the end of the user-supplied installer (no Enigma restart after SimplySports - same no-restart rule as the rest of the flows). The rest of the command is unchanged: cd Extensions && rm -rf && wget --no-check-certificate && unzip && mv && rm zip.
 # V6.141 (3 Dec): SimplySports installer REPLACED with the user-supplied command verbatim: cd Extensions && rm -rf SimplySports && wget --no-check-certificate <main.zip> -O SimplySports.zip && unzip && mv SimplySports-main SimplySports && rm SimplySports.zip && killall -9 enigma2. The V6.138 secure_fetch/codeload fallback block is gone - this installer uses plain wget in one && chain (any step failing stops the rest, incl. the killall).
 # V6.140 (3 Dec): REBUILD Setup your Enigma + Ur Favourite Setup + Build With Basics FROM SCRATCH - copy-paste from U-Script (setup_your_enigma / favourite_setup), all panel logic for the three flows deleted. NO CACHE anywhere in the three flows: migrate_setup_cache + SETUP-CACHE lines + cache preload removed - ONLINE only, fresh downloads, nothing read from Setup-Cache/offline-cache. Setup: script steps verbatim incl. selective_stop_enigma before Channel List + install_bootlogo_auto + script ending (ask_retrieve_enigma + ENTER). Favourite: script direct plugin loop (install_plugin_by_num per number, no one-by-one wrapper) + install_bootlogo_auto. Basics: NOT in the sent script - rebuilt from the script Setup steps (Snapshot -> Packages -> BASICS plugins direct loop), AUTO no prompts, exclusions unchanged (no Restore/BootLogo/Channel/Abertis/FullBackup). web_basics_auto now just calls build_with_basics (no duplicated logic). save_favourite: BootLogo echo line restored (script parity).
@@ -113,7 +114,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.142 - U-PANEL"
+_SCRIPT_VERSION="V 6.143 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -4145,7 +4146,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.142"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.143"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -8386,15 +8387,14 @@ install_packages() {
     done
     sync; ok "Packages (OFFLINE) Done - cached only, no net - No Reboot"; return 0
   fi
-  echo "[SMART] Packages - trying ONLINE first, cache fallback if net fails"
+  echo "[SMART] Packages - trying ONLINE first, per-package feed install even if update fails, cache LAST"
   _PKG_ONLINE=1
-  if command -v opkg >/dev/null 2>&1; then opkg update >/dev/null 2>&1 || _PKG_ONLINE=0; elif command -v apt-get >/dev/null 2>&1; then apt-get update >/dev/null 2>&1 || _PKG_ONLINE=0; fi
+  _PKG_UPD_LOG="/tmp/upanel-opkg-update.log"
+  if command -v opkg >/dev/null 2>&1; then opkg update >"$_PKG_UPD_LOG" 2>&1 || _PKG_ONLINE=0; elif command -v apt-get >/dev/null 2>&1; then apt-get update >"$_PKG_UPD_LOG" 2>&1 || _PKG_ONLINE=0; fi
   if [ "$_PKG_ONLINE" != "1" ]; then
-    echo "[SMART-FALLBACK] Packages - opkg update FAILED (no net / feed down) - continuing from offline-cache/*.ipk"
-    for PACKAGE in "${PACKAGESPY3[@]}"; do
-      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; fi
-    done
-    sync; ok "Packages (SMART-FALLBACK, cache) Done - No Reboot"; return 0
+    echo "[SMART-FALLBACK] Packages - opkg update FAILED - real reason (last lines of opkg update):"
+    tail -n 5 "$_PKG_UPD_LOG" 2>/dev/null | sed 's/^/  [OPKG-UPDATE] /'
+    echo "[SMART-FALLBACK] update failed - still trying opkg install per package (one broken feed must not block the good feeds) - cache LAST"
   fi
   echo "Python3 image - Using PACKAGESPY3 (V20: PY2 branch removed - PY2 exits at startup)"
   for PACKAGE in "${PACKAGESPY3[@]}"; do
