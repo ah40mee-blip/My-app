@@ -14,6 +14,9 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.134 (3 Dec): SENT SCRIPT VERBATIM in Setup your Enigma + Ur Favourite Setup - the sent DREAMSATPANEL packages block is pasted BY TEXT (PACKAGESPY3/PY2 arrays, is_installed, install_packages "$@", PY3/PY2 dispatch, sync, banner, init 4; sleep 6; init 3) into sent_script_packages(), called by BOTH Setup Step 1 and Favourite Step 1. Fixes V6.133 bug: PACKAGESPY3 was an Array but the loop read $PACKAGESPY3 (= first element only, p7zip) so the other 44 packages never installed. 2 mechanical adaptations only: exit 0 -> return 0, python shim if `python` binary missing. Verbatim is_installed is global-grep (sent behaviour) and install_packages is opkg-only (no apt fallback).
+# V6.133 (3 Dec): PACKAGES + PLUGIN INSTALL = SENT-SCRIPT LOGIC - install_packages replaced entirely with the sent DREAMSATPANEL logic (one opkg update, skip if installed-ok, plain opkg install, NO force flags); is_installed now requires Status: install ok installed; NO-DEPS opkg shim DELETED (it rewrote every opkg install inside plugin installers to --force-depends --force-reinstall --force-overwrite - overwrote system files -> boot stuck at 31%); ALL FORCE_REINSTALL setters -> 0; _OPKG_FORCE --force-reinstall removed; FRESH delete-old-copy block removed.
+# V6.132 (3 Dec): JOB PAGE COUNTERS WERE FROZEN - the header "0 seconds elapsed" and footer "1 lines" are rendered once server-side when the page loads, but the 2s poll JS only refreshed the log text - never the counters. Now the elapsed number lives in a span and ticks live from page-load time, and the line count is recomputed from the fetched output on every poll (status line restored from its original text after a "Server not answering" error).
 # V6.131 (3 Dec): RECONNECT REALLY RECONNECTS - (1) the in-page Reconnect overlay button was DEAD: it only polled /version, and the Reconnect server answers /version with 502 - so the overlay could NEVER come back on its own. The button now POSTs /__reconnect (restarts the main server, same as the standalone Reconnect page) and the overlay auto-kicks once when it sees a 502 (retry allowed every 30s). (2) Heartbeat: 2 misses -> 3 misses, so a busy receiver (plugin install / opkg) no longer flashes a false "disconnected".
 # V6.130 (3 Dec): ONE-STORAGE + MERGED FORMATTING + HDD RENUMBER - (1) Disk Slots Formatting is now ONE choice: pick a disk, the logic follows the disk (memory card = slots-only logic, HDD/SSD = slots + storage logic) - no more separate SD / HDD options, terminal + WebUI. (2) HDD slots renumbered 21..50 -> 6..35 (partition = slot-5, same as SD) - BOTH modes now start at 6. Old HDD layouts (21..50) must be re-formatted. (3) ONE-EXTERNAL-STORAGE RULE: if the panel sees external slot partitions (LABEL=linuxN, N>=6) on ANOTHER disk, formatting is REFUSED - re-formatting the SAME disk is always allowed.
 # V6.129 (3 Dec): STARTUP-GUARD - before EVERY image build (Setup your Enigma / Build With Basics / Ur Favourite Setup / Flash / Flash-Multi / Smart+Custom Restore / Rollback / Plugin Basket, terminal + WebUI) the Panel snapshots ALL STARTUP files from /boot AND every BOOT partition into /media/hdd/U-Panel/STARTUP-backup/<timestamp>/ (keeps newest 10). After the build finishes it RESTORES in repair mode: a STARTUP file that went missing is copied back, a 0-byte one is repaired, a file the build legitimately wrote/changed (e.g. the flashed slot STARTUP_LINUX_N) is KEPT - never overwritten. So a build can no longer silently drop a STARTUP file and leave the receiver stuck at 31%. Fix Bootmenu / Wipe / Hide-empty are NOT wrapped - they intentionally change STARTUP files.
@@ -102,7 +105,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.131 - U-PANEL"
+_SCRIPT_VERSION="V 6.134 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -1403,7 +1406,7 @@ UI_TEXT = {
 
   "Uninstall Plugins": ("Uninstall Plugins", "إلغاء تثبيت إضافات", "Désinstaller des plugins"),
 
-  "Update Plugins (Force Reinstall, deps ignored)": ("Update Plugins (Force Reinstall, deps ignored)", "تحديث الإضافات (إعادة تثبيت إجباري، من غير اعتماديات)", "Mettre à jour les plugins (réinstallation forcée, dépendances ignorées)"),
+  "Update Plugins (Force Reinstall, no force flags)": ("Update Plugins (Force Reinstall, no force flags)", "تحديث الإضافات (إعادة تثبيت إجباري، من غير اعتماديات)", "Mettre à jour les plugins (réinstallation forcée, dépendances ignorées)"),
 
   "Add Plugin (Custom)": ("Add Plugin (Custom)", "إضافة إضافة (مخصصة)", "Ajouter un plugin (personnalisé)"),
 
@@ -1423,7 +1426,7 @@ UI_TEXT = {
 
   "Update Plugins": ("Update Plugins", "تحديث الإضافات", "Mettre à jour les plugins"),
 
-  "Terminal: only INSTALLED plugins are offered, each is force-reinstalled from its own telnet command, dependencies ignored.": ("Terminal: only INSTALLED plugins are offered, each is force-reinstalled from its own telnet command, dependencies ignored.", "التيرمينال: بيعرض الإضافات المثبّتة بس، وكل واحدة بتتثبّت إجباري من أمر التلنت بتاعها، من غير اعتماديات.", "Terminal : seuls les plugins INSTALLÉS sont proposés, chacun est réinstallé de force avec sa propre commande telnet, dépendances ignorées."),
+  "Terminal: only INSTALLED plugins are offered, each is force-reinstalled from its own telnet command, no force flags.": ("Terminal: only INSTALLED plugins are offered, each is force-reinstalled from its own telnet command, no force flags.", "التيرمينال: بيعرض الإضافات المثبّتة بس، وكل واحدة بتتثبّت إجباري من أمر التلنت بتاعها، من غير اعتماديات.", "Terminal : seuls les plugins INSTALLÉS sont proposés, chacun est réinstallé de force avec sa propre commande telnet, dépendances ignorées."),
 
   "- Force Reinstall": ("- Force Reinstall", "- إعادة تثبيت إجباري", "- Réinstallation forcée"),
 
@@ -4134,7 +4137,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.131"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.134"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -4230,7 +4233,7 @@ class H(BaseHTTPRequestHandler):
             label = _strip_parens(_tr(ACTIONS.get(job["action"], (job["action"],))[0]))
             _el = int(time.time() - job.get("started_ts", time.time()))
             if job["status"] in ("running", "starting"):
-                body = ("<h1>%s</h1><p>\u23f3 " + _tr("Running...") + " " + _tr("started %s - %s seconds elapsed - live log below, auto-scrolls to the last line.") + "</p><pre id='upanel-log' style='white-space:pre-wrap;word-break:break-word;background:#111;color:#0f0;padding:10px;border-radius:8px;max-height:60vh;overflow:auto'>%s</pre><p class='small' id='upanel-status'>" + _tr("%s lines - keep this page open, the log streams line by line. Do not power off the receiver.") + "</p>" + _back_link() + "<script>var _jid='%s';var _log=document.getElementById('upanel-log');var _st=document.getElementById('upanel-status');function _scr(){_log.scrollTop=_log.scrollHeight;window.scrollTo(0,document.body.scrollHeight);}function _poll(){fetch('/job-data?id='+_jid).then(function(r){if(!r.ok)throw new Error('bad');return r.json();}).then(function(d){if(d.output!==undefined){_log.textContent=d.output;}if(d.status==='done'){location.reload();return;}_scr();setTimeout(_poll,2000);}).catch(function(){_st.textContent='Server not answering - retrying...';setTimeout(_poll,3000);});}_scr();_poll();</script>") % (html.escape(label), job["started"], _el, html.escape(job["output"][-12000:]), job["output"].count(chr(10)), jid)
+                body = ("<h1>%s</h1><p>\u23f3 " + _tr("Running...") + " " + _tr("started %s - %s seconds elapsed - live log below, auto-scrolls to the last line.") + "</p><pre id='upanel-log' style='white-space:pre-wrap;word-break:break-word;background:#111;color:#0f0;padding:10px;border-radius:8px;max-height:60vh;overflow:auto'>%s</pre><p class='small' id='upanel-status'>" + _tr("%s lines - keep this page open, the log streams line by line. Do not power off the receiver.") + "</p>" + _back_link() + "<script>var _jid='%s';var _log=document.getElementById('upanel-log');var _st=document.getElementById('upanel-status');var _st0=_st.textContent;var _el0=parseInt((document.getElementById('upanel-el')||{}).textContent||'0',10);var _t0=Date.now();function _scr(){_log.scrollTop=_log.scrollHeight;window.scrollTo(0,document.body.scrollHeight);}function _poll(){fetch('/job-data?id='+_jid).then(function(r){if(!r.ok)throw new Error('bad');return r.json();}).then(function(d){if(d.output!==undefined){_log.textContent=d.output;var _e=document.getElementById('upanel-el');if(_e)_e.textContent=_el0+Math.floor((Date.now()-_t0)/1000);_st.textContent=_st0.replace(/^\d+/,String((d.output.match(/\\n/g)||[]).length));}if(d.status==='done'){location.reload();return;}_scr();setTimeout(_poll,2000);}).catch(function(){_st.textContent='Server not answering - retrying...';setTimeout(_poll,3000);});}_scr();_poll();</script>") % (html.escape(label), job["started"], "<span id='upanel-el'>" + str(_el) + "</span>", html.escape(job["output"][-12000:]), job["output"].count(chr(10)), jid)
             else:
                 extra = ""
                 if job.get("file") and os.path.exists(job["file"]):
@@ -4428,7 +4431,7 @@ class H(BaseHTTPRequestHandler):
                         with open(_stfile6, "w") as _f: _jj6.dump({"running": True, "done": False, "ok": False, "log": "بيحدّث الفيد..."}, _f)
                         _r1 = _sp6.run(["opkg", "update"], capture_output=True, text=True, timeout=600)
                         _log6 = ((_r1.stdout or "") + (_r1.stderr or ""))[-2000:]
-                        _r2 = _sp6.run(["opkg", "install", "--force-reinstall", "ffmpeg"], capture_output=True, text=True, timeout=900)
+                        _r2 = _sp6.run(["opkg", "install", "ffmpeg"], capture_output=True, text=True, timeout=900)
                         _log6 += ((_r2.stdout or "") + (_r2.stderr or ""))[-2000:]
                         with open(_stfile6, "w") as _f: _jj6.dump({"running": False, "done": True, "ok": _r2.returncode == 0, "log": _log6[-4000:]}, _f)
                     except Exception as _e6:
@@ -5152,7 +5155,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.131").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.134").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -6206,7 +6209,7 @@ class H(BaseHTTPRequestHandler):
                 body = "<h1>" + _tr("Plugins") + "</h1><p class='small'>" + _tr("Categories from the Terminal Plugins menu. Pick a category, then pick a plugin to install it.") + "</p>"
                 for _cid,_ct,_nums in CAT_WEB:
                     body += "<a href='/plugins/cat?cat=%d'>%s</a>" % (_cid,html.escape(_tr(_ct)))
-                body += "<div class='sec'>" + _tr("ACTIONS - NOT categories") + "</div><a href=\'/plugins/select\'>" + _tr("Install Plugins - Pick from List (like Setup)") + "</a><a href='/plugins/uninstall'>" + _tr("Uninstall Plugins") + "</a><a href='/plugins/update'>" + _strip_parens(_tr("Update Plugins (Force Reinstall, deps ignored)")) + "</a><a href='/plugins/add'>" + _strip_parens(_tr("Add Plugin (Custom)")) + "</a><a href='/plugins/installed'>" + _strip_parens(_tr("Installed Extensions (delete folder)")) + "</a>"
+                body += "<div class='sec'>" + _tr("ACTIONS - NOT categories") + "</div><a href=\'/plugins/select\'>" + _tr("Install Plugins - Pick from List (like Setup)") + "</a><a href='/plugins/uninstall'>" + _tr("Uninstall Plugins") + "</a><a href='/plugins/update'>" + _strip_parens(_tr("Update Plugins (Force Reinstall, no force flags)")) + "</a><a href='/plugins/add'>" + _strip_parens(_tr("Add Plugin (Custom)")) + "</a><a href='/plugins/installed'>" + _strip_parens(_tr("Installed Extensions (delete folder)")) + "</a>"
                 body += "<a href='/panel'>" + _tr("Back to Panel Menu") + "</a>" + _back_link() + ""
                 self.send_html(body); return
             if u.path == "/plugins/installed":
@@ -6220,7 +6223,7 @@ class H(BaseHTTPRequestHandler):
                     body += ("<a class='danger' href='/run?action=plugin-uninstall-%d'>%s " + _tr("- Uninstall") + "</a>") % (_n,html.escape(_nm))
                 body += "<a href='/plugins'>" + _tr("Back to Plugins") + "</a>"; self.send_html(body); return
             if u.path == "/plugins/update":
-                body = "<h1>" + _tr("Update Plugins") + "</h1><p class='small'>" + _tr("Terminal: only INSTALLED plugins are offered, each is force-reinstalled from its own telnet command, dependencies ignored.") + "</p>"
+                body = "<h1>" + _tr("Update Plugins") + "</h1><p class='small'>" + _tr("Terminal: only INSTALLED plugins are offered, each is force-reinstalled from its own telnet command, no force flags.") + "</p>"
                 _installed_dirs = set(d for d,_,_ in plugin_list())
                 _shown = 0
                 for _n,_nm in enumerate(PLUGINS_WEB,1):
@@ -8221,8 +8224,11 @@ ask_reboot_optional() {
   case "$_rb" in y|Y) echo "Rebooting..."; export PATH=$(echo "$PATH" | sed 's|/tmp/no-reboot:||g'); /sbin/reboot ;; *) echo "Exit without Reboot - Thanks"; export PATH=$(echo "$PATH" | sed 's|/tmp/no-reboot:||g'); rm -rf /tmp/no-reboot; exit 0 ;; esac
 }
 trap 'echo ""; echo "Script Stopped - Do you want to Reboot?"; ask_reboot_optional' INT TERM
-PACKAGESPY3="p7zip wget python3-requests python3-imaging python3-lxml python3-pycrypto python3-multiprocessing python3-pyexecjs python3-sqlite3 python3-six python3-codecs python3-compression python3-difflib python3-xmlrpc python3-html python3-misc python3-shell python3-twisted-web python3-unixadmin python3-treq python3-json python3-cryptography python3-netclient python3-pyopenssl python3-futures3 python3-beautifulsoup4 python3-mechanize python3-robotparser libusb-1.0-0 unrar curl libxml2 libxslt openvpn enigma2-plugin-systemplugins-serviceapp rtmpdump duktape astra-sm gstplayer gstreamer1.0-plugins-good gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly alsa-plugins alsa-utils"
-is_installed() { if command -v opkg >/dev/null 2>&1; then for _SF in /var/lib/opkg/status /usr/lib/opkg/status /etc/opkg/status; do [ -f "$_SF" ] && grep -q "^Package: $1$" "$_SF" 2>/dev/null && return 0; done; return 1; elif command -v dpkg >/dev/null 2>&1; then dpkg -l "$1" 2>/dev/null | grep -q "^ii"; return $?; fi; return 1; }
+PACKAGESPY3=("p7zip" "wget" "python3-requests" "python3-imaging" "python3-lxml" "python3-pycrypto" "python3-multiprocessing" "python3-pyexecjs" "python3-sqlite3" "python3-six" "python3-codecs" "python3-compression" "python3-difflib" "python3-xmlrpc" "python3-html" "python3-misc" "python3-shell" "python3-twisted-web" "python3-unixadmin" "python3-compression" "python3-treq" "python3-json" "python3-cryptography" "python3-netclient" "python3-pyopenssl" "python3-futures3" "python3-beautifulsoup4" "python3-mechanize" "python3-robotparser" "libusb-1.0-0" "unrar" "curl" "libxml2" "libxslt" "openvpn" "enigma2-plugin-systemplugins-serviceapp" "rtmpdump" "duktape" "astra-sm" "gstplayer" "gstreamer1.0-plugins-good" "gstreamer1.0-plugins-base" "gstreamer1.0-plugins-bad" "gstreamer1.0-plugins-ugly" "alsa-plugins" "alsa-utils")
+PACKAGESPY2=("p7zip" "wget" "python-imaging" "python-lxml" "python-requests" "python-pycrypto" "python-pyexecjs" "python-sqlite3" "python-six" "python-codecs" "python-compression" "python-difflib" "python-xmlrpc" "python-html" "python-misc" "python-shell" "python-subprocess" "python-twisted-web" "python-unixadmin" "python-compression" "python-cryptography" "python-json" "python-netclient" "python-pyopenssl" "python-futures" "libusb-1.0-0" "python-beautifulsoup4" "python-mechanize" "python-robotparser" "unrar" "curl" "libxml2" "libxslt" "openvpn" "kodi-addon-pvr-iptvsimple" "enigma2-plugin-systemplugins-serviceapp" "python-lzma" "rtmpdump" "hlsdl" "duktape" "f4mdump" "astra-sm" "gstplayer" "gstreamer1.0-plugins-good" "gstreamer1.0-plugins-base" "gstreamer1.0-plugins-bad" "gstreamer1.0-plugins-ugly" "alsa-plugins" "alsa-utils")
+is_installed() {
+    grep -q "^Package: $1$" /var/lib/opkg/status && grep -q "^Status: install ok installed$" /var/lib/opkg/status
+}
 
 # Rebuild a valid .ipk from an ALREADY-INSTALLED package (used by Cross-Image preload).
 # V22.6: rebuild a valid .ipk from an ALREADY-INSTALLED package.
@@ -8261,41 +8267,60 @@ is_gzip_file() {
 # V23.0 FIX: ls with MULTIPLE globs fails if ANY glob misses - even when one matches.
 # So a rebuilt file was printed REBUILD-OK then counted CACHE-MISS. This helper = ANY match wins.
 
+# === SENT SCRIPT VERBATIM (DREAMSATPANEL packages block) - DO NOT EDIT ===
+# Pasted by text from the sent script. Used by Setup your Enigma + Ur Favourite Setup.
+# 2 mechanical adaptations only, both marked [ADAPT] inside sent_script_packages():
+#   exit 0 -> return 0 (exit would kill the panel) | `python` shim if the binary is missing.
+print_package_name() {
+    echo -e "\033[31m$1\033[0m"
+}
+
+SEP="---------------------------------------------------------------------"
+
 install_packages() {
-  setup_reboot_guard "Packages"
-  line; info "Installing Packages..."
-  echo "[Packages] Python: $PYTHON_V - Image: $IMAGE"
-  # V23.0 CACHE-DIAG-FIX: (1) BusyBox od -A unsupported -> python3 magic check, (2) opkg files on OpenATV has NO leading space -> parse ^/ lines, (3) FootOnSat via secure_fetch 3 tries + curl fallback, (4) cache logs opkg update rc + one sample download error.
-# V22.9 NO-BACKUP-SUBMENU: Backup submenu removed. Main menu: 5) Backup Your Data (= old All), 6) Backup Your Files (= files only). Renumbered 7-12.
-# V22.8 RENAME: Full Restore -> Smart Restore, Custom Restore -> Custom Restore, no parenthetical text beside them.
-# V22.7 DREAMOS-APT: DreamOS/apt Tier 4 - apt download + dpkg-repack rebuild .deb, offline_install_pkg handles .deb via dpkg.
-# V22.6 CACHE-MISS-FIX: cache_offline_assets 3-tier (download -> download-only --force-reinstall -> rebuild .ipk from installed pkg). Fixes CACHE-MISS for already-installed / feed-missing packages.
-# V22.5 SETUP-CACHE-PER-IMAGE: Setup-Cache + Hash-Pin per IMAGE + Python (like Backup-Cache), auto-migrate old Group cache.
-# V22.4 SMART-ALL: Custom Restore + Setup-Cache (every secure_run installer cached at Setup time, Favourite replays from cache if net fails) + Files Oscam Smart.
-# V22.3 SMART-RESTORE: renamed Smart Restore -> Smart Restore. Same unified logic.
-# V22.2 SMART-RESTORE: try ONLINE first - if opkg update fails, fall back to cache, never stop.
-echo "[ONLINE] Packages - ONLINE only, from the feed"
-  # V6.92: opkg update failing must NEVER abort the whole Packages step.
-  # On BlackHole + OpenViX opkg update returns non-zero when ONE feed is down
-  # or ONE feed signature fails - even with working net and usable cached lists.
-  # The old gate returned 1 here, so ZERO packages were even attempted.
-  # Now: warn + CONTINUE - each package retries update itself (opkg_with_retry /
-  # opkg_install_fresh) and opkg install works off cached lists.
-  _UPD_OK=0
-  if command -v opkg >/dev/null 2>&1; then
-    if command -v timeout >/dev/null 2>&1; then timeout 90 opkg update >/dev/null 2>&1 && _UPD_OK=1; else opkg update >/dev/null 2>&1 && _UPD_OK=1; fi
-  elif command -v apt-get >/dev/null 2>&1; then
-    apt-get update >/dev/null 2>&1 && _UPD_OK=1
+    opkg update >/dev/null 2>&1
+    local PACKAGES=("$@")
+    for PACKAGE in "${PACKAGES[@]}"; do
+        if is_installed "$PACKAGE"; then
+            echo "Package '$PACKAGE' is already installed, skipping..."
+        else
+            echo "Installing package '$PACKAGE'..."
+            opkg install "$PACKAGE"
+        fi
+    done
+}
+
+sent_script_packages() {
+  # Sent-script MAIN BLOCK, verbatim (L40-58 of the sent file).
+  local PYTHON version; version="$_SCRIPT_VERSION"
+  # [ADAPT] `python` shim: the verbatim test below calls `python --version`.
+  # If the image has only python3, define a shell `python` so the verbatim test works. Removed at the end.
+  if ! command -v python >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then python() { python3 "$@"; }; fi
+  if python --version 2>&1 | grep -q '^Python 3\.'; then
+      echo "You have Python3 image"
+      PYTHON='PY3'
+  else
+      echo "You have Python2 image"
+      PYTHON='PY2'
   fi
-  if [ "$_UPD_OK" != "1" ]; then
-    echo "[ONLINE-WARN] opkg update FAILED (one feed down / sig fail - common on BlackHole/OpenViX) - CONTINUING anyway: per-package install retries update itself + uses cached lists. A package needing a fresh list may fail alone, the rest still install."
+  if [ $PYTHON = "PY3" ]; then
+      echo "Please Wait Unitil Opkg Update Finish ..."
+      install_packages "${PACKAGESPY3[@]}"
+  else
+      install_packages "${PACKAGESPY2[@]}"
   fi
-  echo "Python3 image - Using PACKAGESPY3 (V20: PY2 branch removed - PY2 exits at startup)"
-  for PACKAGE in $PACKAGESPY3; do
-    if [ "$FORCE_REINSTALL" = "1" ] && is_installed "$PACKAGE"; then echo "Package $PACKAGE installed - reinstalling FRESH from feed (forced)..."; opkg_install_fresh "$PACKAGE" || echo "  [FAIL] $PACKAGE fresh reinstall failed - check net / feed"; echo "Done: $PACKAGE"; elif is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else echo "Installing package $PACKAGE..."; opkg_with_retry "$PACKAGE" || echo "  [FAIL] $PACKAGE feed install failed - check net / feed"; echo "Done: $PACKAGE"; fi
-  done
   sync
-  ok "Packages Installed - No Reboot"
+  echo ""
+  echo "***********************************************************************"
+  echo "**                       $version                                     *"
+  echo "**                       Uploaded by: LINUXSAT                        *"
+  echo "**                       CRATED BY : DREAMSATPANEL                    *"
+  echo "**                                                                    *"
+  echo "***********************************************************************"
+  echo ""
+  init 4; sleep 6; init 3
+  unset -f python 2>/dev/null
+  return 0
 }
 PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher FuryCaster"
 # V6.85 BASICS plugin list (user-supplied, 2 Dec) - in user order: AJPanel + Chromium + MyStreamer + LukaConnect + LukaTV + FootOnsat + ServerColoring-Fury + FurySkin + Aglare + Epg-Grabber + EmuInstaller + oscam-by-lenuxsat + SimplySports + customchannelselection + SubExtractorLite + novalerStore + ipaudiplus + novalerdownloader + SubsSupportPro + AutoSub.
@@ -8375,22 +8400,8 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     novalerdownloader|novalerStore|ipaudiplus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
   esac
   [ "$NAME" = "Aglare" ] && NAME="$AGLARE"
-  # V6.77 FRESH: FORCE_REINSTALL flows treat an existing copy as NOT present -
-  # remove the old Extensions dir (exact-name match) BEFORE running the installer.
+  # V6.133: FRESH delete-old-copy block REMOVED - sent-script logic: never delete an installed copy, never --force-reinstall.
   _OPKG_FORCE=""
-  if [ "$FORCE_REINSTALL" = "1" ]; then
-    _OPKG_FORCE="--force-reinstall"
-    _FRESH_KEY=$(printf '%s' "$NAME" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
-    case "$_FRESH_KEY" in epggrabber) _FRESH_KEY="epg" ;; esac
-    _EXT="/usr/lib/enigma2/python/Plugins/Extensions"
-    if [ -d "$_EXT" ]; then
-      for _FD in "$_EXT"/*/; do
-        [ -d "$_FD" ] || continue
-        _FDN=$(basename "$_FD" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
-        if [ "$_FDN" = "$_FRESH_KEY" ]; then echo "[$N/46] $NAME FRESH - old copy removed - installing from scratch"; rm -rf "$_FD"; break; fi
-      done
-    fi
-  fi
   echo "------------------------------------------------------------"
   echo "[$N/46] Installing $NAME... - Reboot Guard V5 ON"
   echo "------------------------------------------------------------"
@@ -8471,50 +8482,41 @@ uninstall_plugin_menu() {
 # V36: Update = FORCE REINSTALL from the plugin's own telnet command, IGNORING dependencies.
 #   Built-in: re-run install_plugin_by_num (its installer URL / opkg command) even if already installed.
 #   Custom: re-run the saved telnet command from custom_file().
-#   "Ignore dependencies" is real, not a label: every command runs with a temporary opkg shim first in PATH
-#   that rewrites `opkg install X` -> `opkg install --force-depends --force-reinstall --force-overwrite X`.
-#   Installer scripts that call bare `opkg` pick up the shim via PATH. Shim is removed right after, PATH restored.
+#   V6.133: "Ignore dependencies" is GONE - installers run exactly as-is, no shim, no force flags.
 #   Custom commands are DATA (blocked patterns still refused by custom_run_by_num) - they can never touch the script.
 with_no_deps() {
-  _ND_DIR="/tmp/upanel_no_deps_$$"; rm -rf "$_ND_DIR"; mkdir -p "$_ND_DIR"
-  _ND_REAL="$(command -v opkg 2>/dev/null)"
-  if [ -n "$_ND_REAL" ]; then
-    printf '%s\n' '#!/bin/sh' 'if [ "$1" = "install" ]; then shift; exec "$OPKG_REAL" install --force-depends --force-reinstall --force-overwrite "$@" ; fi' 'exec "$OPKG_REAL" "$@"' > "$_ND_DIR/opkg"
-    chmod +x "$_ND_DIR/opkg" 2>/dev/null
-    _ND_OLD_PATH="$PATH"; PATH="$_ND_DIR:$PATH"; OPKG_REAL="$_ND_REAL"; export PATH OPKG_REAL
-    echo "  [NO-DEPS] opkg shim ON - dependencies ignored for this install"
-  else echo "  [NO-DEPS] no opkg on this image - installer runs as-is"; fi
-  "$@"; _ND_RC=$?
-  if [ -n "$_ND_REAL" ]; then PATH="$_ND_OLD_PATH"; unset OPKG_REAL; export PATH; echo "  [NO-DEPS] opkg shim OFF - PATH restored"; fi
-  rm -rf "$_ND_DIR"; return $_ND_RC
+  # V6.133: opkg shim DELETED - sent-script logic. The old shim rewrote every `opkg install`
+  # inside plugin installers to --force-depends --force-reinstall --force-overwrite,
+  # which overwrote system files -> boot stuck at 31%. Now the command runs exactly as-is.
+  "$@"; return $?
 }
 force_reinstall_plugin_by_num() {
   _FR_N="$1"; _FR_NAME="$(plugin_name_by_num "$_FR_N")"; [ -z "$_FR_NAME" ] && { echo "[ERROR] No plugin $_FR_N"; return 1; }
   echo "------------------------------------------------------------"
-  echo "[FORCE-REINSTALL] $_FR_NAME - from its telnet/installer command - dependencies IGNORED"
+  echo "[REINSTALL] $_FR_NAME - from its telnet/installer command - plain reinstall - no force flags"
   echo "------------------------------------------------------------"
   setup_reboot_guard "Force Reinstall $_FR_NAME"
-  FORCE_REINSTALL=1; with_no_deps install_plugin_by_num "$_FR_N"; _FR_RC=$?; FORCE_REINSTALL=0
-  echo "[FORCE-REINSTALL] $_FR_NAME done (rc=$_FR_RC)"
-  log_msg "Force reinstall (no-deps): $_FR_NAME rc=$_FR_RC"
+  FORCE_REINSTALL=0; with_no_deps install_plugin_by_num "$_FR_N"; _FR_RC=$?; FORCE_REINSTALL=0
+  echo "[REINSTALL] $_FR_NAME done (rc=$_FR_RC)"
+  log_msg "Reinstall (no-deps): $_FR_NAME rc=$_FR_RC"
   return $_FR_RC
 }
 force_reinstall_custom_by_num() {
   _FR_C="$1"; _FR_LINE="$(custom_get_by_num "$_FR_C")"; [ -z "$_FR_LINE" ] && { echo "No custom plugin C$_FR_C"; return 1; }
   _FR_NAME="$(echo "$_FR_LINE" | cut -f2)"
   echo "------------------------------------------------------------"
-  echo "[FORCE-REINSTALL] $_FR_NAME (Custom C$_FR_C) - from its saved telnet command - dependencies IGNORED"
+  echo "[REINSTALL] $_FR_NAME (Custom C$_FR_C) - from its saved telnet command - plain reinstall - no force flags"
   echo "------------------------------------------------------------"
   with_no_deps custom_run_by_num "$_FR_C"; _FR_RC=$?
-  echo "[FORCE-REINSTALL] $_FR_NAME done (rc=$_FR_RC)"
+  echo "[REINSTALL] $_FR_NAME done (rc=$_FR_RC)"
   log_msg "Force reinstall custom (no-deps): $_FR_NAME rc=$_FR_RC"
   return $_FR_RC
 }
 update_installed_plugins() {
   # Picker: only INSTALLED plugins are offered (built-in folder exists / custom folder exists).
-  # Pick numbers / C-numbers / all - each is force-reinstalled from its own telnet command, deps ignored.
+  # Pick numbers / C-numbers / all - each is force-reinstalled from its own telnet command, no force flags.
   while true; do
-    show_banner; menu_head "Update Plugins - Force Reinstall (dependencies ignored)"
+    show_banner; menu_head "Update Plugins - Reinstall (no force flags)"
     menu_head "Re-runs each plugin's own telnet/installer command - even if already installed"
     menu_sep
     _UPD_LIST=""; _UPD_CUSTOM=""
@@ -9757,9 +9759,9 @@ opkg_install_fresh() {
   # V6.77 FRESH: reinstall even if already present - opkg --force-reinstall / apt --reinstall.
   # Same retries as opkg_with_retry. Used ONLY by FORCE_REINSTALL flows (Setup / Favourite /
   # Image Build / Packages Only) - Restore keeps the skip (fast).
-  if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get reinstall: $*"; apt-get update 2>/dev/null; apt-get install -y --reinstall "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
+  if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get reinstall: $*"; apt-get update 2>/dev/null; apt-get install -y  "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
   _TRY=0; while [ "$_TRY" -lt 2 ]; do _TRY=$((_TRY+1)); opkg update 2>/dev/null && break; sleep 3; done
-  _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install --force-reinstall "$@" 2>/dev/null && return 0; echo "  [OPKG] fresh-install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
+  _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install "$@" 2>/dev/null && return 0; echo "  [OPKG] fresh-install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
 }
 # (2) Safe swap: tmp -> real, keep old as .prev
 swap_backup_dir() {
@@ -10065,7 +10067,7 @@ tools_delete_all_emu() { tools_confirm_snapshot "Delete All Emu" || return 0; li
 tools_delete_ncam() { line; info "Delete Ncam Emu"; opkg remove enigma2-plugin-softcams-ncam* 2>/dev/null; ok "Ncam deleted"; printf "Press ENTER to return... "; read _back; }
 tools_delete_oscam() { line; info "Delete Oscam Emu"; opkg remove enigma2-plugin-softcams-oscam* 2>/dev/null; ok "Oscam deleted"; printf "Press ENTER to return... "; read _back; }
 tools_remove_config() { tools_confirm_snapshot "Remove All Config Files" || return 0; line; info "Remove All Config Files"; sleep 2; rm -rf /etc/tuxbox/config /etc/tuxbox/gosatplus /etc/tuxbox/powercam /etc/tuxbox/ultracam /etc/CCcam.cfg /usr/keys/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
-tools_remove_emu_config() { tools_confirm_snapshot "Remove Emu and Config files" || return 0; line; info "Remove Emu and Config files"; for file in OSCam Ncam powercam ncam oscam; do /usr/bin/killall -9 $file 2>/dev/null; /usr/bin/killall -9 /usr/bin/cam/$file 2>/dev/null; done; sleep 1; for file in OSCam oscam ncam Ncam powercam oscamicam CCcam; do rm -rf /usr/camd/${file}* /usr/emu/${file}* /usr/scr/${file}* /usr/scr/cam/${file}* /usr/softcams/${file}* /var/emu/${file}* /var/scr/${file}* /usr/bin/${file}* /usr/bin/cam/${file}* 2>/dev/null; done; rm -rf /etc/ncam* /usr/camscript/Ncam* /usr/script/*cam.sh /usr/script/*em.sh /usr/camscript/*cam.sh /usr/emu_scripts/EGcam* /etc/init.d/softcam* /usr/emu/start/*emu /usr/emupanel/*em.sh /usr/LTCAM/*ncam.sh /usr/script/cam/*cam.sh /usr/script/*emu /etc/*emu.emu /etc/cam.d/*cam.sh 2>/dev/null; for pkg in enigma2-plugin-softcams-gosatplusv2-oscam enigma2-plugin-softcams-oscam enigma2-plugin-softcams-oscamicam enigma2-plugin-softcams-powercam-oscam enigma2-plugin-softcams-supcam-oscam enigma2-plugin-softcams-ncam enigma2-plugin-softcams-revcamv2-ncam enigma2-plugin-softcams-supcam-ncam enigma2-plugin-softcams-powercam-ncam enigma2-plugin-softcams-gosatplusv2-ncam enigma2-plugin-softcams-gosatplus2 enigma2-plugin-softcams-powercam enigma2-plugin-softcams-revcamv2 enigma2-softcams-cccam-images enigma2-softcams-cccam enigma2-plugin-softcams-oscamicamnew enigma2-plugin-softcams-oscam-emu-levi45 enigma2-softcams-oscam-all-images; do opkg remove --force-depends $pkg 2>/dev/null; done; rm -rf /etc/tuxbox/config /etc/tuxbox/gosatplus /etc/tuxbox/powercam /etc/tuxbox/ultracam /etc/CCcam.cfg /usr/keys/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
+tools_remove_emu_config() { tools_confirm_snapshot "Remove Emu and Config files" || return 0; line; info "Remove Emu and Config files"; for file in OSCam Ncam powercam ncam oscam; do /usr/bin/killall -9 $file 2>/dev/null; /usr/bin/killall -9 /usr/bin/cam/$file 2>/dev/null; done; sleep 1; for file in OSCam oscam ncam Ncam powercam oscamicam CCcam; do rm -rf /usr/camd/${file}* /usr/emu/${file}* /usr/scr/${file}* /usr/scr/cam/${file}* /usr/softcams/${file}* /var/emu/${file}* /var/scr/${file}* /usr/bin/${file}* /usr/bin/cam/${file}* 2>/dev/null; done; rm -rf /etc/ncam* /usr/camscript/Ncam* /usr/script/*cam.sh /usr/script/*em.sh /usr/camscript/*cam.sh /usr/emu_scripts/EGcam* /etc/init.d/softcam* /usr/emu/start/*emu /usr/emupanel/*em.sh /usr/LTCAM/*ncam.sh /usr/script/cam/*cam.sh /usr/script/*emu /etc/*emu.emu /etc/cam.d/*cam.sh 2>/dev/null; for pkg in enigma2-plugin-softcams-gosatplusv2-oscam enigma2-plugin-softcams-oscam enigma2-plugin-softcams-oscamicam enigma2-plugin-softcams-powercam-oscam enigma2-plugin-softcams-supcam-oscam enigma2-plugin-softcams-ncam enigma2-plugin-softcams-revcamv2-ncam enigma2-plugin-softcams-supcam-ncam enigma2-plugin-softcams-powercam-ncam enigma2-plugin-softcams-gosatplusv2-ncam enigma2-plugin-softcams-gosatplus2 enigma2-plugin-softcams-powercam enigma2-plugin-softcams-revcamv2 enigma2-softcams-cccam-images enigma2-softcams-cccam enigma2-plugin-softcams-oscamicamnew enigma2-plugin-softcams-oscam-emu-levi45 enigma2-softcams-oscam-all-images; do opkg remove $pkg 2>/dev/null; done; rm -rf /etc/tuxbox/config /etc/tuxbox/gosatplus /etc/tuxbox/powercam /etc/tuxbox/ultracam /etc/CCcam.cfg /usr/keys/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
 tools_delete_servers() { tools_confirm_snapshot "Delete All Servers" || return 0; line; info "Delete All Servers"; rm -rf /etc/enigma2/jediplaylists/playlists.txt /etc/tuxbox/config/CCcam.cfg /etc/tuxbox/config/ncam.server /etc/tuxbox/config/oscam.server /etc/enigma2/xstreamity/playlists.txt /etc/enigma2/iptosat.conf /etc/enigma2/iptosat.json /etc/enigma2/ipaudio.json /etc/enigma2/playlist.e2pls /etc/tsiplayer_xtream.conf 2>/dev/null; rm -f /etc/enigma2/playlists 2>/dev/null; sleep 1; ok "All Servers deleted"; printf "Press ENTER to return... "; read _back; }
 tools_delete_channels() { tools_confirm_snapshot "Delete All Channels" || return 0; line; info "Delete All Channels"; rm -f /etc/enigma2/*.tv /etc/enigma2/*.radio /etc/enigma2/*.del /etc/enigma2/lamedb 2>/dev/null; rm -f /etc/enigma2/userbouquet.* 2>/dev/null; sleep 1; ok "All Channels deleted - No Restart"; printf "Press ENTER to return... "; read _back; }
 tools_remove_bootlogo() { line; info "Remove BootLogo"; sleep 2; rm -rf /usr/lib/enigma2/python/Plugins/Extensions/BootLogoSwapper/bootlogos/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
@@ -11120,10 +11122,10 @@ favourite_setup() {
   printf "Press ENTER to start Ur Favourite Setup - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   setup_reboot_guard "Favourite - Running"
   SETUP_BATCH=1
-  FORCE_REINSTALL=1
+  FORCE_REINSTALL=0
   line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Favourite Step 1 - Packages - Reboot Guard V5 ON"; install_packages
+  line; info "Favourite Step 1 - Packages - SENT SCRIPT VERBATIM - Reboot Guard V5 ON"; sent_script_packages
   line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V5 ON"
   if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else install_plugins_one_by_one "$FAV_PLUGINS"; fi; if [ -n "$ONE_BY_ONE_FAILED" ]; then echo "[FAVOURITE] Plugins FAILED to install:$ONE_BY_ONE_FAILED - rerun Favourite or install them one by one from Plugins menu (S)"; else ok "Favourite Plugins Installed - No Reboot"; fi; fi
   FORCE_REINSTALL=0
@@ -11625,10 +11627,10 @@ build_with_basics() {
   show_banner; line; info "Build With Basics - AUTO - Packages -> ALL Plugins (one by one) - No Channel List - No BootLogo - No Abertis - Reboot Guard ON - ONLINE only"
   check_hdd_space "Build With Basics" || return 1
   setup_reboot_guard "Build With Basics - Running"
-  SETUP_BATCH=1; FORCE_REINSTALL=1
+  SETUP_BATCH=1; FORCE_REINSTALL=0
   line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - ONLINE only - Reboot Guard ON"; install_packages; echo ""; echo "Packages Done - No Reboot"
+  line; info "Step 1 - Packages - ONLINE only - Reboot Guard ON"; install_packages "${PACKAGESPY3[@]}"; echo ""; echo "Packages Done - No Reboot"
   SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
   line; info "Step 2 - Installing BASICS Plugins ONE BY ONE (verified): $SELECTED_ALL"
   _FAILED=""; install_plugins_one_by_one "$SELECTED_ALL"; _FAILED="$ONE_BY_ONE_FAILED"
@@ -11683,7 +11685,7 @@ web_plugins_basket() {
   # V6.81: WebUI manual install - basket selection like Setup (from /plugins/select).
   SELECTED_ALL="$1"
   [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }
-  FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0
+  FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0
   echo "Plugins Basket Installed - No Reboot - No Restart"
 }
 web_basics_step() {
@@ -11692,8 +11694,8 @@ web_basics_step() {
   SETUP_BATCH=1
   _step="$1"
   case "$_step" in
-    1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot" ;;
-    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
+    1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; FORCE_REINSTALL=0; install_packages "${PACKAGESPY3[@]}"; FORCE_REINSTALL=0; echo "Packages Done - No Reboot" ;;
+    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
     3) run_recorded_restore "$2"; echo "Build With Basics Done - No Reboot - No Restart - Enigma was NEVER stopped" ;;
   esac
 }
@@ -11705,9 +11707,9 @@ web_basics_auto() {
   setup_reboot_guard "Basics - Auto"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
   check_hdd_space "Build With Basics" || return 1
-  FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot"
+  FORCE_REINSTALL=0; install_packages "${PACKAGESPY3[@]}"; FORCE_REINSTALL=0; echo "Packages Done - No Reboot"
   SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
-  FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "BASICS Plugins Installed One By One - No Reboot"
+  FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "BASICS Plugins Installed One By One - No Reboot"
   echo "Channel List SKIPPED in Build With Basics - pick it manually from the Channel List menu."
   echo "BootLogo SKIPPED in Build With Basics - pick it manually from the BootLogo menu."
   echo "Abertis Astra file NOT installed by Basics - manual: Enigma Tools > Abertis Astra."
@@ -11725,11 +11727,11 @@ setup_your_enigma() {
   setup_reboot_guard "Setup - Running"
 echo "[ONLINE] Setup your Enigma - ONLINE only - installers download fresh each time"
   SETUP_BATCH=1
-  FORCE_REINSTALL=1
+  FORCE_REINSTALL=0
   SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="none"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
   line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - Reboot Guard V5 ON"; install_packages; echo ""; echo "Packages Done - No Reboot"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
+  line; info "Step 1 - Packages - SENT SCRIPT VERBATIM - Reboot Guard V5 ON"; sent_script_packages; echo ""; echo "Packages Done - sent-script logic (Enigma restarted once: init 4 / init 3, as in the sent script)"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
   _BASKET_INSTALLED=0
   show_plugins_menu; FAV_PLUGINS_SEL="$SELECTED_ALL"
   if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; FORCE_REINSTALL=0; return 0; fi
@@ -11788,7 +11790,7 @@ Smart Restore - Packages -> Plugins + Extras -> Files - ONLINE only
   echo "Restore Order (AUTO, no mid prompts): 1) Packages  2) Plugins + Force Tarball + Verify + FootOnSat  3) Files (verify)"
   printf "Press ENTER to start Full Restore AUTO - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   FULL_AUTO=1
-  line; info "Full Restore Step 1/4 - Packages (AUTO)"; install_packages
+  line; info "Full Restore Step 1/4 - Packages (AUTO)"; install_packages "${PACKAGESPY3[@]}"
   line; info "Full Restore - Stopping Enigma ONCE for Plugins + Files"; /sbin/init 4 2>/dev/null || /usr/sbin/init 4 2>/dev/null || /bin/init 4 2>/dev/null; sleep 3; /usr/bin/killall -9 enigma2 2>/dev/null || /bin/killall -9 enigma2 2>/dev/null; sleep 2
   line; info "Full Restore Step 2-3/4 - Restore Plugins then Files (Plugins First, AUTO)"
   restore_plugins_then_files
@@ -11805,7 +11807,7 @@ if ! check_net 2>/dev/null; then echo "[ONLINE-REQUIRED] Abertis skipped (needs 
 packages_only_menu() {
   show_banner; line; info "Packages Only - install system packages, no Plugins / Files"
   printf "Press ENTER to install Packages - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-  FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0
+  FORCE_REINSTALL=0; install_packages "${PACKAGESPY3[@]}"; FORCE_REINSTALL=0
   echo "Packages Only Done"
   printf "Press ENTER to return... "; read _back; return 0
 }
@@ -15665,7 +15667,7 @@ cross_cache_restore() {
     if [ -n "$_CR_EXP" ]; then _CR_GOT="$(md5sum "$_CR_IPK" 2>/dev/null | cut -d' ' -f1)"; if [ "$_CR_GOT" != "$_CR_EXP" ]; then echo "  [CROSS-CACHE] STALE/CORRUPT: $_CR_P cached .ipk md5 mismatch - ignoring cache"; return 1; fi; fi
   fi
   echo "  [CROSS-CACHE] HIT: $_CR_P <- $_CR_IPK (no net needed)"
-  if command -v opkg >/dev/null 2>&1; then opkg install "$_CR_IPK" >/dev/null 2>&1 || opkg install --force-reinstall "$_CR_IPK" >/dev/null 2>&1 || return 1;
+  if command -v opkg >/dev/null 2>&1; then opkg install "$_CR_IPK" >/dev/null 2>&1 || opkg install "$_CR_IPK" >/dev/null 2>&1 || return 1;
   elif command -v apt-get >/dev/null 2>&1; then apt-get install -y "$_CR_IPK" >/dev/null 2>&1 || return 1; else return 1; fi
   if ls /usr/lib/enigma2/python/Plugins/Extensions/"$_CR_P"/*.py >/dev/null 2>&1; then python3 -m py_compile /usr/lib/enigma2/python/Plugins/Extensions/"$_CR_P"/*.py 2>/dev/null || { echo "  [CROSS-CACHE] cached .ipk failed py_compile - falling through to download"; return 1; }; fi
   echo "  [SMART-OK] $_CR_P from CROSS-CACHE"; return 0
@@ -16174,7 +16176,7 @@ smart_restore_menu() {
          if [ "$SMART_MODE" = "FULL" ]; then
            echo "FULL Packages + Plugins: system packages first, then full plugins restore (same name + same Python)."
            printf "Type YES / y to continue: "; read _CF; is_yes "$_CF" || { echo "Cancelled."; continue; }
-           FULL_AUTO=1; RESTORE_BATCH=1; install_packages; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0
+           FULL_AUTO=1; RESTORE_BATCH=1; install_packages "${PACKAGESPY3[@]}"; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0
            echo "Smart Restore Packages + Plugins done (rc=$_RC)"
            ask_retrieve_enigma; printf "Press ENTER... "; read _b
          else
@@ -16618,13 +16620,13 @@ web_multiboot_wipe_slots() { printf "WIPE\n" | upanel_wipe_slots "$1"; }
 web_multiboot_rename() { printf "%s\n%s\n\n" "$1" "$2" | upanel_rename_menu; }
 web_multiboot_restore() { boot_slot_manager; }
 web_multiboot_restore_pick() { _BL=$(ls -td /media/hdd/U-Panel-Backup-* /media/usb/U-Panel-Backup-* /media/mmc/U-Panel-Backup-* 2>/dev/null); [ -z "$_BL" ] && { echo "No backups found."; return 1; }; _SEL=$(echo "$_BL" | sed -n "${1}p"); [ -z "$_SEL" ] && { echo "Bad number."; return 1; }; _CS=$(upanel_current); { printf "\n5\n%s\n%s\n" "$1" "$_CS"; case "$(basename "$_SEL")" in *"SLOT$_CS"*|*"${IMAGE}"*) ;; *) printf "YES\n";; esac; printf "YES\nYES\n%s\n\n\n" "$2"; } | boot_slot_manager; }
-web_smart_restore_part() { smart_restore_pick_latest_backup || return 1; smart_restore_detect_mode; echo "MODE: $SMART_MODE - $SMART_MODE_WHY"; case "$1" in packages) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; RESTORE_BATCH=1; install_packages; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Smart Packages+Plugins done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_plugins; echo "Smart SAFE Packages+Plugins done"; fi;; files) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Smart Files done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_files; echo "Smart SAFE Files done"; fi;; esac; }
+web_smart_restore_part() { smart_restore_pick_latest_backup || return 1; smart_restore_detect_mode; echo "MODE: $SMART_MODE - $SMART_MODE_WHY"; case "$1" in packages) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; RESTORE_BATCH=1; install_packages "${PACKAGESPY3[@]}"; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Smart Packages+Plugins done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_plugins; echo "Smart SAFE Packages+Plugins done"; fi;; files) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Smart Files done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_files; echo "Smart SAFE Files done"; fi;; esac; }
 web_custom_restore_part() { case "$1" in plugins) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)";; files) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)";; all) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then if check_net 2>/dev/null; then tools_abertis_astra auto; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)";; esac; }
 web_backup_manager_rollback_plugins() { _PL=$(ls -dt "$(get_plugins_backup_dir)"/BeforeRestore-* 2>/dev/null | head -n 1); [ -n "$_PL" ] && echo "Plugins rollback: cp -a $_PL/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ - then init 3" && cp -a "$_PL"/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null; [ -z "$_PL" ] && echo "No plugins BeforeRestore found"; }
 web_backup_location() { printf "%s\n" "$1" | ask_backup_root; }
 web_ui_style() { UI_STYLE="$1"; ui_save; ui_preview_auto; }
 web_ui_color() { UI_COLOR="$1"; ui_save; ui_apply_color; ui_preview_auto; }
-web_packages_only() { FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Only Done"; }
+web_packages_only() { FORCE_REINSTALL=0; install_packages "${PACKAGESPY3[@]}"; FORCE_REINSTALL=0; echo "Packages Only Done"; }
 web_image_links() { if is_novaler; then printf "0\n" | novaler_image_links_menu; else printf "0\n" | device_image_links_menu; fi; }
 web_my_link_zips() {
   # V6.102: resolve ONE saved My Image Link (#N in user_image_links.conf:
@@ -16745,8 +16747,8 @@ web_setup_step() {
   SETUP_BATCH=1
   _step="$1"
   case "$_step" in
-    1) setup_reboot_guard "Setup - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Setup your Enigma" || return 1; FORCE_REINSTALL=1; install_packages; FORCE_REINSTALL=0; echo "Packages Done - No Reboot" ;;
-    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=1; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
+    1) setup_reboot_guard "Setup - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Setup your Enigma" || return 1; FORCE_REINSTALL=0; install_packages "${PACKAGESPY3[@]}"; FORCE_REINSTALL=0; echo "Packages Done - No Reboot" ;;
+    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
     3) ensure_files_backup_extracted; if [ ! -d "$BKDIR" ]; then echo "[INFO] No Files backup found ($BKDIR) - restore skipped - do Backup first"; return 0; fi; run_recorded_restore "$2"; selective_start_enigma; echo "Restore Files Done - Enigma restarted" ;;
     4) selective_stop_enigma; run_recorded_channel "$2"; selective_start_enigma; echo "Channel List Done - Enigma restarted" ;;
     5) install_bootlogo "Auto"; save_favourite "$2" "$3" "$4" "Auto" "$5"; if [ "$5" = "y" ]; then backup_full_image; else echo "Full Backup Skipped"; fi; echo "Setup your Enigma Done - Favourite Saved - BootLogo Auto - No Reboot" ;;
