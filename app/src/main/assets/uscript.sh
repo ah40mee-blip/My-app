@@ -14,9 +14,12 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.139 (3 Dec): FULL RE-COMPARE vs U-Script V4.6 - (1) is_installed = script verbatim (opkg + dpkg): panel version checked "^Status: install ok installed" over the WHOLE status file, so a deinstalled-but-listed package reported INSTALLED and its install got skipped. (2) cache_offline_assets + pkg_cached + offline_bootlogo_file ported from script (panel lacked them - SMART-fallback/offline had an always-empty cache) - wired into Full Restore preload ONLY, NOT into backup (V6.75 removal respected). (3) install_bootlogo_auto + selective_restore_bootlogo wrappers (script verbatim). (4) Full Restore ends with BootLogo Auto Step 4/4 like script. (5) Custom Restore > All ends with BootLogo Auto like script. [ADAPT] cache_offline_assets iterates "${PACKAGESPY3[@]}" (panel Array). uslot_* family intentionally NOT ported - panel upanel_* equivalents cover it (upanel_flash 166 lines vs uslot_flash 109).
+# V6.138 (3 Dec): FIX STOP-AT-SimplySports - (1) secure_fetch: TOTAL time cap via `timeout 180` around wget/curl (wget --timeout=20 is per-read only - a trickling big download never timed out and the log looked frozen, same as FurySkin/AIFury before), + echo a [FETCH] line BEFORE each download so the log never looks dead during big downloads. (2) SimplySports: direct codeload URL (no github.com redirect hop) with github URL fallback, unzip-missing fallback via python3 zipfile, top-dir auto-detect instead of assuming SimplySports-main, explicit DONE/SKIPPED echo. install_plugin_by_num still returns 0 by design (many installers exit nonzero on benign states) - failures are logged, not fatal.
+# V6.137 (3 Dec): WHOLE-SCRIPT PRINCIPLE - Packages = U-Script V4.6 install_packages (guard + SMART cache fallback + opkg_with_retry, NO init 4/3): DREAMSATPANEL install_packages DELETED (its trailing init 4; sleep 6; init 3 restarted Enigma mid-Setup - the script never does that). Setup/Favourite order = script (BootLogo BEFORE Channel). Setup: NO selective_stop before Channel (script Setup never stops Enigma - only Favourite does). install_bootlogo = script logic (cache-first + offline + secure_fetch + rm). offline_is_on/offline_cache_dir/offline_install_pkg ported from script (panel lacked them). WebUI wizard steps use the same script logic now. [ADAPT] install_packages iterates "${PACKAGESPY3[@]}" - panel list is an Array, script string form would install only element 0. [ADAPT] bootlogo tar uses working "tar -xzf file -C /" - script duplicate-arg form "tar -xzf file file -C /" extracts nothing (member never matches).
 # V6.136 (3 Dec): PLUGIN LOGIC = U-SCRIPT V4.6 BY THE LETTER - secure_run replaced with script logic (hash-pin + REFUSE on change, SETUP-CACHE save + SMART-FALLBACK, NO Sanitizer), FurySkin + FuryCaster back inside secure_run (same URLs), NeoBoot-Fury added (#47, script URL), Chromium = plain opkg install like script, install tail = script Done (no verify), Setup/Basics/Favourite all share this one function so all three changed together. EPG link kept from Panel (ziko-ZR1) as asked - every other plugin link untouched. Hash key stays URL+filename (V6.59): script filename-only key collides (18x installer.sh, 9x myinstaller.sh) and would HASH-FAIL every 2nd plugin with the same label - policy identical, key fixed. Reboot Guard stays V5 (same policy, wider coverage).
 # V6.135 (3 Dec): Build With Basics + WebUI Setup/Basics steps now call sent_script_packages() (sent DREAMSATPANEL main block, verbatim) instead of install_packages "${PACKAGESPY3[@]}" alone - so Setup your Enigma, Ur Favourite Setup AND Build With Basics all run the SAME sent-script packages logic by the millimeter (python detect, PY3/PY2 dispatch, banner, init 4; sleep 6; init 3). NOTE: the sent script has NO plugin-installer lines at all (60 lines, packages only) - plugin installs stay panel one-by-one installers, no force flags.
-# V6.134 (3 Dec): SENT SCRIPT VERBATIM in Setup your Enigma + Ur Favourite Setup - the sent DREAMSATPANEL packages block is pasted BY TEXT (PACKAGESPY3/PY2 arrays, is_installed, install_packages "$@", PY3/PY2 dispatch, sync, banner, init 4; sleep 6; init 3) into sent_script_packages(), called by BOTH Setup Step 1 and Favourite Step 1. Fixes V6.133 bug: PACKAGESPY3 was an Array but the loop read $PACKAGESPY3 (= first element only, p7zip) so the other 44 packages never installed. 2 mechanical adaptations only: exit 0 -> return 0, python shim if `python` binary missing. Verbatim is_installed is global-grep (sent behaviour) and install_packages is opkg-only (no apt fallback).
+# V6.134 (3 Dec): SENT SCRIPT VERBATIM in Setup your Enigma + Ur Favourite Setup - the sent DREAMSATPANEL packages block is pasted BY TEXT (PACKAGESPY3/PY2 arrays, is_installed, install_packages "$@", PY3/PY2 dispatch, sync, banner, init 4; sleep 6; init 3) into install_packages(), called by BOTH Setup Step 1 and Favourite Step 1. Fixes V6.133 bug: PACKAGESPY3 was an Array but the loop read $PACKAGESPY3 (= first element only, p7zip) so the other 44 packages never installed. 2 mechanical adaptations only: exit 0 -> return 0, python shim if `python` binary missing. Verbatim is_installed is global-grep (sent behaviour) and install_packages is opkg-only (no apt fallback).
 # V6.133 (3 Dec): PACKAGES + PLUGIN INSTALL = SENT-SCRIPT LOGIC - install_packages replaced entirely with the sent DREAMSATPANEL logic (one opkg update, skip if installed-ok, plain opkg install, NO force flags); is_installed now requires Status: install ok installed; NO-DEPS opkg shim DELETED (it rewrote every opkg install inside plugin installers to --force-depends --force-reinstall --force-overwrite - overwrote system files -> boot stuck at 31%); ALL FORCE_REINSTALL setters -> 0; _OPKG_FORCE --force-reinstall removed; FRESH delete-old-copy block removed.
 # V6.132 (3 Dec): JOB PAGE COUNTERS WERE FROZEN - the header "0 seconds elapsed" and footer "1 lines" are rendered once server-side when the page loads, but the 2s poll JS only refreshed the log text - never the counters. Now the elapsed number lives in a span and ticks live from page-load time, and the line count is recomputed from the fetched output on every poll (status line restored from its original text after a "Server not answering" error).
 # V6.131 (3 Dec): RECONNECT REALLY RECONNECTS - (1) the in-page Reconnect overlay button was DEAD: it only polled /version, and the Reconnect server answers /version with 502 - so the overlay could NEVER come back on its own. The button now POSTs /__reconnect (restarts the main server, same as the standalone Reconnect page) and the overlay auto-kicks once when it sees a 502 (retry allowed every 30s). (2) Heartbeat: 2 misses -> 3 misses, so a busy receiver (plugin install / opkg) no longer flashes a false "disconnected".
@@ -107,7 +110,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.136 - U-PANEL"
+_SCRIPT_VERSION="V 6.139 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -4139,7 +4142,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.136"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.139"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -8228,9 +8231,7 @@ ask_reboot_optional() {
 trap 'echo ""; echo "Script Stopped - Do you want to Reboot?"; ask_reboot_optional' INT TERM
 PACKAGESPY3=("p7zip" "wget" "python3-requests" "python3-imaging" "python3-lxml" "python3-pycrypto" "python3-multiprocessing" "python3-pyexecjs" "python3-sqlite3" "python3-six" "python3-codecs" "python3-compression" "python3-difflib" "python3-xmlrpc" "python3-html" "python3-misc" "python3-shell" "python3-twisted-web" "python3-unixadmin" "python3-compression" "python3-treq" "python3-json" "python3-cryptography" "python3-netclient" "python3-pyopenssl" "python3-futures3" "python3-beautifulsoup4" "python3-mechanize" "python3-robotparser" "libusb-1.0-0" "unrar" "curl" "libxml2" "libxslt" "openvpn" "enigma2-plugin-systemplugins-serviceapp" "rtmpdump" "duktape" "astra-sm" "gstplayer" "gstreamer1.0-plugins-good" "gstreamer1.0-plugins-base" "gstreamer1.0-plugins-bad" "gstreamer1.0-plugins-ugly" "alsa-plugins" "alsa-utils")
 PACKAGESPY2=("p7zip" "wget" "python-imaging" "python-lxml" "python-requests" "python-pycrypto" "python-pyexecjs" "python-sqlite3" "python-six" "python-codecs" "python-compression" "python-difflib" "python-xmlrpc" "python-html" "python-misc" "python-shell" "python-subprocess" "python-twisted-web" "python-unixadmin" "python-compression" "python-cryptography" "python-json" "python-netclient" "python-pyopenssl" "python-futures" "libusb-1.0-0" "python-beautifulsoup4" "python-mechanize" "python-robotparser" "unrar" "curl" "libxml2" "libxslt" "openvpn" "kodi-addon-pvr-iptvsimple" "enigma2-plugin-systemplugins-serviceapp" "python-lzma" "rtmpdump" "hlsdl" "duktape" "f4mdump" "astra-sm" "gstplayer" "gstreamer1.0-plugins-good" "gstreamer1.0-plugins-base" "gstreamer1.0-plugins-bad" "gstreamer1.0-plugins-ugly" "alsa-plugins" "alsa-utils")
-is_installed() {
-    grep -q "^Package: $1$" /var/lib/opkg/status && grep -q "^Status: install ok installed$" /var/lib/opkg/status
-}
+is_installed() { if command -v opkg >/dev/null 2>&1; then grep -q "^Package: $1$" /var/lib/opkg/status 2>/dev/null; return $?; elif command -v dpkg >/dev/null 2>&1; then dpkg -l "$1" 2>/dev/null | grep -q "^ii"; return $?; fi; return 1; }
 
 # Rebuild a valid .ipk from an ALREADY-INSTALLED package (used by Cross-Image preload).
 # V22.6: rebuild a valid .ipk from an ALREADY-INSTALLED package.
@@ -8271,7 +8272,7 @@ is_gzip_file() {
 
 # === SENT SCRIPT VERBATIM (DREAMSATPANEL packages block) - DO NOT EDIT ===
 # Pasted by text from the sent script. Used by Setup your Enigma + Ur Favourite Setup.
-# 2 mechanical adaptations only, both marked [ADAPT] inside sent_script_packages():
+# 2 mechanical adaptations only, both marked [ADAPT] inside install_packages():
 #   exit 0 -> return 0 (exit would kill the panel) | `python` shim if the binary is missing.
 print_package_name() {
     echo -e "\033[31m$1\033[0m"
@@ -8279,51 +8280,127 @@ print_package_name() {
 
 SEP="---------------------------------------------------------------------"
 
-install_packages() {
-    opkg update >/dev/null 2>&1
-    local PACKAGES=("$@")
-    for PACKAGE in "${PACKAGES[@]}"; do
-        if is_installed "$PACKAGE"; then
-            echo "Package '$PACKAGE' is already installed, skipping..."
-        else
-            echo "Installing package '$PACKAGE'..."
-            opkg install "$PACKAGE"
+offline_is_on() { [ "${OFFLINE_MODE:-0}" = "1" ]; }
+offline_cache_dir() { if [ -n "${PLUGINS_BKDIR:-}" ]; then echo "$PLUGINS_BKDIR/offline-cache"; else echo "$(get_plugins_backup_dir 2>/dev/null)/offline-cache"; fi; }
+offline_install_pkg() {
+  _P="$1"
+  _DEB=$(ls "$(offline_cache_dir)/packages/${_P}_"*.deb "$(offline_cache_dir)/packages/${_P}-"*.deb "$(offline_cache_dir)/packages/${_P}.deb" 2>/dev/null | head -1)
+  if [ -n "$_DEB" ] && [ -f "$_DEB" ] && command -v dpkg >/dev/null 2>&1; then echo "  [OFFLINE] Installing from cache (.deb): $_DEB"; dpkg -i "$_DEB" 2>&1 | tail -n 2; return 0; fi
+  _IPK=$(ls "$(offline_cache_dir)/packages/${_P}_"*.ipk "$(offline_cache_dir)/packages/${_P}-"*.ipk "$(offline_cache_dir)/packages/${_P}.ipk" 2>/dev/null | head -1)
+  if [ -n "$_IPK" ] && [ -f "$_IPK" ]; then echo "  [OFFLINE] Installing from cache: $_IPK"; opkg install "$_IPK" 2>&1 | tail -n 2; return 0; fi
+  echo "  [OFFLINE-SKIP] $_P - no cached .ipk/.deb (was installed at backup time or not in feed)"; return 1
+}
+pkg_cached() {
+  _D="$1"; _P="$2"
+  for _G in "$_D/${_P}_"*.ipk "$_D/${_P}-"*.ipk "$_D/${_P}.ipk" "$_D/${_P}_"*.deb "$_D/${_P}-"*.deb; do [ -e "$_G" ] && return 0; done
+  return 1
+}
+offline_bootlogo_file() {
+  case "$(get_bootlogo_by_image 2>/dev/null)" in
+    VIX) echo "BootLogoVIX-Novaler.tar.gz" ;;
+    SPA) echo "BootLogoSPA-Novaler.tar.gz" ;;
+    PUR) echo "BootLogoPUR-Novaler.tar.gz" ;;
+    Egami) echo "BootLogoEgami-Novaler.tar.gz" ;;
+    BH) echo "BootLogoBH-Novaler.tar.gz" ;;
+    TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
+    *) echo "BootLogoATV-Novaler.tar.gz" ;;
+  esac
+}
+cache_offline_assets() {
+  # V35: was writing cache with NO space check - HDD could fill mid-download -> partial/corrupt files.
+  check_hdd_space "Offline Cache" || return 1
+  line; info "Offline Cache - saving .ipk + FootOnSat + BootLogo (ONLINE, once)"
+  _OC="$(offline_cache_dir)"; mkdir -p "$_OC/packages" "$_OC/footonsat" "$_OC/bootlogo"
+  { echo "Date: $(date)"; echo "Image: $IMAGE"; echo "Python: $PYTHON_V"; echo "BootLogo: $(get_bootlogo_by_image 2>/dev/null) / $(offline_bootlogo_file)"; } > "$_OC/manifest.txt"
+  _OK=0; _MISS=""
+  # V22.1 FIX 1: opkg download NEEDS a fresh feed list first - without opkg update, EVERY package missed.
+  if command -v opkg >/dev/null 2>&1; then echo "  [CACHE] opkg update first (feed list)..."; opkg update > /tmp/uscript_cache_opkg_update.log 2>&1; _OURC=$?; echo "  [CACHE] opkg update rc=$_OURC"; if [ "$_OURC" != "0" ]; then echo "  [CACHE-WARN] opkg update FAILED - feed unreachable, Tier1/2 will fail for ALL pkgs, Tier3-rebuild is the only chance"; tail -n 3 /tmp/uscript_cache_opkg_update.log 2>/dev/null; fi; fi
+  # [ADAPT] panel PACKAGESPY3 is an Array (script String form would install only element 0)
+  for _P in "${PACKAGESPY3[@]}"; do
+    if pkg_cached "$_OC/packages" "$_P"; then _OK=$((_OK+1)); continue; fi
+    if command -v opkg >/dev/null 2>&1; then
+      # Tier 1: plain download (works when pkg is in feed + not installed)
+      (cd "$_OC/packages" && opkg download "$_P" >/dev/null 2>&1)
+      # Tier 2: force download-only install (works when pkg IS already installed)
+      if ! pkg_cached "$_OC/packages" "$_P"; then (cd "$_OC/packages" && opkg install --download-only --force-reinstall "$_P" >/dev/null 2>&1); fi
+      if ! pkg_cached "$_OC/packages" "$_P"; then (cd "$_OC/packages" && opkg install --download-only --force-downgrade "$_P" >/dev/null 2>&1); fi
+      # Tier 3 (V22.6): rebuild .ipk from the INSTALLED package on this box - cache from the
+      # packages actually installed by this script / on this image, not from the feed only.
+      if ! pkg_cached "$_OC/packages" "$_P"; then
+        _VER=$(opkg list-installed "$_P" 2>/dev/null | awk '{print $3}' | head -1); [ -z "$_VER" ] && _VER="1.0"
+        rebuild_ipk_from_installed "$_P" "$_OC/packages/${_P}_${_VER}_all.ipk" 2>/dev/null
+      fi
+      # Tier 4 (V22.7 DreamOS/apt): only if opkg tiers found nothing AND this is an apt image.
+      if ! pkg_cached "$_OC/packages" "$_P" && is_dreamos; then
+        echo "  [CACHE-APT] $_P: DreamOS detected - trying apt download / dpkg-repack..."
+        (cd "$_OC/packages" && apt-get update >/dev/null 2>&1; apt-get download "$_P" >/dev/null 2>&1)
+        if ! pkg_cached "$_OC/packages" "$_P" && command -v dpkg-repack >/dev/null 2>&1 && dpkg -l "$_P" 2>/dev/null | grep -q "^ii"; then
+          (cd "$_OC/packages" && dpkg-repack "$_P" >/dev/null 2>&1) && echo "  [REBUILD-OK] $_P -> .deb (dpkg-repack from installed)"
         fi
+      fi
+      if pkg_cached "$_OC/packages" "$_P"; then _OK=$((_OK+1)); echo "  [CACHE-OK] $_P"; else _MISS="$_MISS $_P"; echo "  [CACHE-MISS] $_P (not in feed + not installed - nothing to cache from)"; fi
+    fi
+    # V22.7: apt-only image (no opkg at all) - the opkg block above never ran, so cache via apt here.
+    if ! command -v opkg >/dev/null 2>&1 && is_dreamos; then
+      if ! pkg_cached "$_OC/packages" "$_P"; then (cd "$_OC/packages" && apt-get update >/dev/null 2>&1; apt-get download "$_P" >/dev/null 2>&1); fi
+      if ! pkg_cached "$_OC/packages" "$_P" && command -v dpkg-repack >/dev/null 2>&1 && dpkg -l "$_P" 2>/dev/null | grep -q "^ii"; then (cd "$_OC/packages" && dpkg-repack "$_P" >/dev/null 2>&1) && echo "  [REBUILD-OK] $_P -> .deb (dpkg-repack from installed)"; fi
+      if pkg_cached "$_OC/packages" "$_P"; then _OK=$((_OK+1)); echo "  [CACHE-OK] $_P (.deb)"; else _MISS="$_MISS $_P"; echo "  [CACHE-MISS] $_P (apt: not in feed + not installed)"; fi
+    fi
+  done
+  # V23.0: was single wget (one fail = CACHE-MISS). Now secure_fetch: 3 tries + curl fallback.
+  if secure_fetch "https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh" "$_OC/footonsat/installer.sh" "FootOnSat-installer" ""; then echo "  [CACHE-OK] FootOnSat installer.sh"; else _MISS="$_MISS FootOnSat-installer"; echo "  [CACHE-MISS] FootOnSat installer.sh (dreambox4u unreachable 3x - check net / server)"; rm -f "$_OC/footonsat/installer.sh"; fi
+  # V22.1 FIX 2: BootLogo on GitHub is Git-LFS - raw.githubusercontent returns a TEXT POINTER, not gzip.
+  # secure_fetch rightly rejects it. So: plain wget -> if pointer, try github.com/raw -> if still pointer, cache the LIVE bootlogo from this box.
+  _BLF="$(offline_bootlogo_file)"; _BL_OK=0
+  for _BL_URL in "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/$_BLF" "https://github.com/ah40mee-blip/AllScript-Universal/raw/main/$_BLF" "https://media.githubusercontent.com/media/ah40mee-blip/AllScript-Universal/main/$_BLF"; do
+    wget --no-check-certificate --timeout=20 -O "$_OC/bootlogo/$_BLF" "$_BL_URL" 2>/dev/null
+    if [ -s "$_OC/bootlogo/$_BLF" ] && ! grep -q "git-lfs" "$_OC/bootlogo/$_BLF" 2>/dev/null; then
+      if is_gzip_file "$_OC/bootlogo/$_BLF"; then echo "  [CACHE-OK] BootLogo $_BLF from $_BL_URL"; _BL_OK=1; break; fi
+    fi
+    rm -f "$_OC/bootlogo/$_BLF"
+  done
+  if [ "$_BL_OK" != "1" ]; then
+    echo "  [CACHE] BootLogo GitHub gave LFS pointer / not gzip - falling back to LIVE bootlogo from this box"
+    # Live bootlogo files on Enigma2: /boot/bootlogo.mvi, /usr/share/bootlogo.mvi, /boot/*.mvi, /usr/share/enigma2/*.mvi
+    (cd / && tar -czf "$_OC/bootlogo/$_BLF" boot/bootlogo.mvi boot/*.mvi usr/share/bootlogo.mvi usr/share/enigma2/bootlogo.mvi 2>/dev/null)
+    if [ -s "$_OC/bootlogo/$_BLF" ]; then echo "LIVE-BOOTLOGO - captured from this box, not from GitHub" > "$_OC/bootlogo/LIVE-BOOTLOGO.txt"; echo "  [CACHE-OK] BootLogo $_BLF (LIVE from this box)"; _BL_OK=1; else _MISS="$_MISS BootLogo-$_BLF"; echo "  [CACHE-MISS] BootLogo $_BLF (no GitHub gzip + no live .mvi found)"; rm -f "$_OC/bootlogo/$_BLF"; fi
+  fi
+  echo "Cached packages: $_OK / Missing:$_MISS" | tee -a "$_OC/manifest.txt"
+  echo "[OFFLINE-CACHE] Done - cache lives inside this backup: $_OC"
+  echo "[OFFLINE-CACHE] MISSING .ipk = package not in feed (usually already in the fresh image) - Offline Restore will SKIP it, not fail."
+}
+install_bootlogo_auto() { LG_AUTO=$(get_bootlogo_by_image); echo "BootLogo Auto - Detected Image: $IMAGE -> BootLogo: $LG_AUTO"; install_bootlogo "$LG_AUTO"; }
+selective_restore_bootlogo() { echo "BootLogo Auto - Image: $IMAGE"; install_bootlogo_auto; }
+
+install_packages() {
+  setup_reboot_guard "Packages"
+  line; info "Installing Packages..."
+  echo "[Packages] Python: $PYTHON_V - Image: $IMAGE"
+  if offline_is_on; then
+    echo "[OFFLINE] Packages - NO opkg update, NO feed - installing ONLY from offline-cache/*.ipk"
+    for PACKAGE in "${PACKAGESPY3[@]}"; do
+      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; fi
     done
+    sync; ok "Packages (OFFLINE) Done - cached only, no net - No Reboot"; return 0
+  fi
+  echo "[SMART] Packages - trying ONLINE first, cache fallback if net fails"
+  _PKG_ONLINE=1
+  if command -v opkg >/dev/null 2>&1; then opkg update >/dev/null 2>&1 || _PKG_ONLINE=0; elif command -v apt-get >/dev/null 2>&1; then apt-get update >/dev/null 2>&1 || _PKG_ONLINE=0; fi
+  if [ "$_PKG_ONLINE" != "1" ]; then
+    echo "[SMART-FALLBACK] Packages - opkg update FAILED (no net / feed down) - continuing from offline-cache/*.ipk"
+    for PACKAGE in "${PACKAGESPY3[@]}"; do
+      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; fi
+    done
+    sync; ok "Packages (SMART-FALLBACK, cache) Done - No Reboot"; return 0
+  fi
+  echo "Python3 image - Using PACKAGESPY3 (V20: PY2 branch removed - PY2 exits at startup)"
+  for PACKAGE in "${PACKAGESPY3[@]}"; do
+    if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else echo "Installing package $PACKAGE..."; opkg_with_retry "$PACKAGE" || { echo "  [SMART-FALLBACK] $PACKAGE feed install failed - trying cache"; offline_install_pkg "$PACKAGE" || true; }; echo "Done: $PACKAGE"; fi
+  done
+  sync
+  ok "Packages Installed - No Reboot"
 }
 
-sent_script_packages() {
-  # Sent-script MAIN BLOCK, verbatim (L40-58 of the sent file).
-  local PYTHON version; version="$_SCRIPT_VERSION"
-  # [ADAPT] `python` shim: the verbatim test below calls `python --version`.
-  # If the image has only python3, define a shell `python` so the verbatim test works. Removed at the end.
-  if ! command -v python >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then python() { python3 "$@"; }; fi
-  if python --version 2>&1 | grep -q '^Python 3\.'; then
-      echo "You have Python3 image"
-      PYTHON='PY3'
-  else
-      echo "You have Python2 image"
-      PYTHON='PY2'
-  fi
-  if [ $PYTHON = "PY3" ]; then
-      echo "Please Wait Unitil Opkg Update Finish ..."
-      install_packages "${PACKAGESPY3[@]}"
-  else
-      install_packages "${PACKAGESPY2[@]}"
-  fi
-  sync
-  echo ""
-  echo "***********************************************************************"
-  echo "**                       $version                                     *"
-  echo "**                       Uploaded by: LINUXSAT                        *"
-  echo "**                       CRATED BY : DREAMSATPANEL                    *"
-  echo "**                                                                    *"
-  echo "***********************************************************************"
-  echo ""
-  init 4; sleep 6; init 3
-  unset -f python 2>/dev/null
-  return 0
-}
 PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran myhits oscam-by-lenuxsat AutoSub SubExtractorLite FurySkin lukaatv-skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot ServerColoring-Fury sherlockmod BouquetMakerXtream LukaConnect audioselectionpatcher FuryCaster NeoBoot-Fury"
 # V6.85 BASICS plugin list (user-supplied, 2 Dec) - in user order: AJPanel + Chromium + MyStreamer + LukaConnect + LukaTV + FootOnsat + ServerColoring-Fury + FurySkin + Aglare + Epg-Grabber + EmuInstaller + oscam-by-lenuxsat + SimplySports + customchannelselection + SubExtractorLite + novalerStore + ipaudiplus + novalerdownloader + SubsSupportPro + AutoSub.
 # NOTE: plain SubsSupport is NOT in the 45 and has NO installer - it is NOT in this list. Novaler-only entries (novalerStore / ipaudiplus / novalerdownloader) are auto-skipped on non-Novaler by plugin_allowed_by_device.
@@ -8421,7 +8498,15 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     bitrate) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/bitrate/bitrate.sh" "bitrate.sh" ;;
     AutoZap-Recovery) secure_run "https://raw.githubusercontent.com/HBK2010/-AutoZap-Recovery-by-Ahmad-Alamri/main/installer.sh" "installer.sh" ;;
     ArabicSavior) secure_run "https://raw.githubusercontent.com/popking159/ArabicSavior/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    SimplySports) cd /usr/lib/enigma2/python/Plugins/Extensions && rm -rf SimplySports && secure_fetch_file "https://github.com/Ahmed-Mohammed-Abbas/SimplySports/archive/refs/heads/main.zip" "SimplySports.zip" "SimplySports.zip" && unzip -o SimplySports.zip && mv SimplySports-main SimplySports && rm -f SimplySports.zip; cd / ;;
+    SimplySports) { cd /usr/lib/enigma2/python/Plugins/Extensions || { echo "[SimplySports] SKIP - Extensions dir missing"; cd /; }; rm -rf SimplySports SimplySports.zip SimplySports-main
+      echo "[SimplySports] Downloading repo ZIP (codeload direct, github fallback)..."
+      if ! secure_fetch_file "https://codeload.github.com/Ahmed-Mohammed-Abbas/SimplySports/zip/refs/heads/main" "SimplySports.zip" "SimplySports.zip"; then secure_fetch_file "https://github.com/Ahmed-Mohammed-Abbas/SimplySports/archive/refs/heads/main.zip" "SimplySports.zip" "SimplySports.zip" || echo "[SimplySports] SKIP - download failed after retries"; fi
+      if [ -f SimplySports.zip ]; then
+        if command -v unzip >/dev/null 2>&1; then unzip -o SimplySports.zip >/dev/null 2>&1 || echo "[SimplySports] WARN - unzip rc=$?"; else python3 -m zipfile -e SimplySports.zip . 2>/dev/null || echo "[SimplySports] SKIP - no unzip and no python3 zipfile"; fi
+        _SSTOP=""; for _d in SimplySports-*/; do [ -d "$_d" ] && _SSTOP="$_d" && break; done
+        if [ -n "$_SSTOP" ]; then mv "$_SSTOP" SimplySports && echo "[SimplySports] DONE - installed from ${"$_SSTOP"%/}"; else echo "[SimplySports] SKIP - no extracted top dir found"; fi
+        rm -f SimplySports.zip
+      fi; cd /; } ;;
     buttonpatcher) secure_run "https://raw.githubusercontent.com/popking159/buttonpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     FootOnsat) secure_run "https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh" "installer.sh" ;;
     LukaTV) secure_run "https://raw.githubusercontent.com/popking159/LukaTV/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
@@ -8753,37 +8838,37 @@ get_bootlogo_file() {
 install_bootlogo() {
   setup_reboot_guard "BootLogo $1"
   LG="$1"
+  # V6.137: SCRIPT install_bootlogo logic - cache-first + offline + secure_fetch + rm. [ADAPT] tar form fixed to working "tar -xzf file -C /" (script duplicate-arg form extracts nothing).
   if [ -z "$LG" ] || [ "$LG" = "none" ]; then echo "BootLogo = none - Skipped"; return 0; fi
   [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
+  _BLF_SMART=""; case "$LG" in VIX) _BLF_SMART="BootLogoVIX-Novaler.tar.gz";; SPA) _BLF_SMART="BootLogoSPA-Novaler.tar.gz";; PUR) _BLF_SMART="BootLogoPUR-Novaler.tar.gz";; Egami) _BLF_SMART="BootLogoEgami-Novaler.tar.gz";; BH) _BLF_SMART="BootLogoBH-Novaler.tar.gz";; TeamBlue) _BLF_SMART="BootLogoTeamBlue-Novaler.tar.gz";; *) _BLF_SMART="BootLogoATV-Novaler.tar.gz";; esac
+  _CACHED_SMART="$(offline_cache_dir)/bootlogo/$_BLF_SMART"
+  if [ -f "$_CACHED_SMART" ]; then echo "[SMART] BootLogo $LG from cache (same file online would download): $_CACHED_SMART"; tar -xzf "$_CACHED_SMART" -C / 2>/dev/null; ok "BootLogo $LG Installed (SMART, from cache) - No Reboot"; return 0; fi
+  echo "[SMART] BootLogo $LG - no cache, trying ONLINE download..."
+  if offline_is_on; then
+    [ -z "$LG" ] || [ "$LG" = "none" ] && echo "BootLogo = none - Skipped" && return 0
+    [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
+    _BLF=""; case "$LG" in VIX) _BLF="BootLogoVIX-Novaler.tar.gz";; SPA) _BLF="BootLogoSPA-Novaler.tar.gz";; PUR) _BLF="BootLogoPUR-Novaler.tar.gz";; Egami) _BLF="BootLogoEgami-Novaler.tar.gz";; BH) _BLF="BootLogoBH-Novaler.tar.gz";; TeamBlue) _BLF="BootLogoTeamBlue-Novaler.tar.gz";; *) _BLF="BootLogoATV-Novaler.tar.gz";; esac
+    _CACHED="$(offline_cache_dir)/bootlogo/$_BLF"
+    if [ -f "$_CACHED" ]; then echo "[OFFLINE] BootLogo $LG from cache: $_CACHED"; tar -xzf "$_CACHED" -C / 2>/dev/null; ok "BootLogo $LG Installed (OFFLINE, from cache) - No Reboot"; return 0; fi
+    echo "[OFFLINE-SKIP] BootLogo $LG - no cached $_BLF in offline-cache/bootlogo/ - continuing without BootLogo"; return 0
+  fi
+  [ -z "$LG" ] || [ "$LG" = "none" ] && echo "BootLogo = none - Skipped" && return 0
+  [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
   echo "------------------------------------------------------------"
-  echo "Installing BootLogo - $LG - For Image: $IMAGE - Device: $BOX - Reboot Guard V5 ON"
+  echo "Installing BootLogo - $LG - For Image: $IMAGE - Reboot Guard V5 ON"
   echo "------------------------------------------------------------"
-  _BLF=$(get_bootlogo_file "$LG")
-  echo "BootLogo file: $_BLF (Image: $LG / Device: $BOX)"
-  # V6.75 ONLINE ONLY: no cache - the user's verbatim online command runs.
-  if ! check_net 2>/dev/null; then echo "[ONLINE-REQUIRED] No net - BootLogo needs download. Connect the receiver to the internet and try again."; return 1; fi
-  # V6.72 BOOTLOGO-REPLACE: the user's commands, verbatim - cd / && wget <url> && tar -xzf <file>
-  # No secure_fetch, no cache bypass: this command runs every time BootLogo installs.
-  # NOTE: no rm after extract (user's commands have no rm) - the .tar.gz stays in /.
-  # NOTE: tar without -C works because cd / is in the same && chain.
-  case "$_BLF" in
-    "BootLogoVIX.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoVIX.tar.gz && tar -xzf BootLogoVIX.tar.gz ;;
-    "BootLogoVIX-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoVIX-Novaler.tar.gz && tar -xzf BootLogoVIX-Novaler.tar.gz ;;
-    "BootLogoTeamBlue-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoTeamBlue-Novaler.tar.gz && tar -xzf BootLogoTeamBlue-Novaler.tar.gz ;;
-    "BootLogoSPA.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoSPA.tar.gz && tar -xzf BootLogoSPA.tar.gz ;;
-    "BootLogoSPA-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoSPA-Novaler.tar.gz && tar -xzf BootLogoSPA-Novaler.tar.gz ;;
-    "BootLogoPUR.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPUR.tar.gz && tar -xzf BootLogoPUR.tar.gz ;;
-    "BootLogoPUR-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPUR-Novaler.tar.gz && tar -xzf BootLogoPUR-Novaler.tar.gz ;;
-    "BootLogoBH.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoBH.tar.gz && tar -xzf BootLogoBH.tar.gz ;;
-    "BootLogoPLi.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPLi.tar.gz && tar -xzf BootLogoPLi.tar.gz ;;
-    "BootLogoEgami.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoEgami.tar.gz && tar -xzf BootLogoEgami.tar.gz ;;
-    "BootLogoEgami-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoEgami-Novaler.tar.gz && tar -xzf BootLogoEgami-Novaler.tar.gz ;;
-    "BootLogoBH-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoBH-Novaler.tar.gz && tar -xzf BootLogoBH-Novaler.tar.gz ;;
-    "BootLogoATV.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV.tar.gz && tar -xzf BootLogoATV.tar.gz ;;
-    "BootLogoATV-Novaler.tar.gz") cd / && wget https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz && tar -xzf BootLogoATV-Novaler.tar.gz ;;
+  case "$LG" in
+    VIX) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoVIX-Novaler.tar.gz" "/BootLogoVIX-Novaler.tar.gz" "BootLogoVIX-Novaler.tar.gz" && tar -xzf /BootLogoVIX-Novaler.tar.gz -C / && rm -f /BootLogoVIX-Novaler.tar.gz && echo "VIX Novaler Done" ;;
+    SPA) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoSPA-Novaler.tar.gz" "/BootLogoSPA-Novaler.tar.gz" "BootLogoSPA-Novaler.tar.gz" && tar -xzf /BootLogoSPA-Novaler.tar.gz -C / && rm -f /BootLogoSPA-Novaler.tar.gz && echo "SPA Novaler Done" ;;
+    PUR) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPUR-Novaler.tar.gz" "/BootLogoPUR-Novaler.tar.gz" "BootLogoPUR-Novaler.tar.gz" && tar -xzf /BootLogoPUR-Novaler.tar.gz -C / && rm -f /BootLogoPUR-Novaler.tar.gz && echo "PUR Novaler Done" ;;
+    PLi) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "PLi -> ATV Novaler Done (Fallback - No PLi Novaler file)" ;;
+    Egami) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoEgami-Novaler.tar.gz" "/BootLogoEgami-Novaler.tar.gz" "BootLogoEgami-Novaler.tar.gz" && tar -xzf /BootLogoEgami-Novaler.tar.gz -C / && rm -f /BootLogoEgami-Novaler.tar.gz && echo "Egami Novaler Done" ;;
+    BH) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoBH-Novaler.tar.gz" "/BootLogoBH-Novaler.tar.gz" "BootLogoBH-Novaler.tar.gz" && tar -xzf /BootLogoBH-Novaler.tar.gz -C / && rm -f /BootLogoBH-Novaler.tar.gz && echo "BH Novaler Done" ;;
+    ATV) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "ATV Novaler Done" ;;
+    TeamBlue) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoTeamBlue-Novaler.tar.gz" "/BootLogoTeamBlue-Novaler.tar.gz" "BootLogoTeamBlue-Novaler.tar.gz" && tar -xzf /BootLogoTeamBlue-Novaler.tar.gz -C / && rm -f /BootLogoTeamBlue-Novaler.tar.gz && echo "TeamBlue Novaler Done" ;;
+    Vision|HDF|*) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "ATV Novaler Done" ;;
   esac
-  _BL_RC=$?
-  [ "$_BL_RC" != "0" ] && { echo "BootLogo FAILED - $_BLF (rc=$_BL_RC)"; return "$_BL_RC"; }
   ok "BootLogo $LG Installed - For Image: $IMAGE - No Reboot - Will Show After Reboot"
 }
 # V4.6: IPTV + Personal backup helpers - every copied file gets a manifest line "rel|orig"
@@ -9641,8 +9726,9 @@ secure_fetch() {
   while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); rm -f "$_D" "$_D.tmp"
     if [ -s "$_D.tmp" ]; then echo "  [RESUME] Continuing partial download: $(stat -c%s "$_D.tmp" 2>/dev/null)B already have."; fi
     _DL_OK=1
-    if command -v wget >/dev/null 2>&1; then wget -c --no-check-certificate --timeout=20 --tries=1 -O "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0
-    elif command -v curl >/dev/null 2>&1; then curl -k -L -C - --max-time 20 -o "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0
+    echo "  [FETCH] $_L: downloading (try $_TRY/3, max 180s) - $_U"
+    if command -v wget >/dev/null 2>&1; then if command -v timeout >/dev/null 2>&1; then timeout 180 wget -c --no-check-certificate --timeout=20 --tries=1 -O "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0; else wget -c --no-check-certificate --timeout=20 --tries=1 -O "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0; fi
+    elif command -v curl >/dev/null 2>&1; then if command -v timeout >/dev/null 2>&1; then timeout 180 curl -k -L -C - --max-time 170 -o "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0; else curl -k -L -C - --max-time 170 -o "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0; fi
     else echo "  [FETCH-FAIL] $_L: no wget/curl"; _DL_OK=0; fi
     if [ "$_DL_OK" = "1" ]; then
       _SZ=$(stat -c%s "$_D.tmp" 2>/dev/null); [ -z "$_SZ" ] && _SZ=0
@@ -9923,7 +10009,7 @@ selective_restore_menu() {
     case "$_sr" in
       1) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
       2) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)"; printf "Press ENTER... "; read _b ;;
-      3) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then if check_net 2>/dev/null; then tools_abertis_astra auto; else echo "[SMART-SKIP] Abertis skipped (no net)"; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
+      3) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then line; info "Custom All - BootLogo Auto (end, like Smart Restore)"; install_bootlogo_auto; if check_net 2>/dev/null; then tools_abertis_astra auto; else echo "[SMART-SKIP] Abertis skipped (no net)"; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
       m|M) return 0 ;; *) wrong_choice ;;
     esac
   done
@@ -11069,25 +11155,25 @@ favourite_setup() {
   check_hdd_space "Ur Favourite Setup" || return 1
   . "$FAV_FILE"
   echo "Favourite Found - Date: $FAV_DATE"; echo "Saved Box: $FAV_BOX | Saved Image: $FAV_IMAGE"; echo "Current Box: $BOX | Current Image: $IMAGE"; echo "Plugins: $FAV_PLUGINS"; echo "Restore: ${FAV_RESTORE:-none} | Channel: ${FAV_CHANNEL:-none}"; echo "BootLogo: $FAV_BOOTLOGO | FullBackup: $FAV_FULLBACKUP"
-  echo "Will run recorded steps: Safety Snapshot -> Packages -> Plugins ($FAV_PLUGINS) -> Restore ($FAV_RESTORE) -> Channel ($FAV_CHANNEL) -> BootLogo Auto -> Full Backup ($FAV_FULLBACKUP)"
+  echo "Will run recorded steps: Safety Snapshot -> Packages -> Plugins ($FAV_PLUGINS) -> Restore ($FAV_RESTORE) -> BootLogo Auto -> Channel ($FAV_CHANNEL) -> Full Backup ($FAV_FULLBACKUP)"
   printf "Press ENTER to start Ur Favourite Setup - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   setup_reboot_guard "Favourite - Running"
   SETUP_BATCH=1
   FORCE_REINSTALL=0
   line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Favourite Step 1 - Packages - SENT SCRIPT VERBATIM - Reboot Guard V5 ON"; sent_script_packages
+  line; info "Favourite Step 1 - Packages - SCRIPT LOGIC - Reboot Guard V5 ON"; install_packages
   line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V5 ON"
   if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else install_plugins_one_by_one "$FAV_PLUGINS"; fi; if [ -n "$ONE_BY_ONE_FAILED" ]; then echo "[FAVOURITE] Plugins FAILED to install:$ONE_BY_ONE_FAILED - rerun Favourite or install them one by one from Plugins menu (S)"; else ok "Favourite Plugins Installed - No Reboot"; fi; fi
   FORCE_REINSTALL=0
   line; info "Favourite Step 3 - Restore Files (recorded): ${FAV_RESTORE:-none} - Reboot Guard V5 ON"
   if [ -n "$FAV_RESTORE" ] && [ "$FAV_RESTORE" != "n" ] && [ "$FAV_RESTORE" != "none" ]; then run_recorded_restore "$FAV_RESTORE"; else echo "Restore: none recorded - skipped"; fi
-  line; info "Favourite Step 4 - Channel List: ${FAV_CHANNEL:-none} - Enigma stopped (Bypass)"
+  _BL="${FAV_BOOTLOGO:-Auto}"; [ "$_BL" = "none" ] && _BL="Auto"
+  line; info "Favourite Step 4 - BootLogo Auto ($_BL) - Reboot Guard ON"
+  install_bootlogo "$_BL"
+  line; info "Favourite Step 5 - Channel List: ${FAV_CHANNEL:-none} - Enigma stopped (Bypass)"
   selective_stop_enigma
   run_recorded_channel "${FAV_CHANNEL:-none}"
-  _BL="${FAV_BOOTLOGO:-Auto}"; [ "$_BL" = "none" ] && _BL="Auto"
-  line; info "Favourite Step 5 - BootLogo Auto ($_BL) - Reboot Guard ON"
-  install_bootlogo "$_BL"
   case "$FAV_FULLBACKUP" in y|Y) echo "Recorded FullBackup = y - Running Full Image Backup..."; backup_full_image ;; *) echo "Recorded FullBackup = n - Skipped" ;; esac
   SETUP_BATCH=0
   echo ""; line; echo "Ur Favourite Setup Done - No Reboot - No Restart"
@@ -11573,7 +11659,7 @@ build_with_basics() {
   # Basics at all - it came via the external channel installer, gone with the Channel step.
   # It stays manual in Enigma Tools > Abertis Astra. astra-sm package STAYS in Packages. Restore is
   # SKIPPED in auto mode (it needs a choice) - run Smart Restore separately if you need files back.
-  # Ends with finish_two_choices: [1] Restart Receiver / [2] Back to Panel. Packages step = sent_script_packages() (includes the sent script init 4; sleep 6; init 3 Enigma restart once, like Setup).
+  # Ends with finish_two_choices: [1] Restart Receiver / [2] Back to Panel. Packages step = install_packages() (script logic - NO Enigma restart, like Setup).
   setup_reboot_guard "Build With Basics"
   show_banner; line; info "Build With Basics - AUTO - Packages -> ALL Plugins (one by one) - No Channel List - No BootLogo - No Abertis - Reboot Guard ON - ONLINE only"
   check_hdd_space "Build With Basics" || return 1
@@ -11581,7 +11667,7 @@ build_with_basics() {
   SETUP_BATCH=1; FORCE_REINSTALL=0
   line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - SENT SCRIPT VERBATIM - Reboot Guard ON"; sent_script_packages; echo ""; echo "Packages Done - sent-script logic (Enigma restarted once: init 4 / init 3, as in the sent script)"
+  line; info "Step 1 - Packages - SCRIPT LOGIC - Reboot Guard ON"; install_packages; echo ""; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)"
   SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
   line; info "Step 2 - Installing BASICS Plugins ONE BY ONE (verified): $SELECTED_ALL"
   _FAILED=""; install_plugins_one_by_one "$SELECTED_ALL"; _FAILED="$ONE_BY_ONE_FAILED"
@@ -11645,7 +11731,7 @@ web_basics_step() {
   SETUP_BATCH=1
   _step="$1"
   case "$_step" in
-    1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; FORCE_REINSTALL=0; sent_script_packages; FORCE_REINSTALL=0; echo "Packages Done - sent-script logic (Enigma restarted once: init 4 / init 3)" ;;
+    1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; FORCE_REINSTALL=0; install_packages; FORCE_REINSTALL=0; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)" ;;
     2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
     3) run_recorded_restore "$2"; echo "Build With Basics Done - No Reboot - No Restart - Enigma was NEVER stopped" ;;
   esac
@@ -11658,7 +11744,7 @@ web_basics_auto() {
   setup_reboot_guard "Basics - Auto"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
   check_hdd_space "Build With Basics" || return 1
-  FORCE_REINSTALL=0; sent_script_packages; FORCE_REINSTALL=0; echo "Packages Done - sent-script logic (Enigma restarted once: init 4 / init 3)"
+  FORCE_REINSTALL=0; install_packages; FORCE_REINSTALL=0; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)"
   SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
   FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "BASICS Plugins Installed One By One - No Reboot"
   echo "Channel List SKIPPED in Build With Basics - pick it manually from the Channel List menu."
@@ -11670,7 +11756,7 @@ web_basics_auto() {
 setup_your_enigma() {
   setup_reboot_guard "Setup your Enigma"
   show_banner; line; info "Setup your Enigma - Safety Snapshot -> Packages -> Plugins -> Restore Files -> Channel List - Reboot Guard V5 ON - ONLINE only"
-  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) Channel List (Enigma stopped)  5) BootLogo Auto"
+  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) BootLogo Auto  5) Channel List"
   echo "Your choices will be saved in Ur Favourite Setup - Restore lives in Setup + Full Restore"
   printf "Press ENTER to start Setup your Enigma - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
 # V35: Setup space guard (same as Backup).
@@ -11682,7 +11768,7 @@ echo "[ONLINE] Setup your Enigma - ONLINE only - installers download fresh each 
   SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="none"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
   line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - SENT SCRIPT VERBATIM - Reboot Guard V5 ON"; sent_script_packages; echo ""; echo "Packages Done - sent-script logic (Enigma restarted once: init 4 / init 3, as in the sent script)"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
+  line; info "Step 1 - Packages - SCRIPT LOGIC - Reboot Guard V5 ON"; install_packages; echo ""; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
   _BASKET_INSTALLED=0
   show_plugins_menu; FAV_PLUGINS_SEL="$SELECTED_ALL"
   if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; FORCE_REINSTALL=0; return 0; fi
@@ -11698,12 +11784,11 @@ echo "[ONLINE] Setup your Enigma - ONLINE only - installers download fresh each 
   fi
   echo ""; printf "Press ENTER to Continue to Restore Files... "; read _c2
   setup_restore_picker
-  # Channel List while Enigma is CLOSED (Bypass: stop Enigma, pick channel, then start at end)
-  line; info "Step - Channel List - Enigma stopped (Bypass) - pick channel file"
-  selective_stop_enigma
-  choose_channel_list; FAV_CHANNEL_SEL="$CHANNEL_SEL"
-  line; info "Step 5 - BootLogo Auto - Novaler file = Novaler devices only, rest = general devices"
+  line; info "Step - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - Reboot Guard V5 ON"
   install_bootlogo "Auto"; FAV_BOOTLOGO_SEL="Auto"
+  # Channel List - script Setup NEVER stops Enigma here (only Favourite does)
+  line; info "Step - Channel List - pick channel file"
+  choose_channel_list; FAV_CHANNEL_SEL="$CHANNEL_SEL"
   printf "Do Full Image Backup now? (y/n): "; read _fb; case "$_fb" in y|Y) FAV_FULLBACKUP_SEL="y"; backup_full_image ;; *) FAV_FULLBACKUP_SEL="n"; echo "Full Backup Skipped" ;; esac
 echo "[ONLINE] Setup done - nothing cached - Favourite replays ONLINE"
   save_favourite "$FAV_PLUGINS_SEL" "$FAV_CHANNEL_SEL" "$RESTORE_SEL" "$FAV_BOOTLOGO_SEL" "$FAV_FULLBACKUP_SEL"
@@ -11741,16 +11826,22 @@ Smart Restore - Packages -> Plugins + Extras -> Files - ONLINE only
   echo "Restore Order (AUTO, no mid prompts): 1) Packages  2) Plugins + Force Tarball + Verify + FootOnSat  3) Files (verify)"
   printf "Press ENTER to start Full Restore AUTO - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   FULL_AUTO=1
-  line; info "Full Restore Step 1/4 - Packages (AUTO)"; install_packages "${PACKAGESPY3[@]}"
+  if ! offline_is_on; then
+    PLUGINS_BKDIR="$(get_plugins_backup_dir)"
+    _OC_HAS="$(ls "$(offline_cache_dir)/packages/"*.ipk "$(offline_cache_dir)/packages/"*.deb 2>/dev/null | wc -l)"
+    if [ "$_OC_HAS" = "0" ]; then echo "[SMART-CACHE] Offline-Cache empty - preloading Packages + FootOnSat + BootLogo (online, once)..."; cache_offline_assets; else echo "[SMART-CACHE] Offline-Cache ready: $_OC_HAS packages cached"; fi
+  else echo "[SMART-CACHE] OFFLINE mode - using existing Offline-Cache only, no downloads"; fi
+  line; info "Full Restore Step 1/4 - Packages (AUTO)"; install_packages
   line; info "Full Restore - Stopping Enigma ONCE for Plugins + Files"; /sbin/init 4 2>/dev/null || /usr/sbin/init 4 2>/dev/null || /bin/init 4 2>/dev/null; sleep 3; /usr/bin/killall -9 enigma2 2>/dev/null || /bin/killall -9 enigma2 2>/dev/null; sleep 2
   line; info "Full Restore Step 2-3/4 - Restore Plugins then Files (Plugins First, AUTO)"
   restore_plugins_then_files
   _FULL_RC=$?
   echo "Full Restore rc=$_FULL_RC - plugins_verify=${PLUGINS_VERIFY_RC:-?}" > /tmp/upanel_last_result
-  if [ "$_FULL_RC" != "0" ]; then echo "Full Restore stopped early (rc=$_FULL_RC) - Enigma left as you chose"; FULL_AUTO=0; printf "Press ENTER to return... "; read _back; return $_FULL_RC; fi
+  if [ "$_FULL_RC" != "0" ]; then echo "Full Restore stopped early (rc=$_FULL_RC) - Enigma left as you chose, BootLogo skipped"; FULL_AUTO=0; printf "Press ENTER to return... "; read _back; return $_FULL_RC; fi
+  line; info "Full Restore Step 4/4 - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - END"; install_bootlogo_auto
 if ! check_net 2>/dev/null; then echo "[ONLINE-REQUIRED] Abertis skipped (needs net)"; else tools_abertis_astra auto; fi
   write_unified_report
-  show_summary; echo "Full Restore Done - AUTO - No Reboot"
+  show_summary; echo "Full Restore Done - AUTO - Ended after BootLogo - No Reboot"
   FULL_AUTO=0
   ask_retrieve_enigma
   printf "Press ENTER to return to Main Menu... "; read _back; return 0
@@ -16698,7 +16789,7 @@ web_setup_step() {
   SETUP_BATCH=1
   _step="$1"
   case "$_step" in
-    1) setup_reboot_guard "Setup - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Setup your Enigma" || return 1; FORCE_REINSTALL=0; sent_script_packages; FORCE_REINSTALL=0; echo "Packages Done - sent-script logic (Enigma restarted once: init 4 / init 3)" ;;
+    1) setup_reboot_guard "Setup - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Setup your Enigma" || return 1; FORCE_REINSTALL=0; install_packages; FORCE_REINSTALL=0; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)" ;;
     2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
     3) ensure_files_backup_extracted; if [ ! -d "$BKDIR" ]; then echo "[INFO] No Files backup found ($BKDIR) - restore skipped - do Backup first"; return 0; fi; run_recorded_restore "$2"; selective_start_enigma; echo "Restore Files Done - Enigma restarted" ;;
     4) selective_stop_enigma; run_recorded_channel "$2"; selective_start_enigma; echo "Channel List Done - Enigma restarted" ;;
