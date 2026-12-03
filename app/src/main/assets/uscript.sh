@@ -14,6 +14,9 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.130 (3 Dec): ONE-STORAGE + MERGED FORMATTING + HDD RENUMBER - (1) Disk Slots Formatting is now ONE choice: pick a disk, the logic follows the disk (memory card = slots-only logic, HDD/SSD = slots + storage logic) - no more separate SD / HDD options, terminal + WebUI. (2) HDD slots renumbered 21..50 -> 6..35 (partition = slot-5, same as SD) - BOTH modes now start at 6. Old HDD layouts (21..50) must be re-formatted. (3) ONE-EXTERNAL-STORAGE RULE: if the panel sees external slot partitions (LABEL=linuxN, N>=6) on ANOTHER disk, formatting is REFUSED - re-formatting the SAME disk is always allowed.
+# V6.129 (3 Dec): STARTUP-GUARD - before EVERY image build (Setup your Enigma / Build With Basics / Ur Favourite Setup / Flash / Flash-Multi / Smart+Custom Restore / Rollback / Plugin Basket, terminal + WebUI) the Panel snapshots ALL STARTUP files from /boot AND every BOOT partition into /media/hdd/U-Panel/STARTUP-backup/<timestamp>/ (keeps newest 10). After the build finishes it RESTORES in repair mode: a STARTUP file that went missing is copied back, a 0-byte one is repaired, a file the build legitimately wrote/changed (e.g. the flashed slot STARTUP_LINUX_N) is KEPT - never overwritten. So a build can no longer silently drop a STARTUP file and leave the receiver stuck at 31%. Fix Bootmenu / Wipe / Hide-empty are NOT wrapped - they intentionally change STARTUP files.
+# V6.128 (2 Dec): RECONNECT FIX + DEVICE BANNER - (1) Reconnect is now IN-PAGE: every WebUI page carries a hidden Reconnect overlay (same braid) + a /version heartbeat. Reboot links / Switch-Slot form are intercepted: fetch the reboot, show the overlay, NEVER navigate - so a dead server can no longer show the browser ERR_CONNECTION_REFUSED page. Any disconnect (reboot, crash, server restart) shows the overlay, which polls /version and reloads when the server is back. /restart-server also shows the overlay instead of navigating to a possibly-dead /. (2) Thin device banner under the header on EVERY page EXCEPT the home page: left = device logo + MODEL in CAPITAL, right = image name + version from /etc/image-version.
 # V6.127 (2 Dec): RECONNECT PAGE - gloss is now INSIDE the braid itself: a thin white shine line runs along the top edge of each strand (and its over-caps), so the shine moves WITH the braid. The sweeping overlay gloss is removed. Style only.
 # V6.126 (2 Dec): RECONNECT PAGE - wave is now a real BRAID (dafeera): 3 strands (fuchsia / black / blue) woven over-under-over with alternating over-strand at every crossing, gloss sweep kept. Style only.
 # V6.125 (2 Dec): RECONNECT PAGE - ribbons now GLOSSY: a soft white shine sweeps slowly across each ribbon on its own (clipped to the ribbon shape), like light gliding over glossy silk. Black ribbon gloss is strongest so black silk reads glossy. Style only.
@@ -98,7 +101,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.127 - U-PANEL"
+_SCRIPT_VERSION="V 6.130 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -974,6 +977,8 @@ def _web_theme_css():
     _css += ".card{background:%s;border-color:%s}.pill{background:%s;color:%s}.pill.on{background:linear-gradient(135deg,%s,%s);color:#fff}.sigbar{background:%s}" % (_card, _c2, _card, _fg, _c1, _c2, _c1)
     _css += ".banner .t{color:%s;text-shadow:0 0 24px %s}.banner .line{background:linear-gradient(90deg,%s,%s)}.banner .sub{color:%s}" % (_tcol, _c2, _c1, _c2, _c2)
     _css += ".up-head{background:%s}.up-logo{color:%s;text-shadow:0 0 16px %s}.up-online{background:%s;border-color:%s;color:%s}.up-tabs{background:%s}.up-tabs a{color:%s}.up-tabs a.on{color:%s}" % (_bg, _tcol, _c2, _card, _c2, _fg, _bg, _small, _c2)
+    _css += ".up-devbanner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:%s;border:1px solid %s;border-radius:12px;padding:6px 12px;margin:10px 0 0}.up-devbanner-l{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:1px}.up-devbanner-l .up-devlogo-pill img{height:22px;width:auto;display:block}.up-devbanner-r{color:%s;font-weight:700}" % (_card, _c2, _small)
+    _css += ".wave-svg{width:100%;height:32vh;display:block}.braid{animation:braidmove 20s ease-in-out infinite alternate}@keyframes braidmove{from{transform:translate(-1.5%,-5px)}to{transform:translate(1.5%,5px)}}"
     _css += ".badge-new{background:linear-gradient(135deg,%s,%s);color:#fff}" % (_c1, _c2)
     _css += "select,input{background:%s;color:%s;border-color:%s}" % (_card, _fg, _c2)
     _css += ".grid2 a.wide{" + _gloss_wide % (_c2, _c2) + "}"
@@ -3903,7 +3908,8 @@ def _app_shell_top(path):
     if path == "/" or path.startswith("/?"):
         return "<header class='up-head'><div class='up-logo'>U-PANEL</div><span class='up-online'><i></i>Online</span></header>"
     _lbl, _brand = _device_header()
-    return "<header class='up-head'><div class='up-logo'>U-PANEL</div><div class='up-device'>" + _device_logo_svg(_brand) + "</div><span class='up-online'><i></i>Online</span></header>"
+    return ("<header class='up-head'><div class='up-logo'>U-PANEL</div><div class='up-device'>" + _device_logo_svg(_brand) + "</div><span class='up-online'><i></i>Online</span></header>"
+            "<div class='up-devbanner'><span class='up-devbanner-l'>" + _device_logo_svg(_brand) + "<b>" + html.escape(_lbl) + "</b></span><span class='up-devbanner-r'>" + html.escape(_image_label()) + "</span></div>")
 def _app_shell_bottom(path):
     if path.startswith("/login"): return ""
     _tabs = [("/", "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z", "Home"), ("/panel", "M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm0-7h5V5h-5v6zm6-6v6h5V5h-5zm0 7h5v6h-5v-6z", "Panel"), ("/live", "M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z", "Live TV"), ("/setting", "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z", "Settings")]
@@ -3942,6 +3948,125 @@ def _layout_mock(_lk):
     return _bx(70, 22, 6) + _bx(70, 22, 6) + "<br>" + _bx(70, 22, 6) + _bx(70, 22, 6)
 
 
+
+_IMG_LABEL_CACHE = {}
+
+def _image_label():
+    # V6.128: image name + version for the device banner, from /etc/image-version.
+    # e.g. "OpenBH 5.4". Cached by file mtime - re-reads only when the image changes.
+    try:
+        _mt = os.path.getmtime("/etc/image-version")
+    except Exception:
+        _mt = 0
+    if _IMG_LABEL_CACHE.get("mt") == _mt and _IMG_LABEL_CACHE.get("label"):
+        return _IMG_LABEL_CACHE["label"]
+    _kv = {}
+    try:
+        for _ln in open("/etc/image-version", errors="ignore").read().splitlines():
+            _k, _, _v = _ln.partition("=")
+            _kv[_k.strip().lower()] = _v.strip().strip('"').strip()
+    except Exception:
+        pass
+    _names = {"openatv": "OpenATV", "openpli": "OpenPLi", "openvix": "OpenViX", "openbh": "OpenBH", "egami": "Egami", "pure2": "PurE2", "openspa": "OpenSPA", "openhdf": "OpenHDF", "openvision": "OpenVision", "teamblue": "TeamBlue", "blackhole": "Black Hole"}
+    _d = _kv.get("distro", "")
+    _d = _names.get(_d.lower(), _d)
+    _ver = _kv.get("version", "") or _kv.get("imageversion", "")
+    _lbl = " ".join(x for x in (_d, _ver) if x) or "-"
+    _IMG_LABEL_CACHE.update({"mt": _mt, "label": _lbl})
+    return _lbl
+
+
+_RECONNECT_BRAID_SVG = '''<svg class="wave-svg" viewBox="0 0 1200 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<g class="braid">
+<path d="M-60.0 108.0 L-55.0 110.9 L-50.0 114.0 L-45.0 117.6 L-40.0 121.4 L-35.0 125.6 L-30.0 130.0 L-25.0 134.6 L-20.0 139.5 L-15.0 144.5 L-10.0 149.6 L-5.0 154.8 L0.0 160.0 L5.0 165.2 L10.0 170.4 L15.0 175.5 L20.0 180.5 L25.0 185.4 L30.0 190.0 L35.0 194.4 L40.0 198.6 L45.0 202.4 L50.0 206.0 L55.0 209.1 L60.0 212.0 L65.0 214.4 L70.0 216.4 L75.0 218.0 L80.0 219.1 L85.0 219.8 L90.0 220.0 L95.0 219.8 L100.0 219.1 L105.0 218.0 L110.0 216.4 L115.0 214.4 L120.0 212.0 L125.0 209.1 L130.0 206.0 L135.0 202.4 L140.0 198.6 L145.0 194.4 L150.0 190.0 L155.0 185.4 L160.0 180.5 L165.0 175.5 L170.0 170.4 L175.0 165.2 L180.0 160.0 L185.0 154.8 L190.0 149.6 L195.0 144.5 L200.0 139.5 L205.0 134.6 L210.0 130.0 L215.0 125.6 L220.0 121.4 L225.0 117.6 L230.0 114.0 L235.0 110.9 L240.0 108.0 L245.0 105.6 L250.0 103.6 L255.0 102.0 L260.0 100.9 L265.0 100.2 L270.0 100.0 L275.0 100.2 L280.0 100.9 L285.0 102.0 L290.0 103.6 L295.0 105.6 L300.0 108.0 L305.0 110.9 L310.0 114.0 L315.0 117.6 L320.0 121.4 L325.0 125.6 L330.0 130.0 L335.0 134.6 L340.0 139.5 L345.0 144.5 L350.0 149.6 L355.0 154.8 L360.0 160.0 L365.0 165.2 L370.0 170.4 L375.0 175.5 L380.0 180.5 L385.0 185.4 L390.0 190.0 L395.0 194.4 L400.0 198.6 L405.0 202.4 L410.0 206.0 L415.0 209.1 L420.0 212.0 L425.0 214.4 L430.0 216.4 L435.0 218.0 L440.0 219.1 L445.0 219.8 L450.0 220.0 L455.0 219.8 L460.0 219.1 L465.0 218.0 L470.0 216.4 L475.0 214.4 L480.0 212.0 L485.0 209.1 L490.0 206.0 L495.0 202.4 L500.0 198.6 L505.0 194.4 L510.0 190.0 L515.0 185.4 L520.0 180.5 L525.0 175.5 L530.0 170.4 L535.0 165.2 L540.0 160.0 L545.0 154.8 L550.0 149.6 L555.0 144.5 L560.0 139.5 L565.0 134.6 L570.0 130.0 L575.0 125.6 L580.0 121.4 L585.0 117.6 L590.0 114.0 L595.0 110.9 L600.0 108.0 L605.0 105.6 L610.0 103.6 L615.0 102.0 L620.0 100.9 L625.0 100.2 L630.0 100.0 L635.0 100.2 L640.0 100.9 L645.0 102.0 L650.0 103.6 L655.0 105.6 L660.0 108.0 L665.0 110.9 L670.0 114.0 L675.0 117.6 L680.0 121.4 L685.0 125.6 L690.0 130.0 L695.0 134.6 L700.0 139.5 L705.0 144.5 L710.0 149.6 L715.0 154.8 L720.0 160.0 L725.0 165.2 L730.0 170.4 L735.0 175.5 L740.0 180.5 L745.0 185.4 L750.0 190.0 L755.0 194.4 L760.0 198.6 L765.0 202.4 L770.0 206.0 L775.0 209.1 L780.0 212.0 L785.0 214.4 L790.0 216.4 L795.0 218.0 L800.0 219.1 L805.0 219.8 L810.0 220.0 L815.0 219.8 L820.0 219.1 L825.0 218.0 L830.0 216.4 L835.0 214.4 L840.0 212.0 L845.0 209.1 L850.0 206.0 L855.0 202.4 L860.0 198.6 L865.0 194.4 L870.0 190.0 L875.0 185.4 L880.0 180.5 L885.0 175.5 L890.0 170.4 L895.0 165.2 L900.0 160.0 L905.0 154.8 L910.0 149.6 L915.0 144.5 L920.0 139.5 L925.0 134.6 L930.0 130.0 L935.0 125.6 L940.0 121.4 L945.0 117.6 L950.0 114.0 L955.0 110.9 L960.0 108.0 L965.0 105.6 L970.0 103.6 L975.0 102.0 L980.0 100.9 L985.0 100.2 L990.0 100.0 L995.0 100.2 L1000.0 100.9 L1005.0 102.0 L1010.0 103.6 L1015.0 105.6 L1020.0 108.0 L1025.0 110.9 L1030.0 114.0 L1035.0 117.6 L1040.0 121.4 L1045.0 125.6 L1050.0 130.0 L1055.0 134.6 L1060.0 139.5 L1065.0 144.5 L1070.0 149.6 L1075.0 154.8 L1080.0 160.0 L1085.0 165.2 L1090.0 170.4 L1095.0 175.5 L1100.0 180.5 L1105.0 185.4 L1110.0 190.0 L1115.0 194.4 L1120.0 198.6 L1125.0 202.4 L1130.0 206.0 L1135.0 209.1 L1140.0 212.0 L1145.0 214.4 L1150.0 216.4 L1155.0 218.0 L1160.0 219.1 L1165.0 219.8 L1170.0 220.0 L1175.0 219.8 L1180.0 219.1 L1185.0 218.0 L1190.0 216.4 L1195.0 214.4 L1200.0 212.0 L1205.0 209.1 L1210.0 206.0 L1215.0 202.4 L1220.0 198.6 L1225.0 194.4 L1230.0 190.0 L1235.0 185.4 L1240.0 180.5 L1245.0 175.5 L1250.0 170.4 L1255.0 165.2 L1260.0 160.0 L1265.0 154.8 L1270.0 149.6 L1275.0 144.5 L1280.0 139.5 L1285.0 134.6 L1290.0 130.0 L1295.0 125.6 L1300.0 121.4" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M-60.0 212.0 L-55.0 214.4 L-50.0 216.4 L-45.0 218.0 L-40.0 219.1 L-35.0 219.8 L-30.0 220.0 L-25.0 219.8 L-20.0 219.1 L-15.0 218.0 L-10.0 216.4 L-5.0 214.4 L0.0 212.0 L5.0 209.1 L10.0 206.0 L15.0 202.4 L20.0 198.6 L25.0 194.4 L30.0 190.0 L35.0 185.4 L40.0 180.5 L45.0 175.5 L50.0 170.4 L55.0 165.2 L60.0 160.0 L65.0 154.8 L70.0 149.6 L75.0 144.5 L80.0 139.5 L85.0 134.6 L90.0 130.0 L95.0 125.6 L100.0 121.4 L105.0 117.6 L110.0 114.0 L115.0 110.9 L120.0 108.0 L125.0 105.6 L130.0 103.6 L135.0 102.0 L140.0 100.9 L145.0 100.2 L150.0 100.0 L155.0 100.2 L160.0 100.9 L165.0 102.0 L170.0 103.6 L175.0 105.6 L180.0 108.0 L185.0 110.9 L190.0 114.0 L195.0 117.6 L200.0 121.4 L205.0 125.6 L210.0 130.0 L215.0 134.6 L220.0 139.5 L225.0 144.5 L230.0 149.6 L235.0 154.8 L240.0 160.0 L245.0 165.2 L250.0 170.4 L255.0 175.5 L260.0 180.5 L265.0 185.4 L270.0 190.0 L275.0 194.4 L280.0 198.6 L285.0 202.4 L290.0 206.0 L295.0 209.1 L300.0 212.0 L305.0 214.4 L310.0 216.4 L315.0 218.0 L320.0 219.1 L325.0 219.8 L330.0 220.0 L335.0 219.8 L340.0 219.1 L345.0 218.0 L350.0 216.4 L355.0 214.4 L360.0 212.0 L365.0 209.1 L370.0 206.0 L375.0 202.4 L380.0 198.6 L385.0 194.4 L390.0 190.0 L395.0 185.4 L400.0 180.5 L405.0 175.5 L410.0 170.4 L415.0 165.2 L420.0 160.0 L425.0 154.8 L430.0 149.6 L435.0 144.5 L440.0 139.5 L445.0 134.6 L450.0 130.0 L455.0 125.6 L460.0 121.4 L465.0 117.6 L470.0 114.0 L475.0 110.9 L480.0 108.0 L485.0 105.6 L490.0 103.6 L495.0 102.0 L500.0 100.9 L505.0 100.2 L510.0 100.0 L515.0 100.2 L520.0 100.9 L525.0 102.0 L530.0 103.6 L535.0 105.6 L540.0 108.0 L545.0 110.9 L550.0 114.0 L555.0 117.6 L560.0 121.4 L565.0 125.6 L570.0 130.0 L575.0 134.6 L580.0 139.5 L585.0 144.5 L590.0 149.6 L595.0 154.8 L600.0 160.0 L605.0 165.2 L610.0 170.4 L615.0 175.5 L620.0 180.5 L625.0 185.4 L630.0 190.0 L635.0 194.4 L640.0 198.6 L645.0 202.4 L650.0 206.0 L655.0 209.1 L660.0 212.0 L665.0 214.4 L670.0 216.4 L675.0 218.0 L680.0 219.1 L685.0 219.8 L690.0 220.0 L695.0 219.8 L700.0 219.1 L705.0 218.0 L710.0 216.4 L715.0 214.4 L720.0 212.0 L725.0 209.1 L730.0 206.0 L735.0 202.4 L740.0 198.6 L745.0 194.4 L750.0 190.0 L755.0 185.4 L760.0 180.5 L765.0 175.5 L770.0 170.4 L775.0 165.2 L780.0 160.0 L785.0 154.8 L790.0 149.6 L795.0 144.5 L800.0 139.5 L805.0 134.6 L810.0 130.0 L815.0 125.6 L820.0 121.4 L825.0 117.6 L830.0 114.0 L835.0 110.9 L840.0 108.0 L845.0 105.6 L850.0 103.6 L855.0 102.0 L860.0 100.9 L865.0 100.2 L870.0 100.0 L875.0 100.2 L880.0 100.9 L885.0 102.0 L890.0 103.6 L895.0 105.6 L900.0 108.0 L905.0 110.9 L910.0 114.0 L915.0 117.6 L920.0 121.4 L925.0 125.6 L930.0 130.0 L935.0 134.6 L940.0 139.5 L945.0 144.5 L950.0 149.6 L955.0 154.8 L960.0 160.0 L965.0 165.2 L970.0 170.4 L975.0 175.5 L980.0 180.5 L985.0 185.4 L990.0 190.0 L995.0 194.4 L1000.0 198.6 L1005.0 202.4 L1010.0 206.0 L1015.0 209.1 L1020.0 212.0 L1025.0 214.4 L1030.0 216.4 L1035.0 218.0 L1040.0 219.1 L1045.0 219.8 L1050.0 220.0 L1055.0 219.8 L1060.0 219.1 L1065.0 218.0 L1070.0 216.4 L1075.0 214.4 L1080.0 212.0 L1085.0 209.1 L1090.0 206.0 L1095.0 202.4 L1100.0 198.6 L1105.0 194.4 L1110.0 190.0 L1115.0 185.4 L1120.0 180.5 L1125.0 175.5 L1130.0 170.4 L1135.0 165.2 L1140.0 160.0 L1145.0 154.8 L1150.0 149.6 L1155.0 144.5 L1160.0 139.5 L1165.0 134.6 L1170.0 130.0 L1175.0 125.6 L1180.0 121.4 L1185.0 117.6 L1190.0 114.0 L1195.0 110.9 L1200.0 108.0 L1205.0 105.6 L1210.0 103.6 L1215.0 102.0 L1220.0 100.9 L1225.0 100.2 L1230.0 100.0 L1235.0 100.2 L1240.0 100.9 L1245.0 102.0 L1250.0 103.6 L1255.0 105.6 L1260.0 108.0 L1265.0 110.9 L1270.0 114.0 L1275.0 117.6 L1280.0 121.4 L1285.0 125.6 L1290.0 130.0 L1295.0 134.6 L1300.0 139.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M-60.0 160.0 L-55.0 154.8 L-50.0 149.6 L-45.0 144.5 L-40.0 139.5 L-35.0 134.6 L-30.0 130.0 L-25.0 125.6 L-20.0 121.4 L-15.0 117.6 L-10.0 114.0 L-5.0 110.9 L0.0 108.0 L5.0 105.6 L10.0 103.6 L15.0 102.0 L20.0 100.9 L25.0 100.2 L30.0 100.0 L35.0 100.2 L40.0 100.9 L45.0 102.0 L50.0 103.6 L55.0 105.6 L60.0 108.0 L65.0 110.9 L70.0 114.0 L75.0 117.6 L80.0 121.4 L85.0 125.6 L90.0 130.0 L95.0 134.6 L100.0 139.5 L105.0 144.5 L110.0 149.6 L115.0 154.8 L120.0 160.0 L125.0 165.2 L130.0 170.4 L135.0 175.5 L140.0 180.5 L145.0 185.4 L150.0 190.0 L155.0 194.4 L160.0 198.6 L165.0 202.4 L170.0 206.0 L175.0 209.1 L180.0 212.0 L185.0 214.4 L190.0 216.4 L195.0 218.0 L200.0 219.1 L205.0 219.8 L210.0 220.0 L215.0 219.8 L220.0 219.1 L225.0 218.0 L230.0 216.4 L235.0 214.4 L240.0 212.0 L245.0 209.1 L250.0 206.0 L255.0 202.4 L260.0 198.6 L265.0 194.4 L270.0 190.0 L275.0 185.4 L280.0 180.5 L285.0 175.5 L290.0 170.4 L295.0 165.2 L300.0 160.0 L305.0 154.8 L310.0 149.6 L315.0 144.5 L320.0 139.5 L325.0 134.6 L330.0 130.0 L335.0 125.6 L340.0 121.4 L345.0 117.6 L350.0 114.0 L355.0 110.9 L360.0 108.0 L365.0 105.6 L370.0 103.6 L375.0 102.0 L380.0 100.9 L385.0 100.2 L390.0 100.0 L395.0 100.2 L400.0 100.9 L405.0 102.0 L410.0 103.6 L415.0 105.6 L420.0 108.0 L425.0 110.9 L430.0 114.0 L435.0 117.6 L440.0 121.4 L445.0 125.6 L450.0 130.0 L455.0 134.6 L460.0 139.5 L465.0 144.5 L470.0 149.6 L475.0 154.8 L480.0 160.0 L485.0 165.2 L490.0 170.4 L495.0 175.5 L500.0 180.5 L505.0 185.4 L510.0 190.0 L515.0 194.4 L520.0 198.6 L525.0 202.4 L530.0 206.0 L535.0 209.1 L540.0 212.0 L545.0 214.4 L550.0 216.4 L555.0 218.0 L560.0 219.1 L565.0 219.8 L570.0 220.0 L575.0 219.8 L580.0 219.1 L585.0 218.0 L590.0 216.4 L595.0 214.4 L600.0 212.0 L605.0 209.1 L610.0 206.0 L615.0 202.4 L620.0 198.6 L625.0 194.4 L630.0 190.0 L635.0 185.4 L640.0 180.5 L645.0 175.5 L650.0 170.4 L655.0 165.2 L660.0 160.0 L665.0 154.8 L670.0 149.6 L675.0 144.5 L680.0 139.5 L685.0 134.6 L690.0 130.0 L695.0 125.6 L700.0 121.4 L705.0 117.6 L710.0 114.0 L715.0 110.9 L720.0 108.0 L725.0 105.6 L730.0 103.6 L735.0 102.0 L740.0 100.9 L745.0 100.2 L750.0 100.0 L755.0 100.2 L760.0 100.9 L765.0 102.0 L770.0 103.6 L775.0 105.6 L780.0 108.0 L785.0 110.9 L790.0 114.0 L795.0 117.6 L800.0 121.4 L805.0 125.6 L810.0 130.0 L815.0 134.6 L820.0 139.5 L825.0 144.5 L830.0 149.6 L835.0 154.8 L840.0 160.0 L845.0 165.2 L850.0 170.4 L855.0 175.5 L860.0 180.5 L865.0 185.4 L870.0 190.0 L875.0 194.4 L880.0 198.6 L885.0 202.4 L890.0 206.0 L895.0 209.1 L900.0 212.0 L905.0 214.4 L910.0 216.4 L915.0 218.0 L920.0 219.1 L925.0 219.8 L930.0 220.0 L935.0 219.8 L940.0 219.1 L945.0 218.0 L950.0 216.4 L955.0 214.4 L960.0 212.0 L965.0 209.1 L970.0 206.0 L975.0 202.4 L980.0 198.6 L985.0 194.4 L990.0 190.0 L995.0 185.4 L1000.0 180.5 L1005.0 175.5 L1010.0 170.4 L1015.0 165.2 L1020.0 160.0 L1025.0 154.8 L1030.0 149.6 L1035.0 144.5 L1040.0 139.5 L1045.0 134.6 L1050.0 130.0 L1055.0 125.6 L1060.0 121.4 L1065.0 117.6 L1070.0 114.0 L1075.0 110.9 L1080.0 108.0 L1085.0 105.6 L1090.0 103.6 L1095.0 102.0 L1100.0 100.9 L1105.0 100.2 L1110.0 100.0 L1115.0 100.2 L1120.0 100.9 L1125.0 102.0 L1130.0 103.6 L1135.0 105.6 L1140.0 108.0 L1145.0 110.9 L1150.0 114.0 L1155.0 117.6 L1160.0 121.4 L1165.0 125.6 L1170.0 130.0 L1175.0 134.6 L1180.0 139.5 L1185.0 144.5 L1190.0 149.6 L1195.0 154.8 L1200.0 160.0 L1205.0 165.2 L1210.0 170.4 L1215.0 175.5 L1220.0 180.5 L1225.0 185.4 L1230.0 190.0 L1235.0 194.4 L1240.0 198.6 L1245.0 202.4 L1250.0 206.0 L1255.0 209.1 L1260.0 212.0 L1265.0 214.4 L1270.0 216.4 L1275.0 218.0 L1280.0 219.1 L1285.0 219.8 L1290.0 220.0 L1295.0 219.8 L1300.0 219.1" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M14.0 174.5 L18.0 178.5 L22.0 182.5 L26.0 186.3 L30.0 190.0 L34.0 193.6 L38.0 196.9 L42.0 200.1 L46.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M74.0 116.8 L78.0 119.9 L82.0 123.1 L86.0 126.4 L90.0 130.0 L94.0 133.7 L98.0 137.5 L102.0 141.5 L106.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M134.0 174.5 L138.0 178.5 L142.0 182.5 L146.0 186.3 L150.0 190.0 L154.0 193.6 L158.0 196.9 L162.0 200.1 L166.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M194.0 116.8 L198.0 119.9 L202.0 123.1 L206.0 126.4 L210.0 130.0 L214.0 133.7 L218.0 137.5 L222.0 141.5 L226.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M254.0 174.5 L258.0 178.5 L262.0 182.5 L266.0 186.3 L270.0 190.0 L274.0 193.6 L278.0 196.9 L282.0 200.1 L286.0 203.2" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M314.0 116.8 L318.0 119.9 L322.0 123.1 L326.0 126.4 L330.0 130.0 L334.0 133.7 L338.0 137.5 L342.0 141.5 L346.0 145.5" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M374.0 174.5 L378.0 178.5 L382.0 182.5 L386.0 186.3 L390.0 190.0 L394.0 193.6 L398.0 196.9 L402.0 200.1 L406.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M434.0 116.8 L438.0 119.9 L442.0 123.1 L446.0 126.4 L450.0 130.0 L454.0 133.7 L458.0 137.5 L462.0 141.5 L466.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M494.0 174.5 L498.0 178.5 L502.0 182.5 L506.0 186.3 L510.0 190.0 L514.0 193.6 L518.0 196.9 L522.0 200.1 L526.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M554.0 116.8 L558.0 119.9 L562.0 123.1 L566.0 126.4 L570.0 130.0 L574.0 133.7 L578.0 137.5 L582.0 141.5 L586.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M614.0 174.5 L618.0 178.5 L622.0 182.5 L626.0 186.3 L630.0 190.0 L634.0 193.6 L638.0 196.9 L642.0 200.1 L646.0 203.2" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M674.0 116.8 L678.0 119.9 L682.0 123.1 L686.0 126.4 L690.0 130.0 L694.0 133.7 L698.0 137.5 L702.0 141.5 L706.0 145.5" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M734.0 174.5 L738.0 178.5 L742.0 182.5 L746.0 186.3 L750.0 190.0 L754.0 193.6 L758.0 196.9 L762.0 200.1 L766.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M794.0 116.8 L798.0 119.9 L802.0 123.1 L806.0 126.4 L810.0 130.0 L814.0 133.7 L818.0 137.5 L822.0 141.5 L826.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M854.0 174.5 L858.0 178.5 L862.0 182.5 L866.0 186.3 L870.0 190.0 L874.0 193.6 L878.0 196.9 L882.0 200.1 L886.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M914.0 116.8 L918.0 119.9 L922.0 123.1 L926.0 126.4 L930.0 130.0 L934.0 133.7 L938.0 137.5 L942.0 141.5 L946.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M974.0 174.5 L978.0 178.5 L982.0 182.5 L986.0 186.3 L990.0 190.0 L994.0 193.6 L998.0 196.9 L1002.0 200.1 L1006.0 203.2" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M1034.0 116.8 L1038.0 119.9 L1042.0 123.1 L1046.0 126.4 L1050.0 130.0 L1054.0 133.7 L1058.0 137.5 L1062.0 141.5 L1066.0 145.5" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1094.0 174.5 L1098.0 178.5 L1102.0 182.5 L1106.0 186.3 L1110.0 190.0 L1114.0 193.6 L1118.0 196.9 L1122.0 200.1 L1126.0 203.2" fill="none" stroke="#ff2ea6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1154.0 116.8 L1158.0 119.9 L1162.0 123.1 L1166.0 126.4 L1170.0 130.0 L1174.0 133.7 L1178.0 137.5 L1182.0 141.5 L1186.0 145.5" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1214.0 174.5 L1218.0 178.5 L1222.0 182.5 L1226.0 186.3 L1230.0 190.0 L1234.0 193.6 L1238.0 196.9 L1242.0 200.1 L1246.0 203.2" fill="none" stroke="#2f7bff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<path d="M1274.0 116.8 L1278.0 119.9 L1282.0 123.1 L1286.0 126.4 L1290.0 130.0 L1294.0 133.7 L1298.0 137.5 L1302.0 141.5 L1306.0 145.5" fill="none" stroke="#141414" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<path d="M-60.0 100.0 L-55.0 102.9 L-50.0 106.0 L-45.0 109.6 L-40.0 113.4 L-35.0 117.6 L-30.0 122.0 L-25.0 126.6 L-20.0 131.5 L-15.0 136.5 L-10.0 141.6 L-5.0 146.8 L0.0 152.0 L5.0 157.2 L10.0 162.4 L15.0 167.5 L20.0 172.5 L25.0 177.4 L30.0 182.0 L35.0 186.4 L40.0 190.6 L45.0 194.4 L50.0 198.0 L55.0 201.1 L60.0 204.0 L65.0 206.4 L70.0 208.4 L75.0 210.0 L80.0 211.1 L85.0 211.8 L90.0 212.0 L95.0 211.8 L100.0 211.1 L105.0 210.0 L110.0 208.4 L115.0 206.4 L120.0 204.0 L125.0 201.1 L130.0 198.0 L135.0 194.4 L140.0 190.6 L145.0 186.4 L150.0 182.0 L155.0 177.4 L160.0 172.5 L165.0 167.5 L170.0 162.4 L175.0 157.2 L180.0 152.0 L185.0 146.8 L190.0 141.6 L195.0 136.5 L200.0 131.5 L205.0 126.6 L210.0 122.0 L215.0 117.6 L220.0 113.4 L225.0 109.6 L230.0 106.0 L235.0 102.9 L240.0 100.0 L245.0 97.6 L250.0 95.6 L255.0 94.0 L260.0 92.9 L265.0 92.2 L270.0 92.0 L275.0 92.2 L280.0 92.9 L285.0 94.0 L290.0 95.6 L295.0 97.6 L300.0 100.0 L305.0 102.9 L310.0 106.0 L315.0 109.6 L320.0 113.4 L325.0 117.6 L330.0 122.0 L335.0 126.6 L340.0 131.5 L345.0 136.5 L350.0 141.6 L355.0 146.8 L360.0 152.0 L365.0 157.2 L370.0 162.4 L375.0 167.5 L380.0 172.5 L385.0 177.4 L390.0 182.0 L395.0 186.4 L400.0 190.6 L405.0 194.4 L410.0 198.0 L415.0 201.1 L420.0 204.0 L425.0 206.4 L430.0 208.4 L435.0 210.0 L440.0 211.1 L445.0 211.8 L450.0 212.0 L455.0 211.8 L460.0 211.1 L465.0 210.0 L470.0 208.4 L475.0 206.4 L480.0 204.0 L485.0 201.1 L490.0 198.0 L495.0 194.4 L500.0 190.6 L505.0 186.4 L510.0 182.0 L515.0 177.4 L520.0 172.5 L525.0 167.5 L530.0 162.4 L535.0 157.2 L540.0 152.0 L545.0 146.8 L550.0 141.6 L555.0 136.5 L560.0 131.5 L565.0 126.6 L570.0 122.0 L575.0 117.6 L580.0 113.4 L585.0 109.6 L590.0 106.0 L595.0 102.9 L600.0 100.0 L605.0 97.6 L610.0 95.6 L615.0 94.0 L620.0 92.9 L625.0 92.2 L630.0 92.0 L635.0 92.2 L640.0 92.9 L645.0 94.0 L650.0 95.6 L655.0 97.6 L660.0 100.0 L665.0 102.9 L670.0 106.0 L675.0 109.6 L680.0 113.4 L685.0 117.6 L690.0 122.0 L695.0 126.6 L700.0 131.5 L705.0 136.5 L710.0 141.6 L715.0 146.8 L720.0 152.0 L725.0 157.2 L730.0 162.4 L735.0 167.5 L740.0 172.5 L745.0 177.4 L750.0 182.0 L755.0 186.4 L760.0 190.6 L765.0 194.4 L770.0 198.0 L775.0 201.1 L780.0 204.0 L785.0 206.4 L790.0 208.4 L795.0 210.0 L800.0 211.1 L805.0 211.8 L810.0 212.0 L815.0 211.8 L820.0 211.1 L825.0 210.0 L830.0 208.4 L835.0 206.4 L840.0 204.0 L845.0 201.1 L850.0 198.0 L855.0 194.4 L860.0 190.6 L865.0 186.4 L870.0 182.0 L875.0 177.4 L880.0 172.5 L885.0 167.5 L890.0 162.4 L895.0 157.2 L900.0 152.0 L905.0 146.8 L910.0 141.6 L915.0 136.5 L920.0 131.5 L925.0 126.6 L930.0 122.0 L935.0 117.6 L940.0 113.4 L945.0 109.6 L950.0 106.0 L955.0 102.9 L960.0 100.0 L965.0 97.6 L970.0 95.6 L975.0 94.0 L980.0 92.9 L985.0 92.2 L990.0 92.0 L995.0 92.2 L1000.0 92.9 L1005.0 94.0 L1010.0 95.6 L1015.0 97.6 L1020.0 100.0 L1025.0 102.9 L1030.0 106.0 L1035.0 109.6 L1040.0 113.4 L1045.0 117.6 L1050.0 122.0 L1055.0 126.6 L1060.0 131.5 L1065.0 136.5 L1070.0 141.6 L1075.0 146.8 L1080.0 152.0 L1085.0 157.2 L1090.0 162.4 L1095.0 167.5 L1100.0 172.5 L1105.0 177.4 L1110.0 182.0 L1115.0 186.4 L1120.0 190.6 L1125.0 194.4 L1130.0 198.0 L1135.0 201.1 L1140.0 204.0 L1145.0 206.4 L1150.0 208.4 L1155.0 210.0 L1160.0 211.1 L1165.0 211.8 L1170.0 212.0 L1175.0 211.8 L1180.0 211.1 L1185.0 210.0 L1190.0 208.4 L1195.0 206.4 L1200.0 204.0 L1205.0 201.1 L1210.0 198.0 L1215.0 194.4 L1220.0 190.6 L1225.0 186.4 L1230.0 182.0 L1235.0 177.4 L1240.0 172.5 L1245.0 167.5 L1250.0 162.4 L1255.0 157.2 L1260.0 152.0 L1265.0 146.8 L1270.0 141.6 L1275.0 136.5 L1280.0 131.5 L1285.0 126.6 L1290.0 122.0 L1295.0 117.6 L1300.0 113.4" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M-60.0 204.0 L-55.0 206.4 L-50.0 208.4 L-45.0 210.0 L-40.0 211.1 L-35.0 211.8 L-30.0 212.0 L-25.0 211.8 L-20.0 211.1 L-15.0 210.0 L-10.0 208.4 L-5.0 206.4 L0.0 204.0 L5.0 201.1 L10.0 198.0 L15.0 194.4 L20.0 190.6 L25.0 186.4 L30.0 182.0 L35.0 177.4 L40.0 172.5 L45.0 167.5 L50.0 162.4 L55.0 157.2 L60.0 152.0 L65.0 146.8 L70.0 141.6 L75.0 136.5 L80.0 131.5 L85.0 126.6 L90.0 122.0 L95.0 117.6 L100.0 113.4 L105.0 109.6 L110.0 106.0 L115.0 102.9 L120.0 100.0 L125.0 97.6 L130.0 95.6 L135.0 94.0 L140.0 92.9 L145.0 92.2 L150.0 92.0 L155.0 92.2 L160.0 92.9 L165.0 94.0 L170.0 95.6 L175.0 97.6 L180.0 100.0 L185.0 102.9 L190.0 106.0 L195.0 109.6 L200.0 113.4 L205.0 117.6 L210.0 122.0 L215.0 126.6 L220.0 131.5 L225.0 136.5 L230.0 141.6 L235.0 146.8 L240.0 152.0 L245.0 157.2 L250.0 162.4 L255.0 167.5 L260.0 172.5 L265.0 177.4 L270.0 182.0 L275.0 186.4 L280.0 190.6 L285.0 194.4 L290.0 198.0 L295.0 201.1 L300.0 204.0 L305.0 206.4 L310.0 208.4 L315.0 210.0 L320.0 211.1 L325.0 211.8 L330.0 212.0 L335.0 211.8 L340.0 211.1 L345.0 210.0 L350.0 208.4 L355.0 206.4 L360.0 204.0 L365.0 201.1 L370.0 198.0 L375.0 194.4 L380.0 190.6 L385.0 186.4 L390.0 182.0 L395.0 177.4 L400.0 172.5 L405.0 167.5 L410.0 162.4 L415.0 157.2 L420.0 152.0 L425.0 146.8 L430.0 141.6 L435.0 136.5 L440.0 131.5 L445.0 126.6 L450.0 122.0 L455.0 117.6 L460.0 113.4 L465.0 109.6 L470.0 106.0 L475.0 102.9 L480.0 100.0 L485.0 97.6 L490.0 95.6 L495.0 94.0 L500.0 92.9 L505.0 92.2 L510.0 92.0 L515.0 92.2 L520.0 92.9 L525.0 94.0 L530.0 95.6 L535.0 97.6 L540.0 100.0 L545.0 102.9 L550.0 106.0 L555.0 109.6 L560.0 113.4 L565.0 117.6 L570.0 122.0 L575.0 126.6 L580.0 131.5 L585.0 136.5 L590.0 141.6 L595.0 146.8 L600.0 152.0 L605.0 157.2 L610.0 162.4 L615.0 167.5 L620.0 172.5 L625.0 177.4 L630.0 182.0 L635.0 186.4 L640.0 190.6 L645.0 194.4 L650.0 198.0 L655.0 201.1 L660.0 204.0 L665.0 206.4 L670.0 208.4 L675.0 210.0 L680.0 211.1 L685.0 211.8 L690.0 212.0 L695.0 211.8 L700.0 211.1 L705.0 210.0 L710.0 208.4 L715.0 206.4 L720.0 204.0 L725.0 201.1 L730.0 198.0 L735.0 194.4 L740.0 190.6 L745.0 186.4 L750.0 182.0 L755.0 177.4 L760.0 172.5 L765.0 167.5 L770.0 162.4 L775.0 157.2 L780.0 152.0 L785.0 146.8 L790.0 141.6 L795.0 136.5 L800.0 131.5 L805.0 126.6 L810.0 122.0 L815.0 117.6 L820.0 113.4 L825.0 109.6 L830.0 106.0 L835.0 102.9 L840.0 100.0 L845.0 97.6 L850.0 95.6 L855.0 94.0 L860.0 92.9 L865.0 92.2 L870.0 92.0 L875.0 92.2 L880.0 92.9 L885.0 94.0 L890.0 95.6 L895.0 97.6 L900.0 100.0 L905.0 102.9 L910.0 106.0 L915.0 109.6 L920.0 113.4 L925.0 117.6 L930.0 122.0 L935.0 126.6 L940.0 131.5 L945.0 136.5 L950.0 141.6 L955.0 146.8 L960.0 152.0 L965.0 157.2 L970.0 162.4 L975.0 167.5 L980.0 172.5 L985.0 177.4 L990.0 182.0 L995.0 186.4 L1000.0 190.6 L1005.0 194.4 L1010.0 198.0 L1015.0 201.1 L1020.0 204.0 L1025.0 206.4 L1030.0 208.4 L1035.0 210.0 L1040.0 211.1 L1045.0 211.8 L1050.0 212.0 L1055.0 211.8 L1060.0 211.1 L1065.0 210.0 L1070.0 208.4 L1075.0 206.4 L1080.0 204.0 L1085.0 201.1 L1090.0 198.0 L1095.0 194.4 L1100.0 190.6 L1105.0 186.4 L1110.0 182.0 L1115.0 177.4 L1120.0 172.5 L1125.0 167.5 L1130.0 162.4 L1135.0 157.2 L1140.0 152.0 L1145.0 146.8 L1150.0 141.6 L1155.0 136.5 L1160.0 131.5 L1165.0 126.6 L1170.0 122.0 L1175.0 117.6 L1180.0 113.4 L1185.0 109.6 L1190.0 106.0 L1195.0 102.9 L1200.0 100.0 L1205.0 97.6 L1210.0 95.6 L1215.0 94.0 L1220.0 92.9 L1225.0 92.2 L1230.0 92.0 L1235.0 92.2 L1240.0 92.9 L1245.0 94.0 L1250.0 95.6 L1255.0 97.6 L1260.0 100.0 L1265.0 102.9 L1270.0 106.0 L1275.0 109.6 L1280.0 113.4 L1285.0 117.6 L1290.0 122.0 L1295.0 126.6 L1300.0 131.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M-60.0 152.0 L-55.0 146.8 L-50.0 141.6 L-45.0 136.5 L-40.0 131.5 L-35.0 126.6 L-30.0 122.0 L-25.0 117.6 L-20.0 113.4 L-15.0 109.6 L-10.0 106.0 L-5.0 102.9 L0.0 100.0 L5.0 97.6 L10.0 95.6 L15.0 94.0 L20.0 92.9 L25.0 92.2 L30.0 92.0 L35.0 92.2 L40.0 92.9 L45.0 94.0 L50.0 95.6 L55.0 97.6 L60.0 100.0 L65.0 102.9 L70.0 106.0 L75.0 109.6 L80.0 113.4 L85.0 117.6 L90.0 122.0 L95.0 126.6 L100.0 131.5 L105.0 136.5 L110.0 141.6 L115.0 146.8 L120.0 152.0 L125.0 157.2 L130.0 162.4 L135.0 167.5 L140.0 172.5 L145.0 177.4 L150.0 182.0 L155.0 186.4 L160.0 190.6 L165.0 194.4 L170.0 198.0 L175.0 201.1 L180.0 204.0 L185.0 206.4 L190.0 208.4 L195.0 210.0 L200.0 211.1 L205.0 211.8 L210.0 212.0 L215.0 211.8 L220.0 211.1 L225.0 210.0 L230.0 208.4 L235.0 206.4 L240.0 204.0 L245.0 201.1 L250.0 198.0 L255.0 194.4 L260.0 190.6 L265.0 186.4 L270.0 182.0 L275.0 177.4 L280.0 172.5 L285.0 167.5 L290.0 162.4 L295.0 157.2 L300.0 152.0 L305.0 146.8 L310.0 141.6 L315.0 136.5 L320.0 131.5 L325.0 126.6 L330.0 122.0 L335.0 117.6 L340.0 113.4 L345.0 109.6 L350.0 106.0 L355.0 102.9 L360.0 100.0 L365.0 97.6 L370.0 95.6 L375.0 94.0 L380.0 92.9 L385.0 92.2 L390.0 92.0 L395.0 92.2 L400.0 92.9 L405.0 94.0 L410.0 95.6 L415.0 97.6 L420.0 100.0 L425.0 102.9 L430.0 106.0 L435.0 109.6 L440.0 113.4 L445.0 117.6 L450.0 122.0 L455.0 126.6 L460.0 131.5 L465.0 136.5 L470.0 141.6 L475.0 146.8 L480.0 152.0 L485.0 157.2 L490.0 162.4 L495.0 167.5 L500.0 172.5 L505.0 177.4 L510.0 182.0 L515.0 186.4 L520.0 190.6 L525.0 194.4 L530.0 198.0 L535.0 201.1 L540.0 204.0 L545.0 206.4 L550.0 208.4 L555.0 210.0 L560.0 211.1 L565.0 211.8 L570.0 212.0 L575.0 211.8 L580.0 211.1 L585.0 210.0 L590.0 208.4 L595.0 206.4 L600.0 204.0 L605.0 201.1 L610.0 198.0 L615.0 194.4 L620.0 190.6 L625.0 186.4 L630.0 182.0 L635.0 177.4 L640.0 172.5 L645.0 167.5 L650.0 162.4 L655.0 157.2 L660.0 152.0 L665.0 146.8 L670.0 141.6 L675.0 136.5 L680.0 131.5 L685.0 126.6 L690.0 122.0 L695.0 117.6 L700.0 113.4 L705.0 109.6 L710.0 106.0 L715.0 102.9 L720.0 100.0 L725.0 97.6 L730.0 95.6 L735.0 94.0 L740.0 92.9 L745.0 92.2 L750.0 92.0 L755.0 92.2 L760.0 92.9 L765.0 94.0 L770.0 95.6 L775.0 97.6 L780.0 100.0 L785.0 102.9 L790.0 106.0 L795.0 109.6 L800.0 113.4 L805.0 117.6 L810.0 122.0 L815.0 126.6 L820.0 131.5 L825.0 136.5 L830.0 141.6 L835.0 146.8 L840.0 152.0 L845.0 157.2 L850.0 162.4 L855.0 167.5 L860.0 172.5 L865.0 177.4 L870.0 182.0 L875.0 186.4 L880.0 190.6 L885.0 194.4 L890.0 198.0 L895.0 201.1 L900.0 204.0 L905.0 206.4 L910.0 208.4 L915.0 210.0 L920.0 211.1 L925.0 211.8 L930.0 212.0 L935.0 211.8 L940.0 211.1 L945.0 210.0 L950.0 208.4 L955.0 206.4 L960.0 204.0 L965.0 201.1 L970.0 198.0 L975.0 194.4 L980.0 190.6 L985.0 186.4 L990.0 182.0 L995.0 177.4 L1000.0 172.5 L1005.0 167.5 L1010.0 162.4 L1015.0 157.2 L1020.0 152.0 L1025.0 146.8 L1030.0 141.6 L1035.0 136.5 L1040.0 131.5 L1045.0 126.6 L1050.0 122.0 L1055.0 117.6 L1060.0 113.4 L1065.0 109.6 L1070.0 106.0 L1075.0 102.9 L1080.0 100.0 L1085.0 97.6 L1090.0 95.6 L1095.0 94.0 L1100.0 92.9 L1105.0 92.2 L1110.0 92.0 L1115.0 92.2 L1120.0 92.9 L1125.0 94.0 L1130.0 95.6 L1135.0 97.6 L1140.0 100.0 L1145.0 102.9 L1150.0 106.0 L1155.0 109.6 L1160.0 113.4 L1165.0 117.6 L1170.0 122.0 L1175.0 126.6 L1180.0 131.5 L1185.0 136.5 L1190.0 141.6 L1195.0 146.8 L1200.0 152.0 L1205.0 157.2 L1210.0 162.4 L1215.0 167.5 L1220.0 172.5 L1225.0 177.4 L1230.0 182.0 L1235.0 186.4 L1240.0 190.6 L1245.0 194.4 L1250.0 198.0 L1255.0 201.1 L1260.0 204.0 L1265.0 206.4 L1270.0 208.4 L1275.0 210.0 L1280.0 211.1 L1285.0 211.8 L1290.0 212.0 L1295.0 211.8 L1300.0 211.1" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M14.0 166.5 L18.0 170.5 L22.0 174.5 L26.0 178.3 L30.0 182.0 L34.0 185.6 L38.0 188.9 L42.0 192.1 L46.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M74.0 108.8 L78.0 111.9 L82.0 115.1 L86.0 118.4 L90.0 122.0 L94.0 125.7 L98.0 129.5 L102.0 133.5 L106.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M134.0 166.5 L138.0 170.5 L142.0 174.5 L146.0 178.3 L150.0 182.0 L154.0 185.6 L158.0 188.9 L162.0 192.1 L166.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M194.0 108.8 L198.0 111.9 L202.0 115.1 L206.0 118.4 L210.0 122.0 L214.0 125.7 L218.0 129.5 L222.0 133.5 L226.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M254.0 166.5 L258.0 170.5 L262.0 174.5 L266.0 178.3 L270.0 182.0 L274.0 185.6 L278.0 188.9 L282.0 192.1 L286.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M314.0 108.8 L318.0 111.9 L322.0 115.1 L326.0 118.4 L330.0 122.0 L334.0 125.7 L338.0 129.5 L342.0 133.5 L346.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M374.0 166.5 L378.0 170.5 L382.0 174.5 L386.0 178.3 L390.0 182.0 L394.0 185.6 L398.0 188.9 L402.0 192.1 L406.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M434.0 108.8 L438.0 111.9 L442.0 115.1 L446.0 118.4 L450.0 122.0 L454.0 125.7 L458.0 129.5 L462.0 133.5 L466.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M494.0 166.5 L498.0 170.5 L502.0 174.5 L506.0 178.3 L510.0 182.0 L514.0 185.6 L518.0 188.9 L522.0 192.1 L526.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M554.0 108.8 L558.0 111.9 L562.0 115.1 L566.0 118.4 L570.0 122.0 L574.0 125.7 L578.0 129.5 L582.0 133.5 L586.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M614.0 166.5 L618.0 170.5 L622.0 174.5 L626.0 178.3 L630.0 182.0 L634.0 185.6 L638.0 188.9 L642.0 192.1 L646.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M674.0 108.8 L678.0 111.9 L682.0 115.1 L686.0 118.4 L690.0 122.0 L694.0 125.7 L698.0 129.5 L702.0 133.5 L706.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M734.0 166.5 L738.0 170.5 L742.0 174.5 L746.0 178.3 L750.0 182.0 L754.0 185.6 L758.0 188.9 L762.0 192.1 L766.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M794.0 108.8 L798.0 111.9 L802.0 115.1 L806.0 118.4 L810.0 122.0 L814.0 125.7 L818.0 129.5 L822.0 133.5 L826.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M854.0 166.5 L858.0 170.5 L862.0 174.5 L866.0 178.3 L870.0 182.0 L874.0 185.6 L878.0 188.9 L882.0 192.1 L886.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M914.0 108.8 L918.0 111.9 L922.0 115.1 L926.0 118.4 L930.0 122.0 L934.0 125.7 L938.0 129.5 L942.0 133.5 L946.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M974.0 166.5 L978.0 170.5 L982.0 174.5 L986.0 178.3 L990.0 182.0 L994.0 185.6 L998.0 188.9 L1002.0 192.1 L1006.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+<path d="M1034.0 108.8 L1038.0 111.9 L1042.0 115.1 L1046.0 118.4 L1050.0 122.0 L1054.0 125.7 L1058.0 129.5 L1062.0 133.5 L1066.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1094.0 166.5 L1098.0 170.5 L1102.0 174.5 L1106.0 178.3 L1110.0 182.0 L1114.0 185.6 L1118.0 188.9 L1122.0 192.1 L1126.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1154.0 108.8 L1158.0 111.9 L1162.0 115.1 L1166.0 118.4 L1170.0 122.0 L1174.0 125.7 L1178.0 129.5 L1182.0 133.5 L1186.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1214.0 166.5 L1218.0 170.5 L1222.0 174.5 L1226.0 178.3 L1230.0 182.0 L1234.0 185.6 L1238.0 188.9 L1242.0 192.1 L1246.0 195.2" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".35" style="filter:blur(2px)"/>
+<path d="M1274.0 108.8 L1278.0 111.9 L1282.0 115.1 L1286.0 118.4 L1290.0 122.0 L1294.0 125.7 L1298.0 129.5 L1302.0 133.5 L1306.0 137.5" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" style="filter:blur(2px)"/>
+</g>
+</svg>'''
+
+
+def _reconnect_overlay_html():
+    # V6.128: the Reconnect screen lives IN every page (hidden div), so it can
+    # appear even when the server is already dead - a server-served page can
+    # never load after the server dies. Same braid as the standalone page.
+    return ("<div id='up-reconnect' style='display:none;position:fixed;inset:0;z-index:9999;background:#000;align-items:flex-start;justify-content:center;overflow:auto'>"
+            "<div style='width:100%;max-width:480px;margin:0 auto;padding:28px 16px 40px;text-align:center'>"
+            "<div style='font-size:26px;font-weight:900;letter-spacing:3px'>U-PANEL</div>"
+            "<h1 style='margin:18px 0 6px'>" + _tr("Server Disconnected") + "</h1>"
+            "<p class='small'>" + _tr("The receiver restarted or the server stopped. Waiting for it to come back - do not close this page.") + "</p>"
+            "<div style='margin:18px 0 6px'>" + _RECONNECT_BRAID_SVG + "</div>"
+            "<a id='up-rc-btn' class='primary' href='#' style='display:block'>" + _tr("Reconnect Server") + "</a>"
+            "<p class='small' id='up-rc-status'>" + _tr("Reconnecting automatically...") + "</p>"
+            "</div></div>")
+
+
+def _reconnect_js():
+    # V6.128: heartbeat + reboot interception, on EVERY page.
+    # - Heartbeat: /version every 5s; 2 misses -> show overlay (covers ANY
+    #   disconnect: reboot, crash, server restart).
+    # - Overlay visible: poll /version every 3s; first success -> reload.
+    # - Any link to /run?action=reboot (job-page button, confirm YES, panel
+    #   menu) and the Switch-Slot form: fetch it, show the overlay, NEVER
+    #   navigate - navigation to a dying server is what produced the
+    #   browser ERR_CONNECTION_REFUSED page.
+    return ("<script>(function(){var ov=document.getElementById('up-reconnect');if(!ov)return;"
+            "var fails=0,trying=false,poll=null;"
+            "function show(){if(ov.style.display==='flex')return;ov.style.display='flex';tryNow();if(poll)clearInterval(poll);poll=setInterval(tryNow,3000);}"
+            "function tryNow(){if(trying)return;trying=true;fetch('/version',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('bad');return r.json();}).then(function(){trying=false;if(poll)clearInterval(poll);location.reload();}).catch(function(){trying=false;});}"
+            "var btn=document.getElementById('up-rc-btn');if(btn)btn.onclick=function(e){e.preventDefault();tryNow();};"
+            "setInterval(function(){if(ov.style.display==='flex')return;fetch('/version',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('bad');fails=0;}).catch(function(){fails++;if(fails>=2)show();});},5000);"
+            "document.addEventListener('click',function(e){var t=e.target;while(t&&t.tagName!=='A')t=t.parentNode;if(t&&t.href&&t.href.indexOf('/run?action=reboot')>-1){e.preventDefault();fetch(t.href,{cache:'no-store'}).catch(function(){});show();}});"
+            "document.addEventListener('submit',function(e){var f=e.target;if(f&&f.action&&f.action.indexOf('/multiboot/switch')>-1){e.preventDefault();var qs=[];var fd=new FormData(f);fd.forEach(function(v,k){qs.push(encodeURIComponent(k)+'='+encodeURIComponent(v));});fetch(f.action+'?'+qs.join('&'),{cache:'no-store'}).catch(function(){});show();}});"
+            "window.upShowReconnect=show;})();</script>")
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -3968,7 +4093,7 @@ class H(BaseHTTPRequestHandler):
         return ("upanel_pin=" + get_pin()) in ck
     def send_html(self, body, code=200, cookie=None, refresh=None):
         _ref = ("<meta http-equiv='refresh' content='%d'>" % int(refresh)) if refresh else ""
-        data = ("<!DOCTYPE html><html lang='%s' dir='%s'>" % (_panel_lang_current(), PANEL_LANGS[_panel_lang_current()][1]) + "<head><meta name='viewport' content='width=device-width,initial-scale=1'><meta charset='utf-8'><meta http-equiv='Cache-Control' content='no-cache, no-store, must-revalidate'><meta http-equiv='Pragma' content='no-cache'><meta http-equiv='Expires' content='0'>" + PWA_HEAD + _ref + "<title>U-Panel</title>" + PAGE_CSS + GOOGLE_FONTS_LINK + PREMIUM_CSS + _web_theme_css() + _panel_shape_css() + _panel_font_css() + _panel_layout_css() + _button_size_css() + "<script>try{if(location.href.indexOf(\'@\')>-1){history.replaceState(null,\'\',location.protocol+\'//\'+location.host+location.pathname+location.search+location.hash);}}catch(e){}(function(){var _f=window.fetch;window.fetch=function(u,o){if(typeof u===\'string\'&&u.charAt(0)===\'/\'){u=location.protocol+\'//\'+location.host+u;}return _f.call(this,u,o);};})();</script></head><body>" + _app_shell_top(self.path) + body + _app_shell_bottom(self.path) + "</body></html>").encode()
+        data = ("<!DOCTYPE html><html lang='%s' dir='%s'>" % (_panel_lang_current(), PANEL_LANGS[_panel_lang_current()][1]) + "<head><meta name='viewport' content='width=device-width,initial-scale=1'><meta charset='utf-8'><meta http-equiv='Cache-Control' content='no-cache, no-store, must-revalidate'><meta http-equiv='Pragma' content='no-cache'><meta http-equiv='Expires' content='0'>" + PWA_HEAD + _ref + "<title>U-Panel</title>" + PAGE_CSS + GOOGLE_FONTS_LINK + PREMIUM_CSS + _web_theme_css() + _panel_shape_css() + _panel_font_css() + _panel_layout_css() + _button_size_css() + "<script>try{if(location.href.indexOf(\'@\')>-1){history.replaceState(null,\'\',location.protocol+\'//\'+location.host+location.pathname+location.search+location.hash);}}catch(e){}(function(){var _f=window.fetch;window.fetch=function(u,o){if(typeof u===\'string\'&&u.charAt(0)===\'/\'){u=location.protocol+\'//\'+location.host+u;}return _f.call(this,u,o);};})();</script></head><body>" + _app_shell_top(self.path) + body + _app_shell_bottom(self.path) + _reconnect_overlay_html() + _reconnect_js() + "</body></html>").encode()
         self.send_response(code)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
@@ -4002,7 +4127,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.127"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.130"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -4013,7 +4138,7 @@ class H(BaseHTTPRequestHandler):
                 try: subprocess.Popen(["sh", _sp, "--restart-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 except Exception: pass
             threading.Thread(target=_do_restart, daemon=True).start()
-            self.send_html("<h1>Restarting Panel Server</h1><p>Wait 6 seconds - the page will reload on the new server.</p><script>setTimeout(function(){location.href='/';},6000)</script><a href='/'>Back</a>"); return
+            self.send_html("<h1>Restarting Panel Server</h1><p>Wait a few seconds - the page will reload on the new server.</p><script>setTimeout(function(){if(window.upShowReconnect)upShowReconnect();},1500)</script><a href='/'>Back</a>"); return
         if u.path in ("/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/icon.png"):
             _p = __import__("base64").b64decode(PWA_ICON_B64)
             self.send_response(200); self.send_header("Content-Type", "image/png"); self.send_header("Content-Length", str(len(_p))); self.end_headers(); self.wfile.write(_p); return
@@ -4260,7 +4385,7 @@ class H(BaseHTTPRequestHandler):
             cs = current_slot(); slot = (q.get("slot") or [""])[0]; typed = (q.get("typed") or [""])[0]
             if not slot or typed.strip().upper() != "FLASH":
                 opts = ""
-                # V6.111: offer ALL slots 1-50 (SD 6-20 / HDD 21-50). multiboot_slots()
+                # V6.111: offer ALL slots 1-50 (SD 6-20 / HDD 6-35). multiboot_slots()
                 # only lists slots that already have a STARTUP/label, so HDD slots you
                 # just partitioned were invisible and could never be picked.
                 for n in sorted(set(multiboot_slots()) | set(range(1, 51))):
@@ -5020,7 +5145,7 @@ class H(BaseHTTPRequestHandler):
             _warn = ""
             if not _cur_ref:
                 _warn = "<div class='card' style='border-color:#e53935'>OpenWebif is not answering - Live TV needs OpenWebif. <a href='/plugins/install?pkg=enigma2-plugin-extensions-openwebif'>Install OpenWebif</a> then Restart Enigma.</div>"
-            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.127").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
+            body = "<style>.lvbtn{flex:1;border:1px solid " + _c2 + "66;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 14px " + _glow + ";transition:transform .15s ease,filter .15s ease;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}.lvbtn::before{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:none;pointer-events:none;z-index:0}.lvbtn:active::before{left:130%;transition:left .45s ease}.lvbtn.ghost::after{display:none}.lvbtn:active{transform:scale(.97)}.chbtn{display:block;margin:8px 0;padding:14px 14px;border-radius:14px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%,#000);border:1px solid " + _c2 + "55;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 5px 14px rgba(0,0,0,.45);position:relative;overflow:hidden}.chbtn.chsel{background:linear-gradient(180deg,rgba(255,255,255,.35)," + _lc2 + " 30%," + _c1 + ");border:2px solid #fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.3),0 0 20px " + _glow + "}.lvbtn.stop{background:linear-gradient(135deg,#ff5252,#c62828);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(229,57,53,.35)}.lvbtn.ghost{background:transparent;color:" + _c2 + ";border:2px solid " + _c2 + ";box-shadow:none}.lvbtn.rec{background:linear-gradient(180deg,#2a2a2a,#000);border:2px solid #ff1744;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.blk{background:linear-gradient(180deg,#2a2a2a,#000);border:1px solid #444;box-shadow:0 4px 14px rgba(0,0,0,.5)}.lvbtn.rec.on{background:linear-gradient(180deg,#2a2a2a,#000);border-color:#ff1744;box-shadow:0 0 18px rgba(255,23,68,.7)}.recdot{color:#ff1744;font-size:20px;line-height:1;text-shadow:0 0 10px #ff1744}.recdot.pulse{animation:recpulse 1s infinite}@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.2}}.lvbtn.small{padding:12px 6px;font-size:14px}.lvbtn.play{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 16px rgba(34,197,94,.5)}.lvbtn.b1{background:linear-gradient(135deg,#3b82f6,#1e40af);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(59,130,246,.4)}.lvbtn.b2{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 4px 14px rgba(245,158,11,.4)}.lvbtn.b3{background:linear-gradient(135deg,#fde047,#eab308);color:#1a1a1a;box-shadow:inset 0 -4px 8px rgba(0,0,0,.2),0 4px 14px rgba(250,204,21,.45)}</style><h1>Live TV <span style='background:#e53935;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>LIVE</span> <span style='background:" + _c2 + ";color:#fff;font-size:12px;padding:3px 8px;border-radius:8px'>" + html.escape(os.environ.get("U_PANEL_VERSION", "V6.130").replace("V ", "V").split(" - ")[0]) + "</span></h1><div class='small' id='srvver'>بيتأكد من إصدار السيرفر...</div><details><summary class='small' style='cursor:pointer;color:#aaa'>تفاصيل البث (اضغط لعرضها)</summary><div class='card' id='lvdiag' style='border-color:#f9d423'>بيفحص البث تلقائياً...</div><div class='small' id='lvplayer'>-</div><div class='small' id='lvvideo'>-</div></details>" + _warn
             body += ("<div class='card'>"
                      "<div id='lvbox' style='position:relative'><video id='lv' controls playsinline muted style='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block'></video><div id='subov' style='position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font-size:22px;font-weight:bold;color:#ffe600;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:pre-wrap;padding:0 8px'></div></div>"
                      "<p id='lvstat' style='display:none;margin:10px 0 0;padding:10px 12px;background:#1a1a2e;border:1px solid #33335a;border-radius:10px;font-size:14px;font-weight:700;color:#fff'>اضغط تشغيل لبدء البث - لازم تكون على نفس الواي فاي بتاع الرسيفر.</p>"
@@ -6292,13 +6417,11 @@ class H(BaseHTTPRequestHandler):
                 if _size not in ("2","3","4","5","6","7","8"): _size="4"
                 _flash_img=(q.get("flash_img") or [""])[0]; _flash_slot=(q.get("flash_slot") or [""])[0]
                 _fkind=(q.get("kind") or [""])[0]
-                if _fkind not in ("sd","hdd"):
-                    body=("<h1>Disk Slots Formatting</h1><div class='card'><b>Choose what to format:</b><br><span class='small'>SD follows the memory plugin logic - slots ONLY, no storage partition. HDD/SSD follows the HDD plugin logic - slots 21..50 + storage split.</span></div>"
-                    "<a href='/multiboot/slots-disk-management?kind=sd'>" + _tr("SD Card Slot Formatting") + "</a>"
-                    "<a href='/multiboot/slots-disk-management?kind=hdd'>" + _tr("HDD/SSD Slot Formatting") + "</a>"
-                    "<a href='/multiboot'>Back to Multiboot</a>")
-                    self.send_html(body); return
-                _flash_ok=(not _flash_img) or (_flash_slot.isdigit() and ((6 <= int(_flash_slot) <= 20) if _fkind=="sd" else (21 <= int(_flash_slot) <= 50)))
+                # V6.130 MERGED: kind is DERIVED from the chosen disk, never picked separately.
+                # Memory card (mmcblk) -> SD logic (slots only). Anything else -> HDD logic (slots + storage).
+                if _disk: _fkind="sd" if _disk.startswith("mmcblk") else "hdd"
+                elif _fkind not in ("sd","hdd"): _fkind="hdd"
+                _flash_ok=(not _flash_img) or (_flash_slot.isdigit() and ((6 <= int(_flash_slot) <= 20) if _fkind=="sd" else (6 <= int(_flash_slot) <= 35)))
                 _spec=""; _stor_ok=True; _stor_txt=""; _sc=1; _ss=["0","0","0","0"]  # V6.45: _sc/_ss must exist for SD too - preview form uses them
                 if _fkind=="hdd":
                     _sc=(q.get("storage") or ["1"])[0]; _ss=[(q.get("s%d"%_k) or ["0"])[0] for _k in range(1,5)]
@@ -6317,7 +6440,7 @@ class H(BaseHTTPRequestHandler):
                 if _fkind=="sd":
                     _new_layout="GPT - " + _slots + " slots x " + _size + "G ext4 (Slot 6 = partition 1 ... Slot " + str(int(_slots) + 5) + " = partition " + _slots + ") - SLOTS ONLY, no storage partition"
                 else:
-                    _new_layout="GPT - " + _slots + " slots x " + _size + "G ext4 (Slot 21 = partition 1 ... Slot " + str(int(_slots) + 20) + " = partition " + _slots + ")" + _stor_txt
+                    _new_layout="GPT - " + _slots + " slots x " + _size + "G ext4 (Slot 6 = partition 1 ... Slot " + str(int(_slots) + 5) + " = partition " + _slots + ")" + _stor_txt
                 if _disk and _slots.isdigit() and (2 <= int(_slots) <= (15 if _fkind=="sd" else 30)) and _size in ("2","3","4","5","6","7","8") and _stor_ok and _cf not in ("ERASE", "erase", "e", "E"):
                     # V6.20 - RE-PARTITION preview: disk chosen, ERASE not typed yet.
                     # Show the disk's CURRENT layout (old slots, if any) so the user sees
@@ -6399,8 +6522,9 @@ class H(BaseHTTPRequestHandler):
                 if not _opts:
                     body="<h1>Disk Slots Formatting</h1><div class='card'>" + ("No SD / memory card found - plug a memory card first." if _fkind=="sd" else "No HDD / SSD found - plug a USB / SATA HDD or SSD first.") + " The disk the receiver booted from is never offered.</div><a href='/multiboot'>Back to Multiboot</a>"
                 else:
-                    body=("<h1>" + ("Disk Slots Formatting - SD / Memory Card" if _fkind=="sd" else "Disk Slots Formatting - HDD / SSD") + "</h1><div class='card'><b>WARNING - ALL DATA ON THE CHOSEN DISK WILL BE ERASED.</b><br><span class='small'>The receiver's own flash disk is never listed here. " + ("SD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 20 = partition 15. SLOTS ONLY - no storage partition, the rest of the card stays unpartitioned." if _fkind=="sd" else "HDD layout: GPT - Slot 21 = partition 1, Slot 22 = partition 2, ... Slot 50 = partition 30. Slots + storage split (HDD_STORAGE on /media/hdd2).") + "</span></div>"
-                    "<form method='get' action='/multiboot/slots-disk-management'><input type='hidden' name='kind' value='" + _fkind + "'><label>Disk (whole disk will be ERASED):</label><select name='disk'>" + _opts + "</select>"
+                    body=("<h1>" + ("Disk Slots Formatting - SD / Memory Card" if _fkind=="sd" else "Disk Slots Formatting - HDD / SSD") + "</h1><div class='card'><b>WARNING - ALL DATA ON THE CHOSEN DISK WILL BE ERASED.</b><br><span class='small'>The receiver's own flash disk is never listed here. " + ("SD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 20 = partition 15. SLOTS ONLY - no storage partition, the rest of the card stays unpartitioned." if _fkind=="sd" else "HDD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 35 = partition 30. Slots + storage split (HDD_STORAGE on /media/hdd2).") + "</span></div>"
+                    "<div class='card'><b>ONE external storage only:</b> pick ONE disk - memory cards use slots-only logic, HDD/SSD use slots + storage logic. If another disk already holds external slots (LABEL linux6+), formatting this disk is refused. Re-formatting the SAME disk is always allowed.</div>"
+                    "<form method='get' action='/multiboot/slots-disk-management'><label>Disk (whole disk will be ERASED):</label><select name='disk'>" + _opts + "</select>"
                     "<label>Slots (" + ("2-15" if _fkind=="sd" else "2-30") + "):</label><select name='slots'>" + "".join("<option value='%d'%s>%d slots</option>" % (_n, " selected" if _n==4 else "", _n) for _n in (range(2,16) if _fkind=="sd" else range(2,31))) + "</select>"
                     "<label>Size per slot (GB):</label><select name='size'><option value='2'>2 GB</option><option value='3'>3 GB</option><option value='4' selected>4 GB</option><option value='6'>6 GB</option><option value='8'>8 GB</option></select>"
                     + ("<div class='card'><b>SD = SLOTS ONLY:</b> no storage partition is created - the rest of the card stays unpartitioned.</div>" if _fkind=="sd" else ("<label>Storage partitions after slots:</label><select name='storage'><option value='1' selected>1 storage partition</option><option value='2'>2 storage partitions</option><option value='3'>3 storage partitions</option><option value='4'>4 storage partitions</option></select>"
@@ -6410,7 +6534,7 @@ class H(BaseHTTPRequestHandler):
                     "<label>Size of HDD_STORAGE4 partition (GB, min 1):</label><input name='s4' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<div class='card'><b>Storage rule:</b> enter a size for every storage partition EXCEPT the last one - the last one always takes the rest of the disk. Each size min 1 GB.</div>")) +
                     "<label>Flash an image AFTER format (optional) - pick from the list:</label><select name='flash_img'><option value='' selected>No flash - reboot after format</option>" + _zip_opts + "</select>"
-                    "<label>Flash to SLOT (" + ("6-20" if _fkind=="sd" else "21-50") + ", only if an image is picked above):</label><input name='flash_slot' placeholder='" + ("e.g. 6" if _fkind=="sd" else "e.g. 21") + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
+                    "<label>Flash to SLOT (" + ("6-20" if _fkind=="sd" else "6-35") + ", only if an image is picked above):</label><input name='flash_slot' placeholder='" + ("e.g. 6" if _fkind=="sd" else "e.g. 6") + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<div class='card'><b>After format + flash:</b> the receiver does a <b>FORCED reboot (reboot -f)</b> into the flashed slot. Without flash: normal reboot in 5 seconds.</div>"
                     "<label>Type ERASE or e to confirm:</label><input name='confirm' placeholder='ERASE or e' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<button class='danger'>ERASE DISK + Disk Slots Formatting + Reboot</button></form><a href='/multiboot'>Back to Multiboot</a>")
@@ -6467,7 +6591,7 @@ class H(BaseHTTPRequestHandler):
         _devbox_m, _devbox_b = _device_header()
         _devcard = "<div class='card' style='padding:4px 16px'>" + "<div style='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'>" + _device_logo_svg(_devbox_b) + "<b>" + html.escape(_devbox_m) + "</b></div>" + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)'><span style='opacity:.65'>Image</span><b>%s</b></div>" % html.escape(_clean_image_version(img)) + "<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0'><span style='opacity:.65'>HDD</span><b>%s</b></div></div>" % html.escape(_clean_disk_line(disk))
         body = _devcard
-        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.127"), html.escape(WEB_THEMES[_web_theme_current()][0]))
+        body += "<p class='small'>Panel %s - Theme: %s</p>" % (os.environ.get("U_PANEL_VERSION", "V6.129"), html.escape(WEB_THEMES[_web_theme_current()][0]))
         body += "<div class='grid2'>"
         for _idx, it in enumerate(DASHBOARD):
             _extra = " wide center" if _idx in (0, 1) else ""
@@ -12037,11 +12161,11 @@ upanel_wipe() {
     _NM=$(upanel_name "$_N")
     if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE (PROTECTED)"; else echo "  [$_N] SLOT $_N - $_NM"; fi
   done
-  printf "Wipe which SLOT (1-4 internal, 6-50 external: SD 6-20 / HDD 21-50, 0 = cancel)? "; read _WS
+  printf "Wipe which SLOT (1-4 internal, 6-35 external: SD 6-20 / HDD 6-35, old HDD layout: re-format first, 0 = cancel)? "; read _WS
   [ "$_WS" = "0" ] && return 0
   case "$_WS" in *[!0-9]*|"") echo "Bad slot number."; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_WS" = "5" ]; then echo "REFUSED: SLOT 5 is the hidden internal Enigma/Android switcher - it can NEVER be wiped."; printf "Press ENTER... "; read _b; return 0; fi
-  if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 50 ]; then echo "Slot must be 1-4 (internal) or 6-50 (external: SD 6-20 / HDD 21-50)."; printf "Press ENTER... "; read _b; return 0; fi
+  if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 50 ]; then echo "Slot must be 1-4 (internal) or 6-50 (external: SD 6-20 / HDD 6-35, old HDD layout: re-format first)."; printf "Press ENTER... "; read _b; return 0; fi
   case " $_SL " in *" $_WS "*) ;; *) echo "SLOT $_WS not found. Available: $_SL"; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_WS" = "$_CS" ]; then echo "REFUSED: you are RUNNING on SLOT $_CS - you cannot wipe the running slot. Switch to another slot first."; printf "Press ENTER... "; read _b; return 0; fi
   _OLD=$(upanel_name "$_WS")
@@ -12191,12 +12315,12 @@ upanel_flash() {
   _KERN=$(find "$_IMGDIR" -maxdepth 3 \( -name 'kernel*.bin' -o -name 'uImage*' -o -name 'vmlinux*' -o -name 'zImage*' -o -name 'Image*' \) 2>/dev/null | grep -v -i 'rootfs' | head -1)
   if [ -z "$_ROOTFS" ] && [ -z "$_ROOTDIR" ]; then echo "No rootfs found in this image (need rootfs.tar.* or a rootfs/ folder)."; printf "Press ENTER... "; read _b; return 0; fi
   echo "Image: $(basename "$_IP") | rootfs: ${_ROOTFS:-$_ROOTDIR} | kernel: $(basename "$_KERN" 2>/dev/null || echo none)"
-  printf "Flash to which SLOT (1-4 internal, 6-50 external: SD 6-20 / HDD 21-50, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS
+  printf "Flash to which SLOT (1-4 internal, 6-35 external: SD 6-20 / HDD 6-35, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS
   while [ -z "$_TS" ]; do printf "Flash to which SLOT (1-4, 6-50, 0 = cancel)? "; read _TS || return 0; done
   [ "$_TS" = "0" ] && return 0
   case "$_TS" in *[!0-9]*|"") echo "Bad slot number."; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_TS" = "5" ]; then echo "REFUSED: SLOT 5 is the hidden internal Enigma/Android switcher - you cannot flash an image into it. External slots start at 6."; printf "Press ENTER... "; read _b; return 0; fi
-  if [ "$_TS" -lt 1 ] || [ "$_TS" -gt 50 ]; then echo "Slot must be 1-4 (internal) or 6-50 (external: SD 6-20 / HDD 21-50)."; printf "Press ENTER... "; read _b; return 0; fi
+  if [ "$_TS" -lt 1 ] || [ "$_TS" -gt 50 ]; then echo "Slot must be 1-4 (internal) or 6-50 (external: SD 6-20 / HDD 6-35)."; printf "Press ENTER... "; read _b; return 0; fi
   if [ "$_TS" = "$_CS" ]; then echo "REFUSED: you are RUNNING on SLOT $_CS. Switch to another slot first, then flash this one."; printf "Press ENTER... "; read _b; return 0; fi
   _OLD=$(upanel_name "$_TS")
   echo "TARGET: SLOT $_TS (now: $_OLD) <- $(basename "$_IP")"
@@ -12381,7 +12505,7 @@ list_downloaded_images() {
   echo "Selected: $_SEL"
   case "$_SEL" in /media/hdd/*.zip) ;; *) cp "$_SEL" /media/hdd/ 2>/dev/null && echo "Copied to /media/hdd for flashing." ;; esac
   printf "Flash it now? (y/n): "; read _FL2
-  case "$_FL2" in y|Y) upanel_flash ;; *) echo "Saved - flash later from Multiboot Manager - Flash Image to Slot." ;; esac
+  case "$_FL2" in y|Y) upanel_build_wrap upanel_flash ;; *) echo "Saved - flash later from Multiboot Manager - Flash Image to Slot." ;; esac
   return 0
 }
 
@@ -12605,7 +12729,7 @@ image_download_url() {
   image_verify_downloaded "$_DD/$_DFN" "$_DB" "$_DS" || { echo "Bad file deleted - download it again or pick another link."; printf "Press ENTER... "; read _b; return 1; }
   images_cleanup_keep2
   printf "Flash it now to a slot? (y/n): "; read _FL
-  case "$_FL" in y|Y) upanel_flash ;; *) echo "Done - flash later from: Multiboot Manager - Flash Image to Slot" ;; esac
+  case "$_FL" in y|Y) upanel_build_wrap upanel_flash ;; *) echo "Done - flash later from: Multiboot Manager - Flash Image to Slot" ;; esac
   printf "Press ENTER... "; read _b
   return 0
 }
@@ -13053,7 +13177,7 @@ my_images_menu() {
         _MSEL=$(sed -n "${_MP}p" /tmp/my_images.txt)
         [ -z "$_MSEL" ] && { echo "Bad number."; printf "Press ENTER... "; read _b; continue; }
         case "$_MC" in
-          F|f) upanel_flash ;;
+          F|f) upanel_build_wrap upanel_flash ;;
           D|d) printf "Delete $(basename "$_MSEL")? Type YES / y: "; read _DY; if is_yes "$_DY"; then rm -f "$_MSEL" && echo "Deleted."; else echo "Cancelled."; fi; printf "Press ENTER... "; read _b ;;
           P|p) _PB=$(basename "$_MSEL")
             if image_is_pinned "$_PB"; then grep -vxF "$_PB" "$(image_pin_file)" > /tmp/pin_tmp 2>/dev/null && mv /tmp/pin_tmp "$(image_pin_file)"; echo "Unpinned: $_PB"
@@ -13918,6 +14042,136 @@ upanel_startup_delete_for_slot() { # $1 = slot number
   echo "$_DEL"
 }
 
+# --- STARTUP-GUARD (V6.129): a build must NEVER silently lose a STARTUP file. ---
+# Backup snapshots ALL STARTUP files from /boot + every BOOT partition
+# (the bootloader may read a different BOOT than mounted /boot - V6.24).
+# Restore is REPAIR, not rollback: missing -> copied back, 0-byte -> repaired,
+# present + non-empty -> KEPT (the build may have legitimately written it,
+# e.g. Flash creating STARTUP_LINUX_N for the new slot).
+_startup_guard_root() {
+  for _GR in /media/hdd /media/usb; do
+    if [ -d "$_GR" ] && mkdir -p "$_GR/U-Panel/STARTUP-backup" 2>/dev/null; then echo "$_GR/U-Panel/STARTUP-backup"; return 0; fi
+  done
+  mkdir -p /tmp/upanel-STARTUP-backup 2>/dev/null && { echo "/tmp/upanel-STARTUP-backup"; return 0; }
+  return 1
+}
+
+upanel_startup_snapshot_mp() { # $1 = mountpoint, $2 = dest dir - copy its STARTUP files (never 0-byte: a 0-byte backup would poison the restore)
+  _SMP="$1"; _SDD="$2"
+  [ -d "$_SMP" ] || return 0
+  mkdir -p "$_SDD" 2>/dev/null || return 0
+  for _SF in "$_SMP"/STARTUP "$_SMP"/STARTUP_*; do
+    [ -f "$_SF" ] || continue
+    [ -s "$_SF" ] || continue
+    cp "$_SF" "$_SDD/" 2>/dev/null
+  done
+}
+
+upanel_startup_backup_all() {
+  _SGR=$(_startup_guard_root) || { echo "[STARTUP-GUARD] No writable backup location - backup SKIPPED."; return 1; }
+  _STS=$(date +%Y%m%d-%H%M%S 2>/dev/null || echo "manual")
+  _BSD="$_SGR/$_STS"
+  _BN0=0
+  while [ -e "$_BSD" ]; do _BN0=$((_BN0+1)); _BSD="$_SGR/$_STS-$_BN0"; done
+  mkdir -p "$_BSD" 2>/dev/null || return 1
+  # 1) the live /boot view
+  upanel_startup_snapshot_mp "/boot" "$_BSD/boot-mounted"
+  _BDEV=$(awk -v _mp="/boot" '$2 == _mp {print $1; exit}' /proc/mounts 2>/dev/null)
+  # 2) every BOOT partition (covers the one the bootloader actually reads)
+  for _BBP in $(upanel_boot_partitions); do
+    [ "$_BBP" = "$_BDEV" ] && continue
+    _BDN=$(basename "$_BBP" | tr -cd 'a-zA-Z0-9_-')
+    _BMP=$(awk -v _dev="$_BBP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
+    if [ -n "$_BMP" ]; then
+      upanel_startup_snapshot_mp "$_BMP" "$_BSD/part-$_BDN"
+    else
+      mkdir -p /tmp/upanel-startup-guard 2>/dev/null
+      if mount -o ro "$_BBP" /tmp/upanel-startup-guard 2>/dev/null; then
+        upanel_startup_snapshot_mp /tmp/upanel-startup-guard "$_BSD/part-$_BDN"
+        umount /tmp/upanel-startup-guard 2>/dev/null
+      fi
+    fi
+  done
+  rmdir /tmp/upanel-startup-guard 2>/dev/null
+  _BN=$(find "$_BSD" -type f 2>/dev/null | wc -l)
+  _STARTUP_GUARD_DIR="$_BSD"
+  echo "[STARTUP-GUARD] Backed up $_BN STARTUP file(s) -> $_BSD"
+  echo "$_BSD" > "$_SGR/latest" 2>/dev/null
+  # keep only the newest 10 snapshots (they are tiny, but never grow forever)
+  _BN2=0
+  for _BOLD in $(ls -dt "$_SGR"/20* 2>/dev/null); do
+    _BN2=$((_BN2+1)); [ "$_BN2" -gt 10 ] && rm -rf "$_BOLD" 2>/dev/null
+  done
+  return 0
+}
+
+upanel_startup_repair_mp() { # $1 = mountpoint, $2 = backup subdir - restore missing / repair 0-byte, keep the rest
+  _RMP="$1"; _RDD="$2"
+  [ -d "$_RMP" ] && [ -d "$_RDD" ] || return 0
+  for _RBF in "$_RDD"/STARTUP*; do
+    [ -f "$_RBF" ] || continue
+    _RBN=$(basename "$_RBF")
+    _RTF="$_RMP/$_RBN"
+    if [ ! -f "$_RTF" ]; then
+      cp "$_RBF" "$_RTF" 2>/dev/null && { echo "[STARTUP-GUARD] Restored missing $_RBN -> $_RMP"; _RESTORED=$((_RESTORED+1)); }
+    elif [ ! -s "$_RTF" ]; then
+      cp "$_RBF" "$_RTF" 2>/dev/null && { echo "[STARTUP-GUARD] Repaired 0-byte $_RBN in $_RMP"; _RESTORED=$((_RESTORED+1)); }
+    else
+      _KEPT=$((_KEPT+1))
+    fi
+  done
+}
+
+upanel_startup_restore_all() {
+  _RSD="${_STARTUP_GUARD_DIR:-}"
+  # Deliberately NO fallback to older snapshots: an older snapshot may hold a
+  # STARTUP file for a slot the user has since WIPED on purpose - restoring
+  # from it would resurrect a dead slot in Recovery. The guard only guarantees
+  # the build leaves STARTUP exactly as it found it. Older damage is
+  # Fix Bootmenu's job (it rebuilds STARTUP from real slot content).
+  [ -n "$_RSD" ] && [ -d "$_RSD" ] || { echo "[STARTUP-GUARD] No STARTUP backup found - nothing to restore."; return 0; }
+  _RESTORED=0; _KEPT=0
+  if [ -d "$_RSD/boot-mounted" ]; then
+    mount -o remount,rw /boot 2>/dev/null
+    upanel_startup_repair_mp "/boot" "$_RSD/boot-mounted"
+  fi
+  for _RDD2 in "$_RSD"/part-*; do
+    [ -d "$_RDD2" ] || continue
+    _RDN=$(basename "$_RDD2" | sed 's/^part-//')
+    _RBP=""
+    for _RC in $(upanel_boot_partitions); do
+      if [ "$(basename "$_RC" | tr -cd 'a-zA-Z0-9_-')" = "$_RDN" ]; then _RBP="$_RC"; break; fi
+    done
+    [ -n "$_RBP" ] || continue
+    _RMP2=$(awk -v _dev="$_RBP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
+    if [ -n "$_RMP2" ]; then
+      mount -o remount,rw "$_RMP2" 2>/dev/null
+      upanel_startup_repair_mp "$_RMP2" "$_RDD2"
+    else
+      mkdir -p /tmp/upanel-startup-guard 2>/dev/null
+      if mount "$_RBP" /tmp/upanel-startup-guard 2>/dev/null; then
+        upanel_startup_repair_mp /tmp/upanel-startup-guard "$_RDD2"
+        sync; umount /tmp/upanel-startup-guard 2>/dev/null
+      fi
+    fi
+  done
+  rmdir /tmp/upanel-startup-guard 2>/dev/null
+  mount -o remount,ro /boot 2>/dev/null
+  echo "[STARTUP-GUARD] Restore done - $_RESTORED file(s) brought back, $_KEPT kept (build wrote them)."
+  return 0
+}
+
+upanel_build_wrap() { # $1 = build function, rest = its args - STARTUP backup before, restore after
+  _BWF="$1"; shift
+  upanel_startup_backup_all
+  "$_BWF" "$@"
+  _BWRC=$?
+  upanel_startup_restore_all
+  _STARTUP_GUARD_DIR=""
+  return $_BWRC
+}
+
+
 # Copy one STARTUP file (from /boot) to EVERY BOOT partition on every disk,
 # so whichever BOOT partition the bootloader reads shows the same file.
 # V6.20 FIX (26 Nov): one shared BOOT-partition detector used by push, delete
@@ -14287,16 +14541,16 @@ upanel_plugin_sep() { case "$1" in mmcblk*|nvme*) echo "p";; *) echo "";; esac; 
 # V6.35: TWO plugin layouts - SD (memory plugin) vs HDD/SSD (HDD plugin).
 # SD: slots 6..20, partition = slot-5, conf /etc/novaler_slots.conf,
 #   slot plugin, engine e2multiboot_engine.sh, mount /mnt/sdcardN.
-# HDD: slots 21..50, partition = slot-20, conf /etc/novaler_hdd_slots.conf,
+# HDD: slots 6..35, partition = slot-5, conf /etc/novaler_hdd_slots.conf,
 #   slot plugin (HDD), engine e2hdd_engine.sh, mount /mnt/hddN.
-# BOTH start at 6 - only the MAX differs (SD 21, HDD 35).
+# BOTH start at 6 - only the MAX differs (SD 20, HDD 35).
 # SD format = SLOTS ONLY (no storage partition). HDD format = slots +
 # storage split (HDD_STORAGE on /media/hdd2, extras HDD_STORAGE2...).
 _PLUGIN_HDD_CONF="/etc/novaler_hdd_slots.conf"
 _PLUGIN_HDD_ENGINE="/usr/bin/e2hdd_engine.sh"
-upanel_mode_offset() { case "$1" in hdd) echo 20;; *) echo 5;; esac; }
-upanel_mode_base() { case "$1" in hdd) echo 21;; *) echo 6;; esac; }
-upanel_mode_max() { case "$1" in hdd) echo 50;; *) echo 20;; esac; }
+upanel_mode_offset() { case "$1" in hdd) echo 5;; *) echo 5;; esac; }  # V6.130: BOTH modes offset 5 (partition = slot-5)
+upanel_mode_base() { case "$1" in hdd) echo 6;; *) echo 6;; esac; }  # V6.130: BOTH modes start at 6
+upanel_mode_max() { case "$1" in hdd) echo 35;; *) echo 20;; esac; }  # V6.130: HDD max 35 (6..35 = 30 slots)
 upanel_mode_conf() { case "$1" in hdd) echo "$_PLUGIN_HDD_CONF";; *) echo "$_PLUGIN_CONF";; esac; }
 upanel_mode_plugin_dir() { case "$1" in hdd) echo "NovalerMultiBootHDD";; *) echo "NovalerMultiBoot";; esac; }
 upanel_mode_engine_name() { case "$1" in hdd) echo "e2hdd_engine.sh";; *) echo "e2multiboot_engine.sh";; esac; }
@@ -14378,6 +14632,7 @@ upanel_plugin_format_sd() { # $1=slots (empty = ask, presets 4/8/10/20) $2=disk 
   if [ "$_PF_ROOTSRC" = "/dev/root" ] || [ -z "$_PF_ROOTSRC" ]; then _PF_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
   _PF_ROOTDISK="${_PF_ROOTSRC#/dev/}"; case "$_PF_ROOTDISK" in mmcblk*|nvme*) _PF_ROOTDISK="${_PF_ROOTDISK%%p*}";; *) _PF_ROOTDISK="${_PF_ROOTDISK%%[0-9]*}";; esac
   if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
+  upanel_one_storage_guard "$_PF_DISK" || return 1
   [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (plugin presets: 4 / 8 / 10 / 20): "; read _PF_SLOTS; }
   case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16) ;; *) echo "[FORMAT-FAIL] Slots must be 2-15 (numbered 6..20)."; return 1;; esac
   command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
@@ -14459,6 +14714,7 @@ upanel_plugin_format_sd_slots_only() { # $1=slots $2=disk (default mmcblk1) $3=s
   if [ "$_PF_ROOTSRC" = "/dev/root" ] || [ -z "$_PF_ROOTSRC" ]; then _PF_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
   _PF_ROOTDISK="${_PF_ROOTSRC#/dev/}"; case "$_PF_ROOTDISK" in mmcblk*|nvme*) _PF_ROOTDISK="${_PF_ROOTDISK%%p*}";; *) _PF_ROOTDISK="${_PF_ROOTDISK%%[0-9]*}";; esac
   if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
+  upanel_one_storage_guard "$_PF_DISK" || return 1
   [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-16): "; read _PF_SLOTS; }
   case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16) ;; *) echo "[FORMAT-FAIL] Slots must be 2-15 (numbered 6..20)."; return 1;; esac
   command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
@@ -14509,12 +14765,13 @@ upanel_plugin_format_sd_slots_only() { # $1=slots $2=disk (default mmcblk1) $3=s
   sleep 5
   reboot
 }
-upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty = plugin rule) $4=storage spec (empty = one storage, rest) $5=NOREBOOT - HDD: slots 21..50 + storage split
+upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty = plugin rule) $4=storage spec (empty = one storage, rest) $5=NOREBOOT - HDD: slots 6..35 + storage split
   _PH_SLOTS="$1"; _PH_DISK="${2:-sda}"; _PH_SIZE_OPT="$3"; _PH_STOR_SPEC="${4:-}"; _PH_NRB="$5"; _PH_SEP=""; case "$_PH_DISK" in mmcblk*|nvme*) _PH_SEP="p";; *) _PH_SEP="";; esac
   _PH_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
   if [ "$_PH_ROOTSRC" = "/dev/root" ] || [ -z "$_PH_ROOTSRC" ]; then _PH_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
   _PH_ROOTDISK="${_PH_ROOTSRC#/dev/}"; case "$_PH_ROOTDISK" in mmcblk*|nvme*) _PH_ROOTDISK="${_PH_ROOTDISK%%p*}";; *) _PH_ROOTDISK="${_PH_ROOTDISK%%[0-9]*}";; esac
   if [ -n "$_PH_ROOTDISK" ] && [ "$_PH_DISK" = "$_PH_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PH_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
+  upanel_one_storage_guard "$_PH_DISK" || return 1
   [ -n "$_PH_SLOTS" ] || { printf "Partition & Format HDD/SSD - how many slots? (plugin presets: 10 / 15 / 20): "; read _PH_SLOTS; }
   case "$_PH_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (plugin presets: 10 / 15 / 20)."; return 1;; esac
   command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
@@ -14530,7 +14787,7 @@ upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty 
   parted -s /dev/$_PH_DISK mklabel gpt
   _PH_I=1; _PH_START=2
   while [ "$_PH_I" -le "$_PH_SLOTS" ]; do
-    _PH_SN=$((20 + _PH_I)); _PH_END=$((_PH_START + _PH_SIZE_MB))
+    _PH_SN=$((5 + _PH_I)); _PH_END=$((_PH_START + _PH_SIZE_MB))
     echo "[3/6] Creating Slot $_PH_SN Partition (/dev/${_PH_DISK}${_PH_SEP}$_PH_I): ${_PH_START}MiB to ${_PH_END}MiB..."
     parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" "${_PH_END}MiB"
     _PH_START=$((_PH_END + 1)); _PH_I=$((_PH_I + 1))
@@ -14549,18 +14806,18 @@ upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty 
   sleep 3
   _PH_I=1
   while [ "$_PH_I" -le "$_PH_SLOTS" ]; do
-    _PH_SN=$((20 + _PH_I)); _PH_DEV="/dev/${_PH_DISK}${_PH_SEP}$_PH_I"
+    _PH_SN=$((5 + _PH_I)); _PH_DEV="/dev/${_PH_DISK}${_PH_SEP}$_PH_I"
     echo "[*] Formatting Slot $_PH_SN ($_PH_DEV)..."
     mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_PH_SN" "$_PH_DEV"
     echo "Slot_$_PH_SN=Empty" >> "$_PLUGIN_HDD_CONF"
     upanel_plugin_remove_startup_file "$_PH_SN"
     _PH_I=$((_PH_I + 1))
   done
-  _PH_N=21; while [ "$_PH_N" -le 50 ]; do [ "$_PH_N" -gt $((20 + _PH_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PH_N" 2>/dev/null; _PH_N=$((_PH_N + 1)); done
+  _PH_N=6; while [ "$_PH_N" -le 35 ]; do [ "$_PH_N" -gt $((5 + _PH_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PH_N" 2>/dev/null; _PH_N=$((_PH_N + 1)); done
   _PH_SN2=1; while [ "$_PH_SN2" -le "$_PH_STOR_N" ]; do _PH_XDEV="/dev/${_PH_DISK}${_PH_SEP}$((_PH_DATA_IDX + _PH_SN2 - 1))"; if [ -b "$_PH_XDEV" ]; then if [ "$_PH_SN2" = "1" ]; then echo "[*] Formatting Storage Partition 1 ($_PH_XDEV) as HDD_STORAGE (HDD plugin storage)..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE" "$_PH_XDEV"; mkdir -p /media/hdd2 2>/dev/null; mount "$_PH_XDEV" /media/hdd2 2>/dev/null; else echo "[*] Formatting Storage Partition $_PH_SN2 ($_PH_XDEV) as HDD_STORAGE$_PH_SN2..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE$_PH_SN2" "$_PH_XDEV"; mkdir -p /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; mount "$_PH_XDEV" /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; fi; fi; _PH_SN2=$((_PH_SN2 + 1)); done
   echo "================================================="
   echo " SUCCESS: Formatted Hard Disk Successfully!"
-  echo " Slots: ${_PH_SLOTS} (Slot 21..$((20 + _PH_SLOTS))) - Slot Size: ${_PH_SIZE_MB}MB"
+  echo " Slots: ${_PH_SLOTS} (Slot 6..$((5 + _PH_SLOTS))) - Slot Size: ${_PH_SIZE_MB}MB"
   echo " Storage Partition 1: /dev/${_PH_DISK}${_PH_SEP}$_PH_DATA_IDX (HDD_STORAGE, Mounted to /media/hdd2) + $((_PH_STOR_N - 1)) extra storage partition(s)"
   if [ "$_PH_NRB" = "NOREBOOT" ]; then
     echo "================================================="
@@ -14793,27 +15050,89 @@ upanel_force_reboot_bg() { # $1=delay seconds (default 3) - FORCED reboot that s
   _RC="sleep $_RD; sync; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; reboot -f; sleep 3; /sbin/reboot -f; sleep 3; init 6; sleep 3; shutdown -r now; sleep 3; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; echo b > /proc/sysrq-trigger 2>/dev/null"
   if command -v setsid >/dev/null 2>&1; then setsid nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & else nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & fi
 }
-upanel_formatting_slots() { # $1=kind (sd|hdd, empty = ask) $2=disk $3=slots $4=size $5=storage spec
-  show_banner; line; info "Disk Slots Formatting - SD / HDD-SSD"
-  _FS_KIND="$1"
-  if [ -z "$_FS_KIND" ]; then
-    echo "Format WHAT?"
-    echo "  [1] SD / Memory Card - memory plugin logic - SLOTS ONLY (no storage partition)"
-    echo "  [2] HDD / SSD - HDD plugin logic - slots 21..50 + storage split"
-    printf "Your choice (1/2): "; read _FS_PICK
-    case "$_FS_PICK" in 1) _FS_KIND=sd;; 2) _FS_KIND=hdd;; *) echo "Cancelled."; return 1;; esac
-  fi
-  case "$_FS_KIND" in sd|hdd) ;; *) echo "Kind must be sd or hdd."; return 1;; esac
+
+# --- ONE-EXTERNAL-STORAGE RULE (V6.130) ---
+# External slots may live on ONE storage unit only (SD / HDD / USB flash).
+# If the panel sees external slot partitions (LABEL=linuxN, N>=6) on a disk
+# OTHER than the one being formatted, the format is REFUSED. Re-formatting
+# the SAME disk is always allowed (it is not "another unit").
+# Internal slots (1-4, eMMC subdirs) and the hidden Slot 5 are NOT external
+# slots and never trigger the guard.
+upanel_disk_of_part() { # $1 = /dev/xxxN -> disk name (sda, mmcblk1, nvme0n1)
+  _DP="${1#/dev/}"
+  case "$_DP" in
+    mmcblk*|nvme*) echo "${_DP%%p*}" ;;
+    *) echo "${_DP%%[0-9]*}" ;;
+  esac
+}
+upanel_external_slots_on_disk() { # $1 = disk -> "N N N" (LABEL=linuxN, N>=6) on that disk
+  _ESD="$1"; _ES_OUT=""
+  for _ES_L in $(blkid 2>/dev/null | grep -oE 'LABEL="linux[0-9]+"' | grep -oE '[0-9]+' | sort -n -u); do
+    [ "$_ES_L" -ge 6 ] 2>/dev/null || continue
+    _ES_DEV=$(blkid 2>/dev/null | grep "LABEL=\"linux$_ES_L\"" | cut -d: -f1 | head -1)
+    [ "$(upanel_disk_of_part "$_ES_DEV")" = "$_ESD" ] || continue
+    case " $_ES_OUT " in *" $_ES_L "*) ;; *) _ES_OUT="$_ES_OUT $_ES_L";; esac
+  done
+  echo "$_ES_OUT" | sed 's/^ //'
+}
+upanel_one_storage_guard() { # $1 = target disk -> 0 = allowed, 1 = refused
+  _OG_TGT="$1"
+  [ -n "$(upanel_external_slots_on_disk "$_OG_TGT")" ] && return 0
+  for _OG_N in $(blkid 2>/dev/null | grep -oE 'LABEL="linux[0-9]+"' | grep -oE '[0-9]+' | sort -n -u); do
+    [ "$_OG_N" -ge 6 ] 2>/dev/null || continue
+    _OG_DEV=$(blkid 2>/dev/null | grep "LABEL=\"linux$_OG_N\"" | cut -d: -f1 | head -1)
+    _OG_DK=$(upanel_disk_of_part "$_OG_DEV")
+    [ "$_OG_DK" = "$_OG_TGT" ] && continue
+    _OG_OTHER=$(upanel_external_slots_on_disk "$_OG_DK")
+    echo "[ONE-STORAGE] REFUSED: external slots already exist on /dev/$_OG_DK (slots: $_OG_OTHER)."
+    echo "[ONE-STORAGE] ONE external storage unit only - /dev/$_OG_TGT will NOT be partitioned while /dev/$_OG_DK holds slots."
+    echo "[ONE-STORAGE] To use /dev/$_OG_TGT instead: unplug /dev/$_OG_DK, or re-format /dev/$_OG_DK (re-formatting the SAME disk is always allowed)."
+    return 1
+  done
+  return 0
+}
+
+upanel_formatting_slots() { # $1=kind (LEGACY - ignored, kind is derived from the disk) $2=disk $3=slots $4=size $5=storage spec
+  show_banner; line; info "Disk Slots Formatting - ONE choice: pick a disk, the logic follows the disk"
   _FS_DISK="$2"; _FS_SLOTS="$3"; _FS_SIZE="$4"; _FS_STOR="$5"
+  if [ -z "$_FS_DISK" ]; then
+    # V6.130 MERGED: no SD-vs-HDD choice any more - list EVERY external disk
+    # (memory card / USB flash / HDD / SSD) and pick ONE. The logic follows the disk.
+    _FS_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
+    if [ "$_FS_ROOTSRC" = "/dev/root" ] || [ -z "$_FS_ROOTSRC" ]; then _FS_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
+    _FS_ROOTDISK="${_FS_ROOTSRC#/dev/}"; case "$_FS_ROOTDISK" in mmcblk*|nvme*) _FS_ROOTDISK="${_FS_ROOTDISK%%p*}";; *) _FS_ROOTDISK="${_FS_ROOTDISK%%[0-9]*}";; esac
+    _FS_N=0; _FS_LIST=""
+    for _FS_D in /sys/block/*; do
+      _FS_DN=$(basename "$_FS_D")
+      case "$_FS_DN" in loop*|ram*|dm-*|zram*) continue;; esac
+      case "$_FS_DN" in *boot*) continue;; esac
+      [ -e "/sys/block/$_FS_DN/partition" ] && continue
+      [ "$_FS_DN" = "$_FS_ROOTDISK" ] && continue
+      _FS_SZ=$(cat "/sys/block/$_FS_DN/size" 2>/dev/null); _FS_SZMB=$((_FS_SZ * 512 / 1048576))
+      [ "$_FS_SZMB" -le 0 ] && continue
+      _FS_N=$((_FS_N + 1))
+      case "$_FS_DN" in mmcblk*) _FS_KD="Memory card (SD / MMC) - slots-only logic";; nvme*) _FS_KD="NVMe / external SSD - slots + storage logic";; *) _FS_KD="External disk - slots + storage logic";; esac
+      [ "$(cat "/sys/block/$_FS_DN/removable" 2>/dev/null)" = "1" ] && _FS_KD="Removable (USB flash / SD / memory card)"
+      echo "  [$_FS_N] /dev/$_FS_DN - ${_FS_SZMB} MB - $_FS_KD"
+      _FS_LIST="$_FS_LIST $_FS_DN"
+    done
+    [ "$_FS_N" = "0" ] && { echo "No external disk found - plug a disk first."; return 1; }
+    printf "Disk number or name (Enter = cancel): "; read _FS_PICK
+    [ -z "$_FS_PICK" ] && { echo "Cancelled."; return 1; }
+    case "$_FS_PICK" in *[!0-9]*) _FS_DISK="$_FS_PICK";; *) _FS_DISK=$(echo "$_FS_LIST" | tr ' ' '\n' | grep -v '^$' | sed -n "${_FS_PICK}p");; esac
+    [ -z "$_FS_DISK" ] && { echo "Bad pick."; return 1; }
+    [ -b "/dev/$_FS_DISK" ] || { echo "Not a block device: /dev/$_FS_DISK"; return 1; }
+  fi
+  # V6.130: kind follows the DISK, never a separate choice.
+  # Memory card (mmcblk) -> SD logic (slots only). Anything else -> HDD logic (slots + storage).
+  case "$_FS_DISK" in mmcblk*) _FS_KIND=sd;; *) _FS_KIND=hdd;; esac
   if [ "$_FS_KIND" = "sd" ]; then
-    [ -z "$_FS_DISK" ] && { printf "SD card disk (mmcblk1 = SD card, Enter = mmcblk1): "; read _FS_IN; [ -n "$_FS_IN" ] && _FS_DISK="$_FS_IN"; }
-    [ -z "$_FS_DISK" ] && _FS_DISK="mmcblk1"
     echo "=== SD format on /dev/$_FS_DISK - SLOTS ONLY, no storage partition (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB) ==="
   else
-    [ -z "$_FS_DISK" ] && { printf "HDD/SSD disk (sda = HDD/SSD, Enter = sda): "; read _FS_IN; [ -n "$_FS_IN" ] && _FS_DISK="$_FS_IN"; }
-    [ -z "$_FS_DISK" ] && _FS_DISK="sda"
-    echo "=== HDD format on /dev/$_FS_DISK - slots 21..50 + storage split (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB, storage: ${_FS_STOR:-one partition, rest}) ==="
+    echo "=== HDD format on /dev/$_FS_DISK - slots 6..35 + storage split (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB, storage: ${_FS_STOR:-one partition, rest}) ==="
   fi
+  # V6.130 ONE-STORAGE: refuse BEFORE the user types ERASE.
+  upanel_one_storage_guard "$_FS_DISK" || return 1
   echo "WARNING: Step 1 ERASES the WHOLE chosen disk - backups, movies, everything."
   printf "Type ERASE or e to confirm (anything else cancels): "; read _CONF; case "$_CONF" in ERASE|erase|e|E) ;; *) echo "Cancelled - nothing touched."; return 1;; esac
   if [ "$_FS_KIND" = "sd" ]; then upanel_plugin_format_sd_slots_only "$_FS_SLOTS" "$_FS_DISK" "$_FS_SIZE" "NOREBOOT"; else upanel_plugin_format_hdd "$_FS_SLOTS" "$_FS_DISK" "$_FS_SIZE" "$_FS_STOR" "NOREBOOT"; fi
@@ -14859,7 +15178,7 @@ upanel_format_flash_now() { # V6.35: mode from U_PANEL_FORMAT_MODE (sd|hdd) - sl
   upanel_plugin_install_and_verify "$_FF_MODE" "$_FF_SLOT" "$_FF_IMG"
 }
 web_formatting_slots() { # $1=disk $2=slots $3=size $4=spec $5=flash img (optional) $6=flash slot (optional) $7=kind (sd|hdd)
-  _WF_KIND="${7:-sd}"; case "$_WF_KIND" in sd|hdd) ;; *) _WF_KIND=sd;; esac
+  case "$1" in mmcblk*) _WF_KIND=sd;; *) _WF_KIND=hdd;; esac  # V6.130: kind derived from disk, $7 (legacy kind) ignored
   if [ -n "$5" ]; then printf "ERASE\ny\n" | U_PANEL_FORMAT_MODE="$_WF_KIND" U_PANEL_FORMAT_FLASH_IMG="$5" U_PANEL_FORMAT_FLASH_SLOT="$6" upanel_formatting_slots "$_WF_KIND" "$1" "$2" "$3" "$4";
   else printf "ERASE\n\n" | U_PANEL_FORMAT_MODE="$_WF_KIND" upanel_formatting_slots "$_WF_KIND" "$1" "$2" "$3" "$4"; fi; }
 
@@ -16190,7 +16509,7 @@ boot_slot_manager() {
     echo "Slots:"
     for _N in $_SL; do _NM=$(upanel_name "$_N"); if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE"; else echo "  [$_N] SLOT $_N - $_NM"; fi; done
     line
-    echo "  [1] Disk Slots Formatting - SD / HDD-SSD (slots + storage)"
+    echo "  [1] Disk Slots Formatting - ONE disk (logic follows the disk)"
     echo "  [2] Install Image to Selected Slot"
     echo "  [3] Reboot to Selected Slot"
     echo "  [4] Wipe / Clear Selected Slot"
@@ -16568,9 +16887,9 @@ upanel_migrate_from_uscript
 case "$1" in
   --web-backup-data) lock_startup_check; backup_plugins_then_files; exit $?;;
   --web-backup-files) lock_startup_check; backup_files; exit $?;;
-  --web-smart-restore) lock_startup_check; web_smart_restore_all; exit $?;;
-  --web-flash) lock_startup_check; upanel_flash; exit $?;;
-  --web-flash-multi) lock_startup_check; web_flash_multi; exit $?;;
+  --web-smart-restore) lock_startup_check; upanel_build_wrap web_smart_restore_all; exit $?;;
+  --web-flash) lock_startup_check; upanel_build_wrap upanel_flash; exit $?;;
+  --web-flash-multi) lock_startup_check; upanel_build_wrap web_flash_multi; exit $?;;
     --web-storage-health) storage_health_nand; storage_health_disks; exit $?;;
   --web-channellist-renew) lock_startup_check; channellist_renew_now auto; exit $?;;
   --web-tools) lock_startup_check; web_tools_run "$2"; exit $?;;
@@ -16601,7 +16920,7 @@ case "$1" in
   --web-factory) lock_startup_check; web_factory_run "$2"; exit $?;;
   --web-skin-backup) lock_startup_check; web_skin_backup_run; exit $?;;
   --web-selftest) lock_startup_check; web_selftest_run; exit $?;;
-  --web-backup-manager) lock_startup_check; web_backup_manager_run "$2"; exit $?;;
+  --web-backup-manager) lock_startup_check; upanel_build_wrap web_backup_manager_run "$2"; exit $?;;
   --web-backup-image) lock_startup_check; backup_full_image; exit $?;;
   --web-multiboot) lock_startup_check; web_multiboot_run; exit $?;;
   --web-plugin-install) lock_startup_check; web_plugin_install "$2"; exit $?;;
@@ -16615,7 +16934,7 @@ case "$1" in
   --web-multiboot-backup) lock_startup_check; web_multiboot_backup; exit $?;;
   --web-multiboot-diagnose) lock_startup_check; web_multiboot_diagnose; exit $?;;
   --web-multiboot-probe) lock_startup_check; web_multiboot_probe; exit $?;;
-  --web-multiboot-rollback) lock_startup_check; web_multiboot_rollback; exit $?;;
+  --web-multiboot-rollback) lock_startup_check; upanel_build_wrap web_multiboot_rollback; exit $?;;
   --web-multiboot-wipe) lock_startup_check; web_multiboot_wipe "$2"; exit $?;;
   --web-multiboot-wipe-slots) lock_startup_check; web_multiboot_wipe_slots "$2"; exit $?;;
   --web-multiboot-rename) lock_startup_check; web_multiboot_rename "$2" "$3"; exit $?;;
@@ -16627,9 +16946,9 @@ case "$1" in
     --web-fix-bootmenu) lock_startup_check; upanel_fix_bootmenu; exit $?;;
     --web-inject-all) lock_startup_check; upanel_plugin_inject_all; exit $?;;
   --web-multiboot-restore) lock_startup_check; web_multiboot_restore; exit $?;;
-  --web-smart-restore-part) lock_startup_check; web_smart_restore_part "$2"; exit $?;;
-  --web-custom-restore-part) lock_startup_check; web_custom_restore_part "$2"; exit $?;;
-  --web-backup-manager-rollback-plugins) lock_startup_check; web_backup_manager_rollback_plugins; exit $?;;
+  --web-smart-restore-part) lock_startup_check; upanel_build_wrap web_smart_restore_part "$2"; exit $?;;
+  --web-custom-restore-part) lock_startup_check; upanel_build_wrap web_custom_restore_part "$2"; exit $?;;
+  --web-backup-manager-rollback-plugins) lock_startup_check; upanel_build_wrap web_backup_manager_rollback_plugins; exit $?;;
   --web-backup-location) lock_startup_check; web_backup_location "$2"; exit $?;;
   --web-ui-style) lock_startup_check; web_ui_style "$2"; exit $?;;
   --web-ui-color) lock_startup_check; web_ui_color "$2"; exit $?;;
@@ -16640,16 +16959,16 @@ case "$1" in
   --web-my-link-zips) lock_startup_check; web_my_link_zips "$2"; exit $?;;
   --web-image-diagnose) lock_startup_check; web_image_diagnose; exit $?;;
   --web-image-pin) lock_startup_check; web_image_pin "$2"; exit $?;;
-  --web-setup) lock_startup_check; web_setup_run; exit $?;;
-  --web-setup-step) lock_startup_check; web_setup_step "$2" "$3" "$4" "$5" "$6"; exit $?;;
-  --web-basics-step) lock_startup_check; web_basics_step "$2" "$3"; exit $?;;
-  --web-basics-auto) lock_startup_check; web_basics_auto; exit $?;;
+  --web-setup) lock_startup_check; upanel_build_wrap web_setup_run; exit $?;;
+  --web-setup-step) lock_startup_check; upanel_build_wrap web_setup_step "$2" "$3" "$4" "$5" "$6"; exit $?;;
+  --web-basics-step) lock_startup_check; upanel_build_wrap web_basics_step "$2" "$3"; exit $?;;
+  --web-basics-auto) lock_startup_check; upanel_build_wrap web_basics_auto; exit $?;;
   --web-reconnect-bg) web_write_reconnect_py; web_reconnect_bg; exit $?;;
   --web-reconnect-kill) web_reconnect_kill; exit $?;;
   --remote-settings) lock_startup_check; remote_settings_menu; exit $?;;
-  --web-plugins-basket) lock_startup_check; web_plugins_basket "$2"; exit $?;;
+  --web-plugins-basket) lock_startup_check; upanel_build_wrap web_plugins_basket "$2"; exit $?;;
   --web-multiboot-repair-all) lock_startup_check; web_multiboot_repair_all; exit $?;;
-  --web-fav) lock_startup_check; web_fav_run; exit $?;; --web-bootlogo) lock_startup_check; web_bootlogo_run "$2"; exit $?;; --web-bootlogo-options) bootlogo_menu_options; exit 0;;
+  --web-fav) lock_startup_check; upanel_build_wrap web_fav_run; exit $?;; --web-bootlogo) lock_startup_check; web_bootlogo_run "$2"; exit $?;; --web-bootlogo-options) bootlogo_menu_options; exit 0;;
   --web-check-alerts) epg_check_alerts; exit $?;;
 esac
 # V4.15: autorefresh auto-installs on the receiver - runs BEFORE lock check / main menu
@@ -16694,15 +17013,15 @@ lock_startup_check
   menu_bot
   printf "Your choice: "; read CHOICE
   case "$CHOICE" in
-    1) personal_setup ;;
-    2) build_with_basics ;;
-    3) favourite_setup ;;
+    1) upanel_build_wrap personal_setup ;;
+    2) upanel_build_wrap build_with_basics ;;
+    3) upanel_build_wrap favourite_setup ;;
     4) plugins_manual ;;
     5) packages_only_menu ;;
     6) backup_plugins_then_files; printf "Press ENTER to return... "; read _back ;;
     7) backup_files; printf "Press ENTER to return... "; read _back ;;
-    8) smart_restore_menu ;;
-    9) selective_restore_menu ;;
+    8) upanel_build_wrap smart_restore_menu ;;
+    9) upanel_build_wrap selective_restore_menu ;;
     10) channel_editor_menu ;;
     11) streaming_menu ;;
     12) download_picons_menu ;;
@@ -16713,7 +17032,7 @@ lock_startup_check
     17) image_update_menu ;;
     18) download_image_menu ;;
     19) backup_full_image; printf "Press ENTER to return... "; read _back ;;
-    20) show_backup_manager ;;
+    20) upanel_build_wrap show_backup_manager ;;
     21) show_tools_menu ;;
     22) enigma_setting_menu ;;
     e|E) ask_reboot_optional ;;
