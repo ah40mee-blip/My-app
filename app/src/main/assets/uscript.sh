@@ -14,6 +14,9 @@
 # V3.1 + U-Panel Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Panel Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
 # V4.21: Main menu reordered (ENIGMA UI before TOOLS & MANAGEMENT) - Channel Editor gains Renew/Bouquet/Transponder submenu - U-Panel Streaming (Sharing Servers + IPTV Servers) - Self-Test moved into U-Panel Setting - E-Moati names -> U-Panel names
+# V6.142 (3 Dec): SimplySports - killall -9 enigma2 REMOVED from the end of the user-supplied installer (no Enigma restart after SimplySports - same no-restart rule as the rest of the flows). The rest of the command is unchanged: cd Extensions && rm -rf && wget --no-check-certificate && unzip && mv && rm zip.
+# V6.141 (3 Dec): SimplySports installer REPLACED with the user-supplied command verbatim: cd Extensions && rm -rf SimplySports && wget --no-check-certificate <main.zip> -O SimplySports.zip && unzip && mv SimplySports-main SimplySports && rm SimplySports.zip && killall -9 enigma2. The V6.138 secure_fetch/codeload fallback block is gone - this installer uses plain wget in one && chain (any step failing stops the rest, incl. the killall).
+# V6.140 (3 Dec): REBUILD Setup your Enigma + Ur Favourite Setup + Build With Basics FROM SCRATCH - copy-paste from U-Script (setup_your_enigma / favourite_setup), all panel logic for the three flows deleted. NO CACHE anywhere in the three flows: migrate_setup_cache + SETUP-CACHE lines + cache preload removed - ONLINE only, fresh downloads, nothing read from Setup-Cache/offline-cache. Setup: script steps verbatim incl. selective_stop_enigma before Channel List + install_bootlogo_auto + script ending (ask_retrieve_enigma + ENTER). Favourite: script direct plugin loop (install_plugin_by_num per number, no one-by-one wrapper) + install_bootlogo_auto. Basics: NOT in the sent script - rebuilt from the script Setup steps (Snapshot -> Packages -> BASICS plugins direct loop), AUTO no prompts, exclusions unchanged (no Restore/BootLogo/Channel/Abertis/FullBackup). web_basics_auto now just calls build_with_basics (no duplicated logic). save_favourite: BootLogo echo line restored (script parity).
 # V6.139 (3 Dec): FULL RE-COMPARE vs U-Script V4.6 - (1) is_installed = script verbatim (opkg + dpkg): panel version checked "^Status: install ok installed" over the WHOLE status file, so a deinstalled-but-listed package reported INSTALLED and its install got skipped. (2) cache_offline_assets + pkg_cached + offline_bootlogo_file ported from script (panel lacked them - SMART-fallback/offline had an always-empty cache) - wired into Full Restore preload ONLY, NOT into backup (V6.75 removal respected). (3) install_bootlogo_auto + selective_restore_bootlogo wrappers (script verbatim). (4) Full Restore ends with BootLogo Auto Step 4/4 like script. (5) Custom Restore > All ends with BootLogo Auto like script. [ADAPT] cache_offline_assets iterates "${PACKAGESPY3[@]}" (panel Array). uslot_* family intentionally NOT ported - panel upanel_* equivalents cover it (upanel_flash 166 lines vs uslot_flash 109).
 # V6.138 (3 Dec): FIX STOP-AT-SimplySports - (1) secure_fetch: TOTAL time cap via `timeout 180` around wget/curl (wget --timeout=20 is per-read only - a trickling big download never timed out and the log looked frozen, same as FurySkin/AIFury before), + echo a [FETCH] line BEFORE each download so the log never looks dead during big downloads. (2) SimplySports: direct codeload URL (no github.com redirect hop) with github URL fallback, unzip-missing fallback via python3 zipfile, top-dir auto-detect instead of assuming SimplySports-main, explicit DONE/SKIPPED echo. install_plugin_by_num still returns 0 by design (many installers exit nonzero on benign states) - failures are logged, not fatal.
 # V6.137 (3 Dec): WHOLE-SCRIPT PRINCIPLE - Packages = U-Script V4.6 install_packages (guard + SMART cache fallback + opkg_with_retry, NO init 4/3): DREAMSATPANEL install_packages DELETED (its trailing init 4; sleep 6; init 3 restarted Enigma mid-Setup - the script never does that). Setup/Favourite order = script (BootLogo BEFORE Channel). Setup: NO selective_stop before Channel (script Setup never stops Enigma - only Favourite does). install_bootlogo = script logic (cache-first + offline + secure_fetch + rm). offline_is_on/offline_cache_dir/offline_install_pkg ported from script (panel lacked them). WebUI wizard steps use the same script logic now. [ADAPT] install_packages iterates "${PACKAGESPY3[@]}" - panel list is an Array, script string form would install only element 0. [ADAPT] bootlogo tar uses working "tar -xzf file -C /" - script duplicate-arg form "tar -xzf file file -C /" extracts nothing (member never matches).
@@ -110,7 +113,7 @@
 # V6.57 (30 Nov): SERVER-DISCONNECT FIX - server now starts detached with setsid (survives the terminal that started it closing); web_kill_servers no longer uses pkill -f (which could kill any process whose cmdline mentions u-panel-web.py) - it kills only exact PIDs from /proc scan; new web_watchdog_bg loop (every 30s, curl /version, restarts server if dead) started detached with the server, so a crash no longer leaves port 8080 dead.
 # V6.56 (30 Nov): PIN PAGE LOGO - /login now shows the glossy black hexagonal U logo (fuchsia/light-blue/blue wave, glass shine) with the PIN pad BELOW the logo + "By Eng Ahmed Abdel-Moati" - no other page changed. IMAGE WITH ESSENTIALS FIX - final reboot now uses upanel_force_reboot_bg (setsid/nohup + reboot -f chain) instead of a plain background (sleep 8; /sbin/reboot) which could be killed when the web job ends, so Web Essentials now really reboots; Reboot Guard PATH shim is removed before the final reboot so no installer shim can swallow it.
 # V6.25 (26 Nov): ARABIC - Confirm/Job/Cleanup/Timers/Signal/Plugins pages now use _tr() | LIVE TV transcode: 2s GOP + VBV cap + faster probe - less cutting/buffering
-_SCRIPT_VERSION="V 6.139 - U-PANEL"
+_SCRIPT_VERSION="V 6.142 - U-PANEL"
 # V6.43 (27 Nov): VERSION FIX - _SCRIPT_VERSION was defined as `VAR="..." | # comment`, so bash ran it as a pipeline in a subshell and the variable stayed EMPTY. /version returned {"version": ""} and the ensure-running check *"$_SCRIPT_VERSION"* matched ANYTHING, so a new version never replaced an old server. Now the assignment is on its own line. V6.42 boot fix + V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
 # V6.35 (26 Nov): Disk Slots Formatting is now ONE direct flow: no Disk Setup sub-menu, format (plugin steps + slot-size + storage split + any disk) then OPTIONAL flash-an-image (pick from the list) then FORCED reboot (reboot -f). Wipe Slots (multi-wipe: 7 8 9 or ALL) moved INSIDE Slots. Protection section removed - Rollback guard moved into Slots.
 # V6.42 (27 Nov): BOOT FIX - --web-start-bg no longer runs lock_startup_check: the boot autostart calls that path, and the lock (integrity seal) fails after ANY script edit and asks for Owner PIN with no TTY at boot, so it exited before the server ever started. Server start is not a bypass: every --web-* job and the menu still run lock_startup_check. V6.41 persistent path + slot numbering (SD 6..20, HDD 21..50) unchanged.
@@ -4142,7 +4145,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "application/manifest+json"); self.send_header("Content-Length", str(len(_m))); self.end_headers(); self.wfile.write(_m); return
         if u.path == "/version":
             import json as _jjv
-            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.139"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
+            _vb = _jjv.dumps({"version": os.environ.get("U_PANEL_VERSION", "V6.142"), "script": os.environ.get("U_PANEL_PATH", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-cache"); self.send_header("Content-Length", str(len(_vb))); self.end_headers(); self.wfile.write(_vb); return; return
         if u.path == "/restart-server":
             _sp = resolve_script()
@@ -8498,15 +8501,7 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     bitrate) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/bitrate/bitrate.sh" "bitrate.sh" ;;
     AutoZap-Recovery) secure_run "https://raw.githubusercontent.com/HBK2010/-AutoZap-Recovery-by-Ahmad-Alamri/main/installer.sh" "installer.sh" ;;
     ArabicSavior) secure_run "https://raw.githubusercontent.com/popking159/ArabicSavior/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    SimplySports) { cd /usr/lib/enigma2/python/Plugins/Extensions || { echo "[SimplySports] SKIP - Extensions dir missing"; cd /; }; rm -rf SimplySports SimplySports.zip SimplySports-main
-      echo "[SimplySports] Downloading repo ZIP (codeload direct, github fallback)..."
-      if ! secure_fetch_file "https://codeload.github.com/Ahmed-Mohammed-Abbas/SimplySports/zip/refs/heads/main" "SimplySports.zip" "SimplySports.zip"; then secure_fetch_file "https://github.com/Ahmed-Mohammed-Abbas/SimplySports/archive/refs/heads/main.zip" "SimplySports.zip" "SimplySports.zip" || echo "[SimplySports] SKIP - download failed after retries"; fi
-      if [ -f SimplySports.zip ]; then
-        if command -v unzip >/dev/null 2>&1; then unzip -o SimplySports.zip >/dev/null 2>&1 || echo "[SimplySports] WARN - unzip rc=$?"; else python3 -m zipfile -e SimplySports.zip . 2>/dev/null || echo "[SimplySports] SKIP - no unzip and no python3 zipfile"; fi
-        _SSTOP=""; for _d in SimplySports-*/; do [ -d "$_d" ] && _SSTOP="$_d" && break; done
-        if [ -n "$_SSTOP" ]; then mv "$_SSTOP" SimplySports && echo "[SimplySports] DONE - installed from ${"$_SSTOP"%/}"; else echo "[SimplySports] SKIP - no extracted top dir found"; fi
-        rm -f SimplySports.zip
-      fi; cd /; } ;;
+    SimplySports) cd /usr/lib/enigma2/python/Plugins/Extensions && rm -rf SimplySports && wget --no-check-certificate https://github.com/Ahmed-Mohammed-Abbas/SimplySports/archive/refs/heads/main.zip -O SimplySports.zip && unzip SimplySports.zip && mv SimplySports-main SimplySports && rm SimplySports.zip ;;
     buttonpatcher) secure_run "https://raw.githubusercontent.com/popking159/buttonpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     FootOnsat) secure_run "https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh" "installer.sh" ;;
     LukaTV) secure_run "https://raw.githubusercontent.com/popking159/LukaTV/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
@@ -11144,14 +11139,15 @@ save_favourite() {
   # Args: 1=plugins 2=channel(emil|mnasr|khaled|hazem|none) 3=restore(space-separated codes, or n) 4=bootlogo (legacy, always none now) 5=fullbackup
   echo "# U-Panel Favourite - Saved from Setup your Enigma - Group $BK" > "$FAV_FILE"
   echo "FAV_DATE=\"$(date)\"" >> "$FAV_FILE"; echo "FAV_BOX=\"$BOX\"" >> "$FAV_FILE"; echo "FAV_IMAGE=\"$IMAGE\"" >> "$FAV_FILE"; echo "FAV_GROUP=\"$BK\"" >> "$FAV_FILE"; echo "FAV_PLUGINS=\"$1\"" >> "$FAV_FILE"; echo "FAV_CHANNEL=\"$2\"" >> "$FAV_FILE"; echo "FAV_RESTORE=\"$3\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO=\"$4\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO_AUTO=\"yes\"" >> "$FAV_FILE"; echo "FAV_ABERTIS=\"yes\"" >> "$FAV_FILE"; echo "FAV_FULLBACKUP=\"${5:-n}\"" >> "$FAV_FILE"
-  ok "Favourite Saved: $FAV_FILE"; echo "  Plugins: $1"; echo "  Channel: $2"; echo "  Restore: $3"; echo "  FullBackup: ${5:-n}"; echo "  Group: $BK"
+  ok "Favourite Saved: $FAV_FILE"; echo "  Plugins: $1"; echo "  Channel: $2"; echo "  Restore: $3"; echo "  BootLogo: $4"; echo "  FullBackup: ${5:-n}"; echo "  Group: $BK"
 }
 favourite_setup() {
+  # COPY-PASTE from U-Script (favourite_setup) - V6.140 rebuild from scratch.
+  # REMOVED vs script: migrate_setup_cache (no cache reliance - ONLINE only, fresh downloads).
   setup_reboot_guard "Ur Favourite Setup"
-  show_banner; line; info "Ur Favourite Setup - Auto: Runs Recorded Setup your Enigma Steps - Reboot Guard V5 ON - ONLINE only"
+  show_banner; line; info "Ur Favourite Setup - Auto: Runs Recorded Setup your Enigma Steps - Reboot Guard V4 ON - ONLINE only, no cache"
   if [ ! -f "$FAV_FILE" ]; then echo "[ERROR] No Favourite Found!"; echo "Run Setup your Enigma first - to save your choices"; echo "File not found: $FAV_FILE"; echo "Available:"; ls -l $UPANEL_ROOT-Favourite* 2>/dev/null; printf "Press ENTER... "; read _back; return 0; fi
   if grep -qv -E '^(FAV_[A-Z_]+=|#|$)' "$FAV_FILE"; then echo "[ERROR] Favourite file has unexpected lines - refusing to load (V20 safety)"; printf "Press ENTER... "; read _back; return 0; fi
-# V35: Favourite space guard.
   check_hdd_space "Ur Favourite Setup" || return 1
   . "$FAV_FILE"
   echo "Favourite Found - Date: $FAV_DATE"; echo "Saved Box: $FAV_BOX | Saved Image: $FAV_IMAGE"; echo "Current Box: $BOX | Current Image: $IMAGE"; echo "Plugins: $FAV_PLUGINS"; echo "Restore: ${FAV_RESTORE:-none} | Channel: ${FAV_CHANNEL:-none}"; echo "BootLogo: $FAV_BOOTLOGO | FullBackup: $FAV_FULLBACKUP"
@@ -11159,25 +11155,22 @@ favourite_setup() {
   printf "Press ENTER to start Ur Favourite Setup - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
   setup_reboot_guard "Favourite - Running"
   SETUP_BATCH=1
-  FORCE_REINSTALL=0
-  line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
+  line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Favourite Step 1 - Packages - SCRIPT LOGIC - Reboot Guard V5 ON"; install_packages
-  line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V5 ON"
-  if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else install_plugins_one_by_one "$FAV_PLUGINS"; fi; if [ -n "$ONE_BY_ONE_FAILED" ]; then echo "[FAVOURITE] Plugins FAILED to install:$ONE_BY_ONE_FAILED - rerun Favourite or install them one by one from Plugins menu (S)"; else ok "Favourite Plugins Installed - No Reboot"; fi; fi
-  FORCE_REINSTALL=0
-  line; info "Favourite Step 3 - Restore Files (recorded): ${FAV_RESTORE:-none} - Reboot Guard V5 ON"
+  line; info "Favourite Step 1 - Packages - Reboot Guard V4 ON"; install_packages
+  line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V4 ON"
+  if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else for n in $FAV_PLUGINS; do install_plugin_by_num $n; done; fi; ok "Favourite Plugins Installed - No Reboot"; fi
+  line; info "Favourite Step 3 - Restore Files (recorded): ${FAV_RESTORE:-none} - Reboot Guard V4 ON"
   if [ -n "$FAV_RESTORE" ] && [ "$FAV_RESTORE" != "n" ] && [ "$FAV_RESTORE" != "none" ]; then run_recorded_restore "$FAV_RESTORE"; else echo "Restore: none recorded - skipped"; fi
-  _BL="${FAV_BOOTLOGO:-Auto}"; [ "$_BL" = "none" ] && _BL="Auto"
-  line; info "Favourite Step 4 - BootLogo Auto ($_BL) - Reboot Guard ON"
-  install_bootlogo "$_BL"
+  line; info "Favourite Step 4 - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - Reboot Guard V4 ON"; install_bootlogo_auto
   line; info "Favourite Step 5 - Channel List: ${FAV_CHANNEL:-none} - Enigma stopped (Bypass)"
   selective_stop_enigma
   run_recorded_channel "${FAV_CHANNEL:-none}"
   case "$FAV_FULLBACKUP" in y|Y) echo "Recorded FullBackup = y - Running Full Image Backup..."; backup_full_image ;; *) echo "Recorded FullBackup = n - Skipped" ;; esac
   SETUP_BATCH=0
   echo ""; line; echo "Ur Favourite Setup Done - No Reboot - No Restart"
-  finish_two_choices; return 0
+  ask_retrieve_enigma
+  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
 }
 finish_two_choices() {
   # V6.81: end of Setup your Enigma / Ur Favourite Setup / Build With Basics.
@@ -11653,33 +11646,25 @@ remote_edit_button() {
 }
 
 build_with_basics() {
-  # V6.116 AUTO: NO prompts at all - Snapshot -> Packages -> ALL plugins ONE BY ONE (verified).
-  # Channel List + BootLogo are SKIPPED here - pick them manually from their own menus
-  # (Channel List menu / BootLogo menu). Abertis Astra (astra.conf) is NOT installed by
-  # Basics at all - it came via the external channel installer, gone with the Channel step.
-  # It stays manual in Enigma Tools > Abertis Astra. astra-sm package STAYS in Packages. Restore is
-  # SKIPPED in auto mode (it needs a choice) - run Smart Restore separately if you need files back.
-  # Ends with finish_two_choices: [1] Restart Receiver / [2] Back to Panel. Packages step = install_packages() (script logic - NO Enigma restart, like Setup).
+  # NOT in the sent U-Script - built from the script Setup your Enigma steps (same Snapshot -> Packages -> Plugins),
+  # plugins = fixed BASICS_PLUGINS list (no menu), AUTO with no prompts.
+  # Exclusions (your Basics contract, unchanged): NO Restore / BootLogo / Channel List / Abertis / Full Backup - manual from their own menus.
+  # NO CACHE: ONLINE only - installers download fresh, nothing is read from Setup-Cache or offline-cache.
   setup_reboot_guard "Build With Basics"
-  show_banner; line; info "Build With Basics - AUTO - Packages -> ALL Plugins (one by one) - No Channel List - No BootLogo - No Abertis - Reboot Guard ON - ONLINE only"
+  show_banner; line; info "Build With Basics - AUTO - Safety Snapshot -> Packages -> BASICS Plugins (one by one) - No Restore - No BootLogo - No Channel List - No Abertis - Reboot Guard V4 ON - ONLINE only, no cache"
   check_hdd_space "Build With Basics" || return 1
   setup_reboot_guard "Build With Basics - Running"
-  SETUP_BATCH=1; FORCE_REINSTALL=0
-  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard ON"
+  SETUP_BATCH=1
+  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - SCRIPT LOGIC - Reboot Guard ON"; install_packages; echo ""; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)"
+  line; info "Step 1 - Packages - Reboot Guard V4 ON"; install_packages; echo ""; echo "Packages Done - No Reboot"
   SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
-  line; info "Step 2 - Installing BASICS Plugins ONE BY ONE (verified): $SELECTED_ALL"
-  _FAILED=""; install_plugins_one_by_one "$SELECTED_ALL"; _FAILED="$ONE_BY_ONE_FAILED"
-  if [ -n "$_FAILED" ]; then echo "[BASICS] Plugins FAILED to install:$_FAILED"; else ok "BASICS Plugins Installed One By One - No Reboot"; fi
-  FORCE_REINSTALL=0
-  echo "Channel List SKIPPED in Build With Basics - pick it manually from the Channel List menu."
-  echo "BootLogo SKIPPED in Build With Basics - pick it manually from the BootLogo menu."
-  echo "Abertis Astra file NOT installed by Basics - manual: Enigma Tools > Abertis Astra."
-  echo "Restore skipped in auto mode - run Smart Restore separately if you need your files back."
+  line; info "Step 2 - BASICS Plugins: $SELECTED_ALL - Reboot Guard V4 ON"
+  if [ -n "$SELECTED_ALL" ]; then for n in $SELECTED_ALL; do install_plugin_by_num $n; done; ok "BASICS Plugins Installed - No Reboot"; fi
   SETUP_BATCH=0
   echo ""; line; echo "Build With Basics Done - No Reboot - No Restart"
-  finish_two_choices; return 0
+  ask_retrieve_enigma
+  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
 }
 upanel_repair_slots_all() {
   # V6.81: ALL repair steps in order - NO re-partition, nothing erased.
@@ -11726,75 +11711,51 @@ web_plugins_basket() {
   echo "Plugins Basket Installed - No Reboot - No Restart"
 }
 web_basics_step() {
-  # V6.116: WebUI Build With Basics wizard steps - Packages -> Plugins -> Restore Files.
-  # No Channel List / BootLogo steps anymore - those are manual from their own menus.
+  # WebUI Build With Basics wizard steps - Packages -> Plugins -> Done.
+  # No Restore step (Basics has no Restore) - run Smart Restore separately if you need files back.
   SETUP_BATCH=1
   _step="$1"
   case "$_step" in
-    1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; FORCE_REINSTALL=0; install_packages; FORCE_REINSTALL=0; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)" ;;
-    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "Plugins Installed - No Reboot" ;;
-    3) run_recorded_restore "$2"; echo "Build With Basics Done - No Reboot - No Restart - Enigma was NEVER stopped" ;;
+    1) setup_reboot_guard "Basics - Step 1 Packages"; _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"; check_hdd_space "Build With Basics" || return 1; install_packages; echo "Packages Done - No Reboot" ;;
+    2) SELECTED_ALL="$2"; [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }; for n in $SELECTED_ALL; do install_plugin_by_num $n; done; echo "Plugins Installed - No Reboot" ;;
+    3) echo "Build With Basics Done - No Reboot - No Restart" ;;
   esac
 }
 web_basics_auto() {
-  # V6.116: WebUI Build With Basics AUTO - same steps as Terminal, no prompts.
-  # Channel List + BootLogo SKIPPED - pick them manually from their own menus.
-  # Abertis Astra (astra.conf) is NOT installed by Basics - manual in Enigma Tools > Abertis Astra.
-  SETUP_BATCH=1
-  setup_reboot_guard "Basics - Auto"
-  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  check_hdd_space "Build With Basics" || return 1
-  FORCE_REINSTALL=0; install_packages; FORCE_REINSTALL=0; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)"
-  SELECTED_ALL=""; for i in $BASICS_PLUGINS; do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL)
-  FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0; echo "BASICS Plugins Installed One By One - No Reboot"
-  echo "Channel List SKIPPED in Build With Basics - pick it manually from the Channel List menu."
-  echo "BootLogo SKIPPED in Build With Basics - pick it manually from the BootLogo menu."
-  echo "Abertis Astra file NOT installed by Basics - manual: Enigma Tools > Abertis Astra."
-  echo "Restore skipped in auto mode - run Smart Restore separately if you need your files back."
-  echo "Build With Basics Done - No Reboot - No Restart"
+  # WebUI Build With Basics AUTO - same single function as Terminal, no duplicated logic.
+  build_with_basics
 }
 setup_your_enigma() {
+  # COPY-PASTE from U-Script (setup_your_enigma) - V6.140 rebuild from scratch.
+  # REMOVED vs script: migrate_setup_cache + all SETUP-CACHE lines (no cache reliance - ONLINE only, fresh downloads).
   setup_reboot_guard "Setup your Enigma"
-  show_banner; line; info "Setup your Enigma - Safety Snapshot -> Packages -> Plugins -> Restore Files -> Channel List - Reboot Guard V5 ON - ONLINE only"
-  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) BootLogo Auto  5) Channel List"
+  show_banner; line; info "Setup your Enigma - Safety Snapshot -> Packages -> Plugins -> Restore Files -> BootLogo Auto -> Channel List - Reboot Guard V4 ON - ONLINE only, no cache"
+  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) BootLogo Auto  5) Channel List (Enigma stopped)"
   echo "Your choices will be saved in Ur Favourite Setup - Restore lives in Setup + Full Restore"
   printf "Press ENTER to start Setup your Enigma - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-# V35: Setup space guard (same as Backup).
   check_hdd_space "Setup your Enigma" || return 1
   setup_reboot_guard "Setup - Running"
-echo "[ONLINE] Setup your Enigma - ONLINE only - installers download fresh each time"
   SETUP_BATCH=1
-  FORCE_REINSTALL=0
-  SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="none"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
-  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V5 ON"
+  SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="Auto"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
+  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
   _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - SCRIPT LOGIC - Reboot Guard V5 ON"; install_packages; echo ""; echo "Packages Done - script logic (No Reboot, Enigma NOT restarted)"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
-  _BASKET_INSTALLED=0
+  line; info "Step 1 - Packages - Reboot Guard V4 ON"; install_packages; echo ""; echo "Packages Done - No Reboot"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
   show_plugins_menu; FAV_PLUGINS_SEL="$SELECTED_ALL"
-  if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; FORCE_REINSTALL=0; return 0; fi
-  # V6.58: the plugins menu only SELECTS - install the basket here unless S already did it.
-  # Pressing 0 to continue used to skip install entirely (plugins only saved to Favourite).
-  if [ "$_BASKET_INSTALLED" != "1" ]; then
-    line; info "Step 2 - Installing Plugins Basket: $FAV_PLUGINS_SEL"
-    _FAILED=""
-    install_plugins_one_by_one "$FAV_PLUGINS_SEL"; _FAILED="$ONE_BY_ONE_FAILED"
-  FORCE_REINSTALL=0
-    _BASKET_INSTALLED=1
-    if [ -n "$_FAILED" ]; then echo "[SETUP] Plugins FAILED to install:$_FAILED - rerun Setup or install them one by one from Plugins menu (S)"; else ok "Plugins Basket Installed - No Reboot"; fi
-  fi
+  if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; return 0; fi
   echo ""; printf "Press ENTER to Continue to Restore Files... "; read _c2
   setup_restore_picker
-  line; info "Step - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - Reboot Guard V5 ON"
-  install_bootlogo "Auto"; FAV_BOOTLOGO_SEL="Auto"
-  # Channel List - script Setup NEVER stops Enigma here (only Favourite does)
-  line; info "Step - Channel List - pick channel file"
+  echo ""; printf "Press ENTER to Continue to BootLogo Auto... "; read _c3
+  show_banner; line; info "Step - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - Reboot Guard V4 ON"
+  echo "Installing BootLogo Auto - No Prompt - By Your Image..."; install_bootlogo_auto; FAV_BOOTLOGO_SEL="Auto"
+  line; info "Step - Channel List - Enigma stopped (Bypass) - pick channel file"
+  selective_stop_enigma
   choose_channel_list; FAV_CHANNEL_SEL="$CHANNEL_SEL"
   printf "Do Full Image Backup now? (y/n): "; read _fb; case "$_fb" in y|Y) FAV_FULLBACKUP_SEL="y"; backup_full_image ;; *) FAV_FULLBACKUP_SEL="n"; echo "Full Backup Skipped" ;; esac
-echo "[ONLINE] Setup done - nothing cached - Favourite replays ONLINE"
   save_favourite "$FAV_PLUGINS_SEL" "$FAV_CHANNEL_SEL" "$RESTORE_SEL" "$FAV_BOOTLOGO_SEL" "$FAV_FULLBACKUP_SEL"
   SETUP_BATCH=0
-  echo ""; line; echo "Setup your Enigma Done - Favourite Saved - No Reboot - No Restart"
-  finish_two_choices; return 0
+  echo ""; line; echo "Setup your Enigma Done - Favourite Saved - BootLogo Auto Done - No Reboot - No Restart"
+  ask_retrieve_enigma
+  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
 }
 show_summary() { line; echo "Summary - U-Panel V20"; echo "Box: $BOX | Image: $IMAGE | Group: $BK | BackupRoot: $BACKUP_ROOT"; if [ -f /tmp/upanel_last_result ]; then cat /tmp/upanel_last_result; else echo "No restore run in this session - see $LOG"; fi; echo "Log: $LOG"; line; }
 
