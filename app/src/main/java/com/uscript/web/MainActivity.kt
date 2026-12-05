@@ -234,13 +234,14 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(8), dp(4), dp(8), dp(4))
             }
             val toolsBtn = glassBtn("🧰  Enigma Tools  ▾") {}
+            val toolsLabel = toolsBtn as TextView  // glassBtn بيرجّع View - لازم كاست عشان نغير النص
             toolsBtn.setOnClickListener {
                 if (toolsSub.visibility == View.VISIBLE) {
                     toolsSub.visibility = View.GONE
-                    toolsBtn.text = "🧰  Enigma Tools  ▾"
+                    toolsLabel.text = "🧰  Enigma Tools  ▾"
                 } else {
                     toolsSub.visibility = View.VISIBLE
-                    toolsBtn.text = "🧰  Enigma Tools  ▴"
+                    toolsLabel.text = "🧰  Enigma Tools  ▴"
                 }
             }
             val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
