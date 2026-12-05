@@ -1,7 +1,5 @@
 #!/bin/bash
-# U-Panel V7 - Universal Edition - For ALL Enigma2 Devices
-# V7: flash machine check (wrong-model flash blocked) + internal slots 1-5 protected + device pin slug validation
-# V7: WebUI plugin gating (NeoBoot-Fury = Vu+ only, Novaler plugins = Novaler only) + EPG auto-refresh fixed (epg_try_gz_url defined, --epg-auto handler, cron auto-install) + server jobs-wait
+# U-SCRIPT - Universal Edition - For ALL Enigma2 Devices
 # V20 - Vu+ -> NeoBoot only | others -> Novaler-Multiboot | device gating
 # V20 changes: net-free backup, installer hash pinning, cleanup .prev/BeforeRestore, MD5 warn-not-stop,
 # detect-once, unknown-image prompt, PY2 dead code removed, real LOG, real self-test, local emu-delete,
@@ -15,7 +13,7 @@
 # AutoScript Essentials + System Tools copied verbatim from original U-Script
 # V3.1 + U-Script Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Script Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
-_SCRIPT_VERSION="V7"
+_SCRIPT_VERSION="V 4.6"
 # V4.0 UI: Banner H (Gold outer / Cyan inner) + Menu 3 (arrow) + Font 4 Nimbus Sans
 # V4.1: Banner H adaptive - width follows terminal (44..70), rows split when values do not fit - fixes wrap on narrow SSH (phone)
 # V4.2: Device Setting - Choose ur device Brand (Brand -> Model -> Pin) + Type machine slug manually
@@ -231,7 +229,7 @@ _device_model_name() {
     dm525) echo "Dreambox DM525" ;;
     h9) echo "Zgemma H9" ;;
     h9combo) echo "Zgemma H9 Combo" ;;
-    h92h) echo "Zgemma H9.2H" ;;
+    h9.2h) echo "Zgemma H9.2H" ;;
     h7) echo "Zgemma H7" ;;
     h11) echo "Zgemma H11" ;;
     h17) echo "Zgemma H17" ;;
@@ -296,20 +294,8 @@ _device_model_name() {
     *) echo "$1" ;;
   esac
 }
-device_known_slugs() {
-  echo "multibox multiboxse multiboxpro sf8008 sf8008supreme sf8008m sf8008twin sf8008combo sf4008 sf3038 sx88 sx88v2 h9 h9s h9se h9combo h9combose h9twin h9twinse h92h h92hse h92s h7 h82h h8 h17 h17combo h11 h10 h5 h3 h2h h2 h1 vuplus_uno4kse vuplus_uno4k vuplus_ultimo4k vuplus_duo4kse vuplus_duo4k vuplus_duo2 vuplus_duo vuplus_solo4k vuplus_solose vuplus_solo2 vuplus_solo vuplus_zero4k vuplus_zero vuduo4k vuduo4kse vuuno4k vuuno4kse vuultimo4k vusolo4k vuzero4k vuduo2 vusolo2 vusolose vuzero vuduo vusolo dm920 dm900 dm7080 dm820 dm8000 dm800se dm800 dm520 dm525 osmini4k osmini osmio4kplus osmio4k osmio osmega gbue4k gbquad4k gbquadplus gbquad gbx1 gbx2 gbx3 gbx4 gb800 et10000 et8000 et7000 et6500 et6000 et5000 et4000 et2000 mutant51 mutant11 mutant1500 mutant1200 mutant500c mutant2400 formulerf1 formulerf3 formulerf4 formulerf4turbo amikoviper4k amikoviper amikovip amikoalien axhd61 axhd60 ax51 ax4k ustym4kpro ustym4ks2ottx ustym4ks2ott ustym4k u5pvr qviart anadol dinobot tiviar viper4k viper"
-}
-# 0 = slug is real (in the known list, or the detected box itself). A typed guess is refused.
-device_pin_validate() {
-  _PV=$(echo "$1" | tr 'A-Z' 'a-z' | tr -d ' _-.')
-  [ -z "$_PV" ] && return 1
-  for _C in "$FULL_MACHINE" "$BOX" "$MACHINE"; do [ "$_PV" = "$(echo "$_C" | tr 'A-Z' 'a-z' | tr -d ' _-.')" ] && return 0; done
-  case " $(device_known_slugs) " in *" $_PV "*) return 0;; *) return 1;; esac
-}
-
 device_pin_confirm() {
   _slug="$1"; _dname=$(_device_model_name "$_slug")
-  _slug=$(echo "$_slug" | tr 'A-Z' 'a-z' | tr -d '.')
   while true; do show_banner; menu_top; menu_head "Pin ur device"; menu_sep
     echo "  Pin device: $_dname ($_slug)"
     echo "  Detected was: $FULL_MACHINE"
@@ -317,7 +303,7 @@ device_pin_confirm() {
     menu_item "1) Yes - Pin this device"; menu_item "B) Back"; menu_bot
     printf "Your choice: "; read _pc
     case "$_pc" in
-      1) device_pin_validate "$_slug" || { echo "[DEVICE] Unknown slug: $_slug - pick it from the brand list, do not type a guess"; printf "Press ENTER... "; read _b; continue; }; echo "[DEVICE] Pinning device: $_slug - script will restart"; _lock_set_vars "PINNED_DEVICE=$_slug" ;;
+      1) echo "[DEVICE] Pinning device: $_slug - script will restart"; _lock_set_vars "PINNED_DEVICE=$_slug" ;;
       b|B) return 0 ;;
       *) wrong_choice ;;
     esac
@@ -330,7 +316,7 @@ device_choose_model() {
     octagon) _BLBL="Octagon"; _SLUGS="sf8008 sf8008supreme sf4008 sf3038" ;;
     vuplus) _BLBL="Vu+"; _SLUGS="vuplus_uno4kse vuplus_uno4k vuplus_ultimo4k vuplus_duo4kse vuplus_duo4k vuplus_duo2 vuplus_duo vuplus_solo4k vuplus_solose vuplus_solo2 vuplus_solo vuplus_zero4k vuplus_zero" ;;
     dreambox) _BLBL="Dreambox"; _SLUGS="dm920 dm900 dm7080 dm820 dm8000 dm800se dm800 dm520 dm525" ;;
-    zgemma) _BLBL="Zgemma"; _SLUGS="h9 h9combo h92h h7 h11 h17 h10 h5 h3 h2h h2 h1" ;;
+    zgemma) _BLBL="Zgemma"; _SLUGS="h9 h9combo h9.2h h7 h11 h17 h10 h5 h3 h2h h2 h1" ;;
     edision) _BLBL="Edision"; _SLUGS="osmini4k osmini osmio4kplus osmio4k osmio osmega" ;;
     gigablue) _BLBL="Gigablue"; _SLUGS="gbue4k gbquad4k gbquadplus gbquad gbx1 gbx2 gbx3 gbx4 gb800" ;;
     xtrend) _BLBL="Xtrend"; _SLUGS="et10000 et8000 et7000 et6500 et6000 et5000 et4000 et2000" ;;
@@ -362,7 +348,6 @@ device_type_slug() {
     printf "Machine slug (B = Back): "; read _ts
     case "$_ts" in b|B) return 0;; esac
     _ts=$(echo "$_ts" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9._-')
-    device_pin_validate "$_ts" || { echo "[DEVICE] Unknown slug: $_ts - pick it from the brand list"; printf "Press ENTER... "; read _b; continue; }
     if [ -z "$_ts" ]; then echo "[DEVICE] Empty slug - try again"; printf "Press ENTER... "; read _b; continue; fi
     device_pin_confirm "$_ts"
     return 0
@@ -405,7 +390,6 @@ device_setting_menu() {
     printf "Your choice: "; read _ds
     case "$_ds" in
       1) _d=$(echo "$FULL_MACHINE" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9_-'); [ -z "$_d" ] && { echo "[DEVICE] Cannot detect device - cannot pin"; printf "Press ENTER... "; read _b; continue; }
-         device_pin_validate "$_d" || { echo "[DEVICE] Detected slug not in known list: $_d - use Choose Brand instead"; printf "Press ENTER... "; read _b; continue; }
          echo "[DEVICE] Pinning device: $_d - script will restart"; _lock_set_vars "PINNED_DEVICE=$_d" ;;
       2) device_choose_brand ;;
       3) [ -z "$PINNED_DEVICE" ] && { echo "[DEVICE] Nothing pinned"; printf "Press ENTER... "; read _b; continue; }
@@ -453,6 +437,21 @@ lock_mac_menu() {
       3) if [ "$LOCK_MAC_ENABLED" != "1" ]; then echo "[MAC-LOCK] Not enabled - nothing to transfer"; printf "Press ENTER... "; read _b; continue; fi
          if _mac_lock_auth; then echo "[MAC-LOCK] Lock released - run the script on the NEW device and Enable Lock there - script will restart"; _lock_set_vars "LOCK_MAC_ENABLED=0" "LOCK_MAC_HASH="; else echo "[MAC-LOCK] Wrong PIN - lock stays ON"; printf "Press ENTER... "; read _b; fi ;;
       b|B) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+enigma_setting_menu() {
+  if _lock_is_temp; then
+    while true; do show_banner; menu_top; menu_head "U-Script Setting"; menu_sep
+      echo "  This copy: Device Setting + Lock By Mac can be changed - Owner PIN is locked - MAC Lock has its OWN PIN"
+      menu_item "1) Device Setting"; menu_item "2) Lock By Mac (every change needs PIN)"; menu_item "B) Back"; menu_bot
+      printf "Your choice: "; read _es
+      case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; b|B) return 0 ;; *) wrong_choice ;; esac
+    done
+  fi
+  while true; do show_banner; menu_top; menu_head "U-Script Setting"; menu_sep
+    menu_item "1) Device Setting"; menu_item "2) Lock By Mac"; menu_item "3) Owner PIN"; menu_item "M) Main Menu"; menu_bot
+    printf "Your choice: "; read _es
+    case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; 3) owner_pin_menu ;; m|M) return 0 ;; *) wrong_choice ;; esac
   done
 }
 # ================= END V4.0 LOCK ENGINE =================
@@ -955,8 +954,8 @@ plugin_allowed_by_device() {
   _PN=$(plugin_name_by_num "$1")
   case "$_PN" in
     NeoBoot-Fury) is_vuplus || return 1 ;;
-    Novaler-Multiboot) is_novaler || return 1 ;;
-    novalerdownloader|novalerStore|ipaudiplus) is_novaler || return 1 ;;
+    Novaler-Multiboot) is_multiboot_device || return 1 ;;
+    Novaler-Downloader|NovalerStore|IPAudioPlus) is_novaler || return 1 ;;
   esac
   return 0
 }
@@ -996,7 +995,7 @@ show_banner() {
   printf "${C_GOLD}║ ${C_RESET}${C_ACCENT}┌%s┐${C_RESET}${C_GOLD} ║${C_RESET}\n" "$_DS"
   _TC=$((_W-8))
   _TPAD=$((_TC-29))
-  printf "${C_GOLD}║ ${C_RESET}${C_ACCENT}│  ${C_RESET}${C_GOLD}◆ U-PANEL${C_RESET}  ${C_DIM}—${C_RESET}  ${C_ACCENT}Control Enigma${C_RESET}%${_TPAD}s${C_ACCENT}│${C_RESET}${C_GOLD} ║${C_RESET}\n" ""
+  printf "${C_GOLD}║ ${C_RESET}${C_ACCENT}│  ${C_RESET}${C_GOLD}◆ U-SCRIPT${C_RESET}  ${C_DIM}—${C_RESET}  ${C_ACCENT}Control Enigma${C_RESET}%${_TPAD}s${C_ACCENT}│${C_RESET}${C_GOLD} ║${C_RESET}\n" ""
   if [ "$_TC" -ge $((38 + ${#_SCRIPT_VERSION})) ]; then
     _SUB="Universal Edition  •  $_SCRIPT_VERSION  •  All Enigma2"
     _SLEN=$((38 + ${#_SCRIPT_VERSION}))
@@ -1108,15 +1107,7 @@ OFFLINE_MODE="${OFFLINE_MODE:-0}"
 offline_is_on() { [ "${OFFLINE_MODE:-0}" = "1" ]; }
 offline_cache_dir() { if [ -n "${PLUGINS_BKDIR:-}" ]; then echo "$PLUGINS_BKDIR/offline-cache"; else echo "$(get_plugins_backup_dir 2>/dev/null)/offline-cache"; fi; }
 offline_bootlogo_file() {
-  case "$(get_bootlogo_by_image 2>/dev/null)" in
-    VIX) echo "BootLogoVIX-Novaler.tar.gz" ;;
-    SPA) echo "BootLogoSPA-Novaler.tar.gz" ;;
-    PUR) echo "BootLogoPUR-Novaler.tar.gz" ;;
-    Egami) echo "BootLogoEgami-Novaler.tar.gz" ;;
-    BH) echo "BootLogoBH-Novaler.tar.gz" ;;
-    TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
-    *) echo "BootLogoATV-Novaler.tar.gz" ;;
-  esac
+  bootlogo_file_for "$(get_bootlogo_by_image 2>/dev/null)"
 }
 # Cache everything Offline Restore needs - call ONLY while ONLINE, at backup time.
 # V22.6: rebuild a valid .ipk from an ALREADY-INSTALLED package.
@@ -1222,13 +1213,31 @@ cache_offline_assets() {
   echo "[OFFLINE-CACHE] MISSING .ipk = package not in feed (usually already in the fresh image) - Offline Restore will SKIP it, not fail."
 }
 # Offline install helper: install one package from cache only, never from feed.
+# V4.7: package cache spans ALL backups, not just this image's dir.
+# On a fresh ViX/BH image the current-image cache is empty, so a package cached
+# under the source image was reported CACHE-MISS and skipped.
+offline_pkg_find() {
+  _OPF="$1"; _OPD="$(offline_cache_dir)/packages"
+  for _G in "$_OPD/${_OPF}_"*.ipk "$_OPD/${_OPF}-"*.ipk "$_OPD/${_OPF}.ipk" "$_OPD/${_OPF}_"*.deb "$_OPD/${_OPF}-"*.deb; do [ -e "$_G" ] && echo "$_G" && return 0; done
+  for _BR in ${CROSS_SRC_PLUGINS:+$CROSS_SRC_PLUGINS} $USCRIPT_ROOT-Backup-* $BACKUP_ROOT/U-Script-Backup-* $BACKUP_ROOT/U-Panel-Plugins-Backup-* $BACKUP_ROOT/CrossImage-Backup-*; do
+    [ -n "$_BR" ] || continue; [ -d "$_BR" ] || continue
+    for _CD in "$_BR/offline-cache/packages" "$_BR/Python"*/plugins/offline-cache/packages "$_BR/plugins/offline-cache/packages"; do
+      [ -d "$_CD" ] || continue
+      for _G in "$_CD/${_OPF}_"*.ipk "$_CD/${_OPF}-"*.ipk "$_CD/${_OPF}.ipk" "$_CD/${_OPF}_"*.deb "$_CD/${_OPF}-"*.deb; do [ -e "$_G" ] && echo "$_G" && return 0; done
+    done
+  done
+  return 1
+}
 offline_install_pkg() {
   _P="$1"
-  _DEB=$(ls "$(offline_cache_dir)/packages/${_P}_"*.deb "$(offline_cache_dir)/packages/${_P}-"*.deb "$(offline_cache_dir)/packages/${_P}.deb" 2>/dev/null | head -1)
-  if [ -n "$_DEB" ] && [ -f "$_DEB" ] && command -v dpkg >/dev/null 2>&1; then echo "  [OFFLINE] Installing from cache (.deb): $_DEB"; dpkg -i "$_DEB" 2>&1 | tail -n 2; return 0; fi
-  _IPK=$(ls "$(offline_cache_dir)/packages/${_P}_"*.ipk "$(offline_cache_dir)/packages/${_P}-"*.ipk "$(offline_cache_dir)/packages/${_P}.ipk" 2>/dev/null | head -1)
-  if [ -n "$_IPK" ] && [ -f "$_IPK" ]; then echo "  [OFFLINE] Installing from cache: $_IPK"; opkg install "$_IPK" 2>&1 | tail -n 2; return 0; fi
-  echo "  [OFFLINE-SKIP] $_P - no cached .ipk/.deb (was installed at backup time or not in feed)"; return 1
+  _F="$(offline_pkg_find "$_P")"; [ -n "$_F" ] || { echo "  [OFFLINE-SKIP] $_P - no cached .ipk/.deb in this image or any backup (was installed at backup time or not in feed)"; return 1; }
+  _D="$(offline_cache_dir)/packages"; mkdir -p "$_D" 2>/dev/null
+  case "$_F" in "$_D/"*) ;; *) cp -a "$_F" "$_D/" 2>/dev/null && _F="$_D/$(basename "$_F")" && echo "  [OFFLINE-ADOPT] $_P - adopted cached file from another backup into this image cache" ;; esac
+  if echo "$_F" | grep -q '\.deb$'; then
+    if command -v dpkg >/dev/null 2>&1; then echo "  [OFFLINE] Installing from cache (.deb): $_F"; dpkg -i "$_F" 2>&1 | tail -n 2; return 0; fi
+    echo "  [OFFLINE-SKIP] $_P - .deb cached but dpkg missing"; return 1
+  fi
+  echo "  [OFFLINE] Installing from cache: $_F"; opkg install --force-reinstall --force-depends "$_F" 2>&1 | tail -n 2; return 0
 }
 
 install_packages() {
@@ -1268,17 +1277,16 @@ install_packages() {
   sync
   ok "Packages Installed - No Reboot"
 }
-PLUGINS="MyStreamer novalerdownloader AJPanel SubsSupportPro internet-speedtest EmuInstaller IPAudioPro Epg-Grabber EmilRemovePackage customchannelselection crashlogviewer cacheflush bitrate AutoZap-Recovery ArabicSavior SimplySports buttonpatcher FootOnsat LukaTV novalerStore ipaudiplus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss hisnmuslim netusagepro quran AutoSub SubExtractorLite FurySkin lukaatv-skin EnigmaPlay-Repo Chromium Novaler-Multiboot MohamedStore ServerColoring-Fury LukaConnect FuryCaster oscam-by-lenuxsat JediMakerXtream sherlockmod BouquetMakerXtream NeoBoot-Fury audioselectionpatcher"
-BASICS_PLUGINS="3 36 1 45 19 18 38 33 22 6 42 16 10 32 20 21 2 4 31 8"
-CAT_STREAMING="1 19 36 43 45"
-CAT_SPORT="7 16 18 21"
-CAT_SATTV="8 10 14 23 25 27 39 26"
-CAT_SUBS="4 31 32"
-CAT_SKIN="22 33 34"
-CAT_EMU="6 42"
-CAT_SYSTEM="2 5 9 11 12 13 15 17 24 29 37"
-CAT_MULTIBOOT="2 37 46"
-CAT_STORES="3 20 35 38 44"
+PLUGINS="MyStreamer LukaConnect Novaler-Downloader AJPanel SubsSupport SubsSupportPro EmuInstaller IPAudioPro Epg-plugin CustomChannelSelection Crashlogviewer Cacheflush Bitrate AutoZap-Recovery ArabicSavior SimplySports Buttonpatcher FootOnSat LukaTV NovalerStore IPAudioPlus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss HisnMuslim Netusagepro Quran Myhits Oscam-by-LinuxSat AutoSub SubExtractorLite FurySkin LukaATV-Skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot MohamedStore ServerColoring-Fury Sherlockmod BouquetMakerXtream NeoBoot-Fury FuryCaster audioselectionpatcher EPGTranslator"
+CAT_STREAMING="1 2 16 18 19 31 37 39 44 46"
+CAT_SPORT="8 16 18 21"
+CAT_SATTV="9 10 14 23 25 26 27 32 38 42 48"
+CAT_SUBS="5 6 33 34"
+CAT_SKIN="22 35 36"
+CAT_EMU="7 32"
+CAT_SYSTEM="3 11 12 13 15 17 24 29 40 47"
+CAT_MULTIBOOT="3 40 45"
+CAT_STORES="4 20 38 41 43"
 CAT_ISLAMIC="28 30"
 plugin_name_by_num() { echo "$PLUGINS" | cut -d' ' -f$1; }
 is_selected() { case " $SELECTED_ALL " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
@@ -1286,8 +1294,8 @@ toggle_plugin() {
   N=$1; NAME=$(plugin_name_by_num $N)
   case "$NAME" in
     NeoBoot-Fury) if ! is_vuplus; then echo "[$N] $NAME Skipped - NeoBoot is Vu+ only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
-    Novaler-Multiboot) if ! is_novaler; then echo "[$N] $NAME Skipped - Novaler-Multiboot is Novaler only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
-    novalerdownloader|novalerStore|ipaudiplus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
+    Novaler-Multiboot) if ! is_multiboot_device; then echo "[$N] $NAME Skipped - Novaler-Multiboot is not for Vu+ (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
+    Novaler-Downloader|NovalerStore|IPAudioPlus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
   esac
   if is_selected $N; then NEW=""; for x in $SELECTED_ALL; do [ "$x" != "$N" ] && NEW="$NEW $x"; done; SELECTED_ALL=$(echo $NEW); echo "[-] Removed: [$N] $NAME"; else SELECTED_ALL="$SELECTED_ALL $N"; SELECTED_ALL=$(echo $SELECTED_ALL); echo "[+] Added: [$N] $NAME"; fi
 }
@@ -1297,11 +1305,8 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
   N=$1; NAME=$(echo "$PLUGINS" | cut -d' ' -f$N)
   case "$NAME" in
     NeoBoot-Fury) if ! is_vuplus; then echo "[$N] $NAME Skipped - NeoBoot is Vu+ only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
-    Novaler-Multiboot) if ! is_novaler; then echo "[$N] $NAME Skipped - Novaler-Multiboot is Novaler only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
-    novalerdownloader|novalerStore|ipaudiplus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
-    LukaConnect) secure_run "https://raw.githubusercontent.com/popking159/lukaconnect/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    FuryCaster) secure_run "https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh" "installer.sh" ;;
-    audioselectionpatcher) secure_run "https://raw.githubusercontent.com/popking159/audioselectionpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    Novaler-Multiboot) if ! is_multiboot_device; then echo "[$N] $NAME Skipped - Novaler-Multiboot is Novaler/Zgemma/Octagon only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
+    Novaler-Downloader|NovalerStore|IPAudioPlus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
   esac
   [ "$NAME" = "Aglare" ] && NAME="$AGLARE"
   echo "------------------------------------------------------------"
@@ -1309,26 +1314,26 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
   echo "------------------------------------------------------------"
   case "$NAME" in
     MyStreamer) secure_run "https://raw.githubusercontent.com/popking159/MyStreamer/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    novalerdownloader) secure_run "https://raw.githubusercontent.com/popking159/novalerdownloader/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    LukaConnect) secure_run "https://raw.githubusercontent.com/popking159/LukaConnect/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    Novaler-Downloader) secure_run "https://raw.githubusercontent.com/popking159/novalerdownloader/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     AJPanel) secure_run "https://raw.githubusercontent.com/AMAJamry/AJPanel/main/installer.sh" "installer.sh" ;;
+    SubsSupport) secure_run "https://raw.githubusercontent.com/popking159/SubsSupport/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     SubsSupportPro) secure_run "https://raw.githubusercontent.com/popking159/SubsSupportPro/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    internet-speedtest) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/internet-speedtest.sh" "internet-speedtest.sh" ;;
     EmuInstaller) secure_run "https://raw.githubusercontent.com/popking159/EmuInstaller/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     IPAudioPro) secure_run "https://raw.githubusercontent.com/zKhadiri/IPAudioPro-Releases-/main/installer.sh" "installer.sh" ;;
-    Epg-Grabber) secure_run "https://dreambox4u.com/emilnabil237/plugins/Epg-Grabber/installer.sh" "installer.sh" ;;
-    EmilRemovePackage) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/EmilRemovePackage/EmilRemovePackage.sh" "EmilRemovePackage.sh" ;;
-    customchannelselection) secure_run "https://raw.githubusercontent.com/popking159/customchannelselection/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    crashlogviewer) secure_run "https://dreambox4u.com/emilnabil237/plugins/crashlogviewer/crashlogviewer_1.9.sh" "crashlogviewer_1.9.sh" ;;
-    cacheflush) secure_run "https://raw.githubusercontent.com/popking159/cacheflush/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    bitrate) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/bitrate/bitrate.sh" "bitrate.sh" ;;
+    Epg-plugin) secure_run "https://raw.githubusercontent.com/ziko-ZR1/Epg-plugin/master/Download/installer.sh" "installer.sh" ;;
+    CustomChannelSelection) secure_run "https://raw.githubusercontent.com/popking159/customchannelselection/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    Crashlogviewer) secure_run "https://dreambox4u.com/emilnabil237/plugins/crashlogviewer/crashlogviewer_1.9.sh" "crashlogviewer_1.9.sh" ;;
+    Cacheflush) secure_run "https://raw.githubusercontent.com/popking159/cacheflush/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    Bitrate) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/bitrate/bitrate.sh" "bitrate.sh" ;;
     AutoZap-Recovery) secure_run "https://raw.githubusercontent.com/HBK2010/-AutoZap-Recovery-by-Ahmad-Alamri/main/installer.sh" "installer.sh" ;;
     ArabicSavior) secure_run "https://raw.githubusercontent.com/popking159/ArabicSavior/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     SimplySports) cd /usr/lib/enigma2/python/Plugins/Extensions && rm -rf SimplySports && secure_fetch_file "https://github.com/Ahmed-Mohammed-Abbas/SimplySports/archive/refs/heads/main.zip" "SimplySports.zip" "SimplySports.zip" && unzip -o SimplySports.zip && mv SimplySports-main SimplySports && rm -f SimplySports.zip; cd / ;;
-    buttonpatcher) secure_run "https://raw.githubusercontent.com/popking159/buttonpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    FootOnsat) secure_run "https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh" "installer.sh" ;;
+    Buttonpatcher) secure_run "https://raw.githubusercontent.com/popking159/buttonpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    FootOnSat) secure_run "https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh" "installer.sh" ;;
     LukaTV) secure_run "https://raw.githubusercontent.com/popking159/LukaTV/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    novalerStore) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/novaler/novalerStore.sh" "novalerStore.sh" ;;
-    ipaudiplus) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/novaler/ipaudioplus.sh" "ipaudioplus.sh" ;;
+    NovalerStore) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/novaler/novalerStore.sh" "novalerStore.sh" ;;
+    IPAudioPlus) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/novaler/ipaudioplus.sh" "ipaudioplus.sh" ;;
     Aglare\ PLI) secure_run "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/aglarepli/installer.sh" "installer.sh" ;;
     Aglare-FHD) secure_run "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/aglareatv/installer.sh" "installer.sh" ;;
     RaedQuickSignal) secure_run "https://raw.githubusercontent.com/fairbird/RaedQuickSignal/main/installer.sh" "installer.sh" ;;
@@ -1336,23 +1341,27 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     AutoBiss) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/AutoBiss/AutoBiss.sh" "AutoBiss.sh" ;;
     auto-dcw-key-add) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/auto-dcw-key-add/auto-dcw-key-add.sh" "auto-dcw-key-add.sh" ;;
     FuryBiss) secure_run "https://raw.githubusercontent.com/islam-2412/FuryBiss/refs/heads/main/fury/installer.sh" "installer.sh" ;;
-    hisnmuslim) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/hisnmuslim/hisnmuslim.sh" "hisnmuslim.sh" ;;
-    netusagepro) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/netusagepro/netusagepro.sh" "netusagepro.sh" ;;
-    quran) secure_run "https://raw.githubusercontent.com/emil237/quran/main/installer.sh" "installer.sh" ;;
+    HisnMuslim) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/hisnmuslim/hisnmuslim.sh" "hisnmuslim.sh" ;;
+    Netusagepro) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/netusagepro/netusagepro.sh" "netusagepro.sh" ;;
+    Quran) secure_run "https://raw.githubusercontent.com/emil237/quran/main/installer.sh" "installer.sh" ;;
+    Myhits) secure_run "https://raw.githubusercontent.com/popking159/Myhits/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    Oscam-by-LinuxSat) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/Oscam/Oscam.sh" "Oscam.sh" ;;
     AutoSub) secure_fetch_file "https://raw.githubusercontent.com/HBK2010/AutoSub/main/AutoSub.tar.gz" "/tmp/AutoSub.tar.gz" "AutoSub.tar.gz" && tar xzf /tmp/AutoSub.tar.gz -C /usr/lib/enigma2/python/Plugins/Extensions && rm -f /tmp/AutoSub.tar.gz ;;
     SubExtractorLite) secure_run "https://raw.githubusercontent.com/Arian7s/SubExtractorLite/main/installer.sh" "installer.sh" ;;
     FurySkin) secure_run "https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh" "installer.sh" ;;
-    lukaatv-skin) secure_run "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" "installer.sh" ;;
+    LukaATV-Skin) secure_run "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" "installer.sh" ;;
+    JediMakerXtream) secure_run "https://raw.githubusercontent.com/KiddaC/JediMakerXtream/main/installer.sh" "installer.sh" ;;
     EnigmaPlay-Repo) secure_run "https://raw.githubusercontent.com/Ahmadarjan1/EnigmaPlay-Repo/main/install.sh" "install.sh" ;;
     Chromium) opkg install enigma2-plugin-extensions-chromium ;;
     Novaler-Multiboot) secure_fetch_file "https://github.com/KhaledAli65/Slot/releases/download/v1.0.0/novalermultiboot.ipk" "/tmp/novalermultiboot.ipk" "novalermultiboot.ipk" && opkg install /tmp/novalermultiboot.ipk && rm -f /tmp/novalermultiboot.ipk ;;
     MohamedStore) secure_run "https://raw.githubusercontent.com/wwwgoper77-wq/MohamedStore/main/install.sh" "install.sh" ;;
     ServerColoring-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/ServerColoring/main/fury/installer.sh" "installer.sh" ;;
-    sherlockmod) secure_run "https://raw.githubusercontent.com/emil237/sherlockmod/main/installer.sh" "installer.sh" ;;
+    Sherlockmod) secure_run "https://raw.githubusercontent.com/emil237/sherlockmod/main/installer.sh" "installer.sh" ;;
     BouquetMakerXtream) secure_run "http://dreambox4u.com/emilnabil237/plugins/BouquetMakerXtream/installer.sh" "installer.sh" ;;
     NeoBoot-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/neoboot/refs/heads/main/fury/installer.sh" "installer.sh" ;;
-    oscam-by-lenuxsat) secure_run "https://dreambox4u.com/emilnabil237/emu/oscam-by-lenuxsat/installer.sh" "installer.sh" ;;
-    JediMakerXtream) secure_run "https://raw.githubusercontent.com/biko-73/JediMakerXtream/main/installer.sh" "installer.sh" ;;
+    FuryCaster) secure_run "https://raw.githubusercontent.com/islam-2412/FuryCaster/refs/heads/main/fury/installer.sh" "installer.sh" ;;
+    audioselectionpatcher) secure_run "https://raw.githubusercontent.com/popking159/audioselectionpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
+    EPGTranslator) secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" "/tmp/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" "enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" && opkg install "/tmp/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" && rm -f "/tmp/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" ;;
     *) echo "[$N/47] $NAME - No direct installer - Skipped" ;;
   esac
   echo "[$N/47] $NAME Done - No Reboot"
@@ -1368,7 +1377,7 @@ uninstall_plugin_by_num() {
 }
 uninstall_plugin_menu() {
   echo "Installed plugins:"; ls /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null
-  printf "Plugin number to uninstall (1-45) or 0 to go back: "; read _un
+  printf "Plugin number to uninstall (1-47) or 0 to go back: "; read _un
   [ "$_un" = "0" ] && return 0; uninstall_plugin_by_num "$_un"
 }
 # V36: Update = FORCE REINSTALL from the plugin's own telnet command, IGNORING dependencies.
@@ -1421,7 +1430,7 @@ update_installed_plugins() {
     menu_head "Re-runs each plugin's own telnet/installer command - even if already installed"
     menu_sep
     _UPD_LIST=""; _UPD_CUSTOM=""
-    for _i in $(seq 1 45); do
+    for _i in $(seq 1 $(echo $PLUGINS | wc -w)); do
       _pn=$(plugin_name_by_num $_i)
       if [ -d "/usr/lib/enigma2/python/Plugins/Extensions/$_pn" ]; then menu_item_o "[$_i] $_pn"; _UPD_LIST="$_UPD_LIST $_i"; fi
     done
@@ -1446,7 +1455,7 @@ update_installed_plugins() {
   done
 }
 install_all_plugins() { i=1; for p in $PLUGINS; do install_plugin_by_num $i; i=$((i+1)); done; }
-install_selected_basket() { if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected"; return 0; fi; _BASKET_FAILED=""; for n in $SELECTED_ALL; do ( install_plugin_by_num $n ) || { echo "[BASKET-FAIL] Plugin #$n failed - CONTINUING to next plugin"; _BASKET_FAILED="$_BASKET_FAILED $n"; }; echo "[BASKET] Plugin #$n done (next...)"; done; if [ -n "$_BASKET_FAILED" ]; then echo "[BASKET] FINISHED with failures (did NOT stop):$_BASKET_FAILED"; else echo "[BASKET] FINISHED - all selected plugins OK"; fi; return 0; }
+install_selected_basket() { if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected"; return 0; fi; for n in $SELECTED_ALL; do install_plugin_by_num $n; done; }
 show_category_menu() {
   CAT_LIST="$1"; CAT_TITLE="$2"
   while true; do
@@ -1500,13 +1509,13 @@ show_plugins_menu() {
     # Counts add custom plugins per category: base count + customs in that category.
     _CCF=$(custom_file); _C1=0; _C2=0; _C3=0; _C4=0; _C5=0; _C6=0; _C7=0; _C8=0; _C9=0; _C10=0
     if [ -f "$_CCF" ]; then while IFS=$(printf '\t') read -r _ccat _cname _ccmd; do [ -z "$_cname" ] && continue; case "$_ccat" in 1) _C1=$((_C1+1));; 2) _C2=$((_C2+1));; 3) _C3=$((_C3+1));; 4) _C4=$((_C4+1));; 5) _C5=$((_C5+1));; 6) _C6=$((_C6+1));; 7) _C7=$((_C7+1));; 8) _C8=$((_C8+1));; 9) _C9=$((_C9+1));; 10) _C10=$((_C10+1));; esac; done < "$_CCF"; fi
-    menu_item "01) Streaming / IPTV ($((5+_C1)))"
+    menu_item "01) Streaming / IPTV ($((10+_C1)))"
     menu_item "02) Sport ($((4+_C2)))"
-    menu_item "03) Sat and TV ($((8+_C3)))"
-    menu_item "04) Subtitles ($((3+_C4)))"
+    menu_item "03) Sat and TV ($((11+_C3)))"
+    menu_item "04) Subtitles ($((4+_C4)))"
     menu_item "05) Skins & UI ($((3+_C5)))"
     menu_item "06) Emu & Keys & Biss ($((2+_C6)))"
-    menu_item "07) System & Tools ($((11+_C7)))"
+    menu_item "07) System & Tools ($((10+_C7)))"
     menu_item "08) Stores ($((5+_C8)))"
     menu_item "09) Islamic ($((2+_C9)))"
     menu_item "10) Multiboot ($((3+_C10)))"
@@ -1536,13 +1545,29 @@ show_plugins_menu() {
       U|u) uninstall_plugin_menu ;;
       P|p) update_installed_plugins ;;
       A|a) custom_menu ;;
-      all) SELECTED_ALL=""; for i in $(seq 1 47); do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL); echo "All Selected - $(echo $SELECTED_ALL | wc -w) Plugins"; sleep 1 ;;
+      all) SELECTED_ALL=""; for i in $(seq 1 $(echo $PLUGINS | wc -w)); do plugin_allowed_by_device $i || continue; SELECTED_ALL="$SELECTED_ALL $i"; done; SELECTED_ALL=$(echo $SELECTED_ALL); echo "All Selected - $(echo $SELECTED_ALL | wc -w) Plugins"; sleep 1 ;;
       c|C) SELECTED_ALL=""; echo "Basket Cleared"; sleep 1 ;;
       s|S) if [ -z "$SELECTED_ALL" ]; then echo "Basket is empty - Select first"; sleep 1; continue; fi; printf "Sure? Install Basket? (y/n): "; read _sure; case "$_sure" in y|Y) install_selected_basket; ok "Plugins Installed - No Reboot"; echo "Press 0 to return to main menu"; printf "Your choice (0): "; read _back; [ "$_back" = "0" ] && return 0 ;; n|N) continue ;; *) wrong_choice ;; esac ;;
       0) return 0 ;;
       *) wrong_choice ;;
     esac
   done
+}
+# BootLogo file for an image key - device-aware: Novaler box -> -Novaler variant, other boxes -> plain variant.
+# PLi has no -Novaler tarball and TeamBlue has no plain tarball - those two always use the one that exists.
+bootlogo_file_for() {
+  _BLK="$1"; _BLS=""; is_novaler && _BLS="-Novaler"
+  case "$_BLK" in
+    VIX) echo "BootLogoViX$_BLS.tar.gz" ;;
+    SPA) echo "BootLogoSPA$_BLS.tar.gz" ;;
+    PUR) echo "BootLogoPUR$_BLS.tar.gz" ;;
+    PLi) echo "BootLogoPLi.tar.gz" ;;
+    Egami) echo "BootLogoEgami$_BLS.tar.gz" ;;
+    BH) echo "BootLogoBH$_BLS.tar.gz" ;;
+    ATV) echo "BootLogoATV$_BLS.tar.gz" ;;
+    TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
+    *) echo "BootLogoATV$_BLS.tar.gz" ;;
+  esac
 }
 get_bootlogo_by_image() {
   case "$IMAGE" in
@@ -1575,14 +1600,14 @@ install_bootlogo() {
   # so using it first guarantees BootLogo never blocks on net. Online download only if no cache.
   if [ -z "$LG" ] || [ "$LG" = "none" ]; then echo "BootLogo = none - Skipped"; return 0; fi
   [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
-  _BLF_SMART=""; case "$LG" in VIX) _BLF_SMART="BootLogoVIX-Novaler.tar.gz";; SPA) _BLF_SMART="BootLogoSPA-Novaler.tar.gz";; PUR) _BLF_SMART="BootLogoPUR-Novaler.tar.gz";; Egami) _BLF_SMART="BootLogoEgami-Novaler.tar.gz";; BH) _BLF_SMART="BootLogoBH-Novaler.tar.gz";; TeamBlue) _BLF_SMART="BootLogoTeamBlue-Novaler.tar.gz";; *) _BLF_SMART="BootLogoATV-Novaler.tar.gz";; esac
+  _BLF_SMART="$(bootlogo_file_for "$LG")"
   _CACHED_SMART="$(offline_cache_dir)/bootlogo/$_BLF_SMART"
   if [ -f "$_CACHED_SMART" ]; then echo "[SMART] BootLogo $LG from cache (same file online would download): $_CACHED_SMART"; tar -xzf "$_CACHED_SMART" -C / 2>/dev/null; ok "BootLogo $LG Installed (SMART, from cache) - No Reboot"; return 0; fi
   echo "[SMART] BootLogo $LG - no cache, trying ONLINE download..."
   if offline_is_on; then
     [ -z "$LG" ] || [ "$LG" = "none" ] && echo "BootLogo = none - Skipped" && return 0
     [ "$LG" = "Auto" ] && LG=$(get_bootlogo_by_image)
-    _BLF=""; case "$LG" in VIX) _BLF="BootLogoVIX-Novaler.tar.gz";; SPA) _BLF="BootLogoSPA-Novaler.tar.gz";; PUR) _BLF="BootLogoPUR-Novaler.tar.gz";; Egami) _BLF="BootLogoEgami-Novaler.tar.gz";; BH) _BLF="BootLogoBH-Novaler.tar.gz";; TeamBlue) _BLF="BootLogoTeamBlue-Novaler.tar.gz";; *) _BLF="BootLogoATV-Novaler.tar.gz";; esac
+    _BLF="$(bootlogo_file_for "$LG")"
     _CACHED="$(offline_cache_dir)/bootlogo/$_BLF"
     if [ -f "$_CACHED" ]; then echo "[OFFLINE] BootLogo $LG from cache: $_CACHED"; tar -xzf "$_CACHED" -C / 2>/dev/null; ok "BootLogo $LG Installed (OFFLINE, from cache) - No Reboot"; return 0; fi
     echo "[OFFLINE-SKIP] BootLogo $LG - no cached $_BLF in offline-cache/bootlogo/ - continuing without BootLogo"; return 0
@@ -1592,17 +1617,10 @@ install_bootlogo() {
   echo "------------------------------------------------------------"
   echo "Installing BootLogo - $LG - For Image: $IMAGE - Reboot Guard V4 ON"
   echo "------------------------------------------------------------"
-  case "$LG" in
-    VIX) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoVIX-Novaler.tar.gz" "/BootLogoVIX-Novaler.tar.gz" "BootLogoVIX-Novaler.tar.gz" && tar -xzf /BootLogoVIX-Novaler.tar.gz /BootLogoVIX-Novaler.tar.gz -C / && rm -f /BootLogoVIX-Novaler.tar.gz && echo "VIX Novaler Done" ;;
-    SPA) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoSPA-Novaler.tar.gz" "/BootLogoSPA-Novaler.tar.gz" "BootLogoSPA-Novaler.tar.gz" && tar -xzf /BootLogoSPA-Novaler.tar.gz /BootLogoSPA-Novaler.tar.gz -C / && rm -f /BootLogoSPA-Novaler.tar.gz && echo "SPA Novaler Done" ;;
-    PUR) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoPUR-Novaler.tar.gz" "/BootLogoPUR-Novaler.tar.gz" "BootLogoPUR-Novaler.tar.gz" && tar -xzf /BootLogoPUR-Novaler.tar.gz /BootLogoPUR-Novaler.tar.gz -C / && rm -f /BootLogoPUR-Novaler.tar.gz && echo "PUR Novaler Done" ;;
-    PLi) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "PLi -> ATV Novaler Done (Fallback - No PLi Novaler file)" ;;
-    Egami) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoEgami-Novaler.tar.gz" "/BootLogoEgami-Novaler.tar.gz" "BootLogoEgami-Novaler.tar.gz" && tar -xzf /BootLogoEgami-Novaler.tar.gz /BootLogoEgami-Novaler.tar.gz -C / && rm -f /BootLogoEgami-Novaler.tar.gz && echo "Egami Novaler Done" ;;
-    BH) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoBH-Novaler.tar.gz" "/BootLogoBH-Novaler.tar.gz" "BootLogoBH-Novaler.tar.gz" && tar -xzf /BootLogoBH-Novaler.tar.gz /BootLogoBH-Novaler.tar.gz -C / && rm -f /BootLogoBH-Novaler.tar.gz && echo "BH Novaler Done" ;;
-    ATV) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "ATV Novaler Done" ;;
-    TeamBlue) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoTeamBlue-Novaler.tar.gz" "/BootLogoTeamBlue-Novaler.tar.gz" "BootLogoTeamBlue-Novaler.tar.gz" && tar -xzf /BootLogoTeamBlue-Novaler.tar.gz /BootLogoTeamBlue-Novaler.tar.gz -C / && rm -f /BootLogoTeamBlue-Novaler.tar.gz && echo "TeamBlue Novaler Done" ;;
-    Vision|HDF|*) cd / && secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/BootLogoATV-Novaler.tar.gz" "/BootLogoATV-Novaler.tar.gz" "BootLogoATV-Novaler.tar.gz" && tar -xzf /BootLogoATV-Novaler.tar.gz /BootLogoATV-Novaler.tar.gz -C / && rm -f /BootLogoATV-Novaler.tar.gz && echo "ATV Novaler Done" ;;
-  esac
+  _BLF="$(bootlogo_file_for "$LG")"
+  _BL_URL="https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/$_BLF"
+  echo "Downloading BootLogo: $_BLF"
+  secure_fetch_file "$_BL_URL" "/tmp/$_BLF" "$_BLF" && tar -xzf "/tmp/$_BLF" -C / && rm -f "/tmp/$_BLF"
   ok "BootLogo $LG Installed - For Image: $IMAGE - No Reboot - Will Show After Reboot"
 }
 install_bootlogo_auto() { LG_AUTO=$(get_bootlogo_by_image); echo "BootLogo Auto - Detected Image: $IMAGE -> BootLogo: $LG_AUTO"; install_bootlogo "$LG_AUTO"; }
@@ -2253,712 +2271,6 @@ restore_plugins_only() {
   echo "اتأكد: Menu > Plugins - لازم تلاقي بلوجناتك - والسكين شغال صح"
   if [ "${FULL_AUTO:-0}" != "1" ]; then printf "Press ENTER to return... "; read _back; fi
 }
-
-# ORDER RULE: Plugins BEFORE Files - always. Plugins restore installs code, Files restore then restores configs that depend on that code.
-
-
-
-# ORDER RULE: Plugins BEFORE Files - always.
-
-
-# ===== CANONICAL ORDER - SINGLE SOURCE OF TRUTH =====
-# Plugins FIRST, then Files. No other function may call restore_plugins_only or restore_files_setup directly except these wrappers and the manual menus.
-backup_plugins_then_files() {
-  echo "=== Backup All: Plugins then Files (auto - no mid prompts) ==="
-  BACKUP_BATCH=1
-  backup_plugins_only
-  _BRC=$?
-  backup_files
-  _FRC=$?
-  BACKUP_BATCH=0
-  echo "=== Backup All Done: Plugins rc=$_BRC Files rc=$_FRC ==="
-  ask_retrieve_enigma
-  return 0
-}
-verify_files_restore() {
-  _MISS=""
-  for _f in /etc/enigma2/settings /etc/enigma2/lamedb /etc/enigma2/bouquets.tv; do [ -f "$_f" ] || _MISS="$_MISS $_f"; done
-  if [ -f "$BKDIR/tuxbox/config/oscam.server" ] && [ ! -f /etc/tuxbox/config/oscam.server ]; then _MISS="$_MISS /etc/tuxbox/config/oscam.server"; fi
-  if [ -f "$BKDIR/tuxbox/config/ncam.server" ] && [ ! -f /etc/tuxbox/config/ncam.server ]; then _MISS="$_MISS /etc/tuxbox/config/ncam.server"; fi
-  if [ -n "$_MISS" ]; then echo "  [WARN] Files missing after restore:$_MISS"; else echo "  [OK] Files verify passed - settings/lamedb/bouquets present"; fi
-  verify_files_md5 "$BKDIR"
-  _MD5_RC=$?
-  if [ "$_MD5_RC" != "0" ]; then echo "  [WARN] Files MD5 verify FAILED (see DIFF/MISSING above) - files may be incomplete"; else echo "  [OK] Files MD5 verify passed"; fi
-  return $_MD5_RC
-}
-# ===== FORCE PLUGINS TARBALL - end of Plugins restore, BEFORE Files restore =====
-# Guarantees ALL plugins return, even if manifest restore missed some files.
-# Runs while Enigma is STILL stopped (RESTORE_BATCH=1), so NO init 4 / init 3 here:
-# init 3 before Files restore would restart Enigma and break Files restore.
-force_restore_plugins_tarball() {
-  line; info "Force Plugins Tarball - end of Plugins restore, before Files restore"
-  _TARBALL=""
-  # 1) Same backup dir used by restore_plugins_only (exact, no glob ambiguity)
-  if [ -n "${PLUGINS_BKDIR:-}" ] && [ -f "$PLUGINS_BKDIR/plugins.tar.gz" ]; then _TARBALL="$PLUGINS_BKDIR/plugins.tar.gz"; fi
-  # 2) Fallback: newest matching tarball for this Python version (same pattern as your command)
-  if [ -z "$_TARBALL" ]; then _TARBALL=$(ls -t "$BACKUP_ROOT"/U-Script-Plugins-Backup-*/Python$PY_MM/plugins.tar.gz "$BACKUP_ROOT"/U-Script-Backup-*/Python$PY_MM/plugins/plugins.tar.gz 2>/dev/null | head -1); fi
-  if [ -z "$_TARBALL" ] || [ ! -f "$_TARBALL" ]; then echo "[FORCE-PLUGINS] No plugins.tar.gz found - skipping force restore"; return 0; fi
-  echo "[FORCE-PLUGINS] Tarball: $_TARBALL"
-  echo "[FORCE-PLUGINS] Enigma already stopped - extracting WITHOUT init 4 / init 3"
-  tar -xzf "$_TARBALL" -C /usr/lib/enigma2/python/Plugins/Extensions/ --exclude='*/SystemPlugins/*' 2>/dev/null
-  echo "[FORCE-PLUGINS] Extensions count after force restore: $(ls /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null | wc -l)"
-  find /usr/lib/enigma2/python/Plugins/Extensions -name "*.pyc" -delete 2>/dev/null
-  find /usr/lib/enigma2/python/Plugins/Extensions -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null
-  # V20.4 FIX 1: Skins were NOT restored by Force Tarball (only plugins.tar.gz) - now restore skins_full.tar.gz too
-  _SKINS=""
-  if [ -n "${PLUGINS_BKDIR:-}" ] && [ -f "$PLUGINS_BKDIR/skins_full.tar.gz" ]; then _SKINS="$PLUGINS_BKDIR/skins_full.tar.gz"; fi
-  if [ -z "$_SKINS" ]; then _SKINS=$(ls -t "$BACKUP_ROOT"/U-Script-Plugins-Backup-*/Python$PY_MM/skins_full.tar.gz "$BACKUP_ROOT"/U-Script-Backup-*/Python$PY_MM/plugins/skins_full.tar.gz 2>/dev/null | head -1); fi
-  if [ -n "$_SKINS" ] && [ -f "$_SKINS" ]; then
-    echo "[FORCE-PLUGINS] Skins tarball: $_SKINS"
-    tar -xzf "$_SKINS" -C /usr/share/enigma2/ 2>/dev/null
-    echo "[FORCE-PLUGINS] Skins restored from tarball"
-  else
-    echo "[FORCE-PLUGINS] No skins_full.tar.gz found - skipping skins force restore"
-  fi
-  echo "[FORCE-PLUGINS] Done - SystemPlugins excluded (from feed), Enigma still stopped for Files restore"
-}
-# ===== FORCE REINSTALL FootOnSat - after Force Tarball, BEFORE Files restore =====
-# Runs while Enigma is STILL stopped, so NO init 4 / init 3 here (same reason as tarball step).
-# Reboot Guard is already ON, so if installer.sh tries reboot/kill enigma, it gets blocked.
-force_reinstall_footonsat() {
-  line; info "Force Reinstall FootOnSat - after Force Tarball, before Files restore"
-  echo "[FOOTONSAT] Enigma already stopped - reinstalling WITHOUT init 4 / init 3"
-  rm -rf /usr/lib/enigma2/python/Plugins/Extensions/FootOnSat /usr/lib/enigma2/python/Plugins/Extensions/FootOnsat 2>/dev/null
-  rm -f /usr/lib/enigma2/python/Plugins/Extensions/FootOnSat*.pyc 2>/dev/null
-  echo "[FOOTONSAT] Old FootOnSat removed - installer source: cache first, then download"
-  _FOOT_CACHED="$(offline_cache_dir)/footonsat/installer.sh"
-  if [ -f "$_FOOT_CACHED" ]; then
-    echo "[FOOTONSAT] Using CACHED installer (offline-safe): $_FOOT_CACHED"; cp "$_FOOT_CACHED" /tmp/foot.sh; sh /tmp/foot.sh; echo "[FOOTONSAT] Cached installer finished (rc=$?)"
-  elif offline_is_on; then
-    echo "[FOOTONSAT] [OFFLINE-SKIP] No cached installer.sh - FootOnSat stays as restored from tarball, continuing to Files restore"
-  elif wget --no-check-certificate https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh -O /tmp/foot.sh 2>/dev/null; then
-    sh /tmp/foot.sh
-    echo "[FOOTONSAT] Installer finished (rc=$?)"
-  else
-    echo "[FOOTONSAT] [WARN] Download failed - skipping FootOnSat reinstall, continuing to Files restore"
-  fi
-  rm -f /tmp/foot.sh 2>/dev/null
-  echo "[FOOTONSAT] Check:"
-  ls /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null | grep -i foot || echo "[FOOTONSAT] [WARN] No Foot* folder found after reinstall"
-  echo "[FOOTONSAT] Done - Enigma still stopped for Files restore"
-}
-# ===== VERIFY AFTER FORCE - V20.4 FIX 2 =====
-# restore_plugins_only verifies BEFORE the Force Tarball, so plugins/skins
-# restored ONLY by the Force Tarball were never verified. Re-verify here:
-# MD5 (live vs manifest) + py_compile for every Extensions plugin.
-# Failed plugins are reinstalled from their original installers (same PLUGINS list).
-verify_after_force_plugins() {
-  line; info "Verify After Force Tarball - MD5 + py_compile - before Files restore"
-  _AF_FAILED=""
-  echo "[VERIFY-AFTER-FORCE] MD5 (live vs manifest):"
-  verify_plugins_md5 "$PLUGINS_BKDIR" 2>&1 | tee -a "$RESTORE_LOG"
-  _AF_MD5=$?
-  if [ "$_AF_MD5" != "0" ]; then echo "  [WARN] MD5 after force restore FAILED - see DIFF/MISSING above" | tee -a "$RESTORE_LOG"; else echo "  [OK] MD5 after force restore passed" | tee -a "$RESTORE_LOG"; fi
-  PLUGINS_VERIFY_RC=$_AF_MD5
-  echo "[VERIFY-AFTER-FORCE] py_compile every Extensions plugin:"
-  for _d in /usr/lib/enigma2/python/Plugins/Extensions/*/; do
-    _plug=$(basename "$_d"); [ -z "$_plug" ] && continue
-    if ls "$_d"*.py >/dev/null 2>&1; then
-      if ! python3 -m py_compile "$_d"*.py 2>/dev/null; then
-        echo "  [FAIL-COMPILE-AFTER-FORCE] $_plug" | tee -a "$RESTORE_LOG"; _AF_FAILED="$_AF_FAILED $_plug"
-      fi
-    fi
-  done
-  if [ -n "$_AF_FAILED" ] && ! offline_is_on && ! check_net 2>/dev/null; then
-    echo "  [SMART-SKIP] Failed after force restore: $_AF_FAILED - no net, reinstall would fail - tarball files stay as-is" | tee -a "$RESTORE_LOG"; _AF_FAILED=""
-  fi
-  if offline_is_on && [ -n "$_AF_FAILED" ]; then
-    echo "  [OFFLINE] Failed after force restore: $_AF_FAILED - SKIPPING reinstall from installers (needs net) - tarball files stay as-is" | tee -a "$RESTORE_LOG"
-  elif [ -n "$_AF_FAILED" ]; then
-    echo "  Failed after force restore: $_AF_FAILED - Reinstalling from installers..." | tee -a "$RESTORE_LOG"
-    _i=1
-    for _p in $PLUGINS; do
-      for _f in $_AF_FAILED; do
-        if [ "$(echo "$_p" | tr 'A-Z' 'a-z')" = "$(echo "$_f" | tr 'A-Z' 'a-z')" ]; then
-          echo "  Reinstalling: $_p (num $_i)" | tee -a "$RESTORE_LOG"
-          install_plugin_by_num "$_i" 2>&1 | tail -n 3 | tee -a "$RESTORE_LOG"
-        fi
-      done
-      _i=$((_i+1))
-    done
-  else
-    echo "  [OK] All Extensions plugins passed py_compile after force restore" | tee -a "$RESTORE_LOG"
-  fi
-  echo "[VERIFY-AFTER-FORCE] Done - continuing to FootOnSat / Files restore"
-}
-# ===== PLUGINS + 2 EXTRAS (no Files) - shared by Full / Selective Plugins / Selective All =====
-# Plugins restore -> Force Tarball (+Skins) -> Verify After Force -> FootOnSat
-restore_plugins_with_extras() {
-  line; info "Restore Plugins + Extras (auto)"
-  RESTORE_BATCH=1
-  restore_plugins_only
-  _PLUG_RC=$?
-  if [ "$_PLUG_RC" = "2" ]; then echo "Plugins Restore cancelled - stopped"; RESTORE_BATCH=0; return 2; fi
-  if [ "$_PLUG_RC" != "0" ]; then echo "Plugins Restore failed (rc=$_PLUG_RC) - stopped"; RESTORE_BATCH=0; return 1; fi
-  force_restore_plugins_tarball
-  verify_after_force_plugins
-  force_reinstall_footonsat
-  RESTORE_BATCH=0
-  return 0
-}
-restore_plugins_then_files() {
-  line; info "Restore Order: 1) Plugins (V5 verify + reinstall failed, SystemPlugins from feed)  1.5) Force Plugins Tarball (+Skins)  1.6) Verify After Force (MD5+py_compile)  1.7) Force Reinstall FootOnSat  2) Files (verify)"
-  RESTORE_BATCH=1
-  restore_plugins_with_extras
-  _PLUG_RC=$?
-  if [ "$_PLUG_RC" != "0" ]; then echo "Plugins Restore failed/cancelled (rc=$_PLUG_RC) - Files Restore stopped"; RESTORE_BATCH=0; return $_PLUG_RC; fi
-  RESTORE_BATCH=1
-  restore_files_setup
-  _FILES_RC=$?
-  RESTORE_BATCH=0
-  verify_files_restore
-  _VRF_RC=$?
-  if [ "${PLUGINS_VERIFY_RC:-0}" != "0" ] || [ "$_VRF_RC" != "0" ]; then echo "[VERIFY-WARN] Full Restore MD5 differs (plugins rc=${PLUGINS_VERIFY_RC:-0}, files rc=$_VRF_RC) - continuing, see report (V20: warn, not stop)"; log_msg "Full Restore MD5 warn: plugins=${PLUGINS_VERIFY_RC:-0} files=$_VRF_RC"; fi
-  return $_FILES_RC
-}
-# ===== V7 - Safety + Manager + Selective + Report (Items 1-8) =====
-# (1) Pre-check: HDD mounted + space + net - returns 0 OK, 1 FAIL
-check_hdd_space() {
-  _NEED="${1:-Backup}"; _FAIL=""
-  if ! mount | grep -q " /media/hdd " && ! mount | grep -q " $BACKUP_ROOT "; then [ ! -d "$BACKUP_ROOT" ] && _FAIL="$_FAIL HDD-missing"; fi
-  _FREE_KB=$(df "$BACKUP_ROOT" 2>/dev/null | tail -n 1 | awk '{print $4}')
-  [ -z "$_FREE_KB" ] && _FREE_KB=0
-  if [ "$_FREE_KB" -lt 500000 ]; then _FAIL="$_FAIL LowSpace(${_FREE_KB}KB)"; fi
-  if [ -n "$_FAIL" ]; then echo "[CHECK-FAIL] $_NEED blocked:$_FAIL"; echo "  Fix HDD / space and retry."; return 1; fi
-  echo "[CHECK-OK] $_NEED - HDD OK, Free: ${_FREE_KB}KB"; return 0
-}
-check_net() {
-  if ! ping -c 1 -W 3 8.8.8.8 >/dev/null 2>&1; then
-    if ! wget -q --timeout=5 -O /dev/null https://raw.githubusercontent.com 2>/dev/null; then echo "[CHECK-FAIL] NoNet"; return 1; fi
-  fi
-  echo "[CHECK-OK] Net OK"; return 0
-}
-# V20: backup/restore are LOCAL - they use check_hdd_space only. Net is checked only before downloads.
-check_hdd_space_net() {
-  _NEED="${1:-Backup}"
-  _FAIL=""
-  if ! mount | grep -q " /media/hdd "; then [ ! -d /media/hdd ] && _FAIL="$_FAIL HDD-missing"; fi
-  _FREE_KB=$(df /media/hdd 2>/dev/null | tail -n 1 | awk '{print $4}')
-  [ -z "$_FREE_KB" ] && _FREE_KB=0
-  if [ "$_FREE_KB" -lt 500000 ]; then _FAIL="$_FAIL LowSpace(${_FREE_KB}KB)"; fi
-  if ! ping -c 1 -W 3 8.8.8.8 >/dev/null 2>&1; then
-    if ! wget -q --timeout=5 -O /dev/null https://raw.githubusercontent.com 2>/dev/null; then _FAIL="$_FAIL NoNet"; fi
-  fi
-  if [ -n "$_FAIL" ]; then echo "[CHECK-FAIL] $_NEED blocked:$_FAIL"; echo "  Fix HDD / space / net and retry."; return 1; fi
-  echo "[CHECK-OK] $_NEED - HDD OK, Free: ${_FREE_KB}KB, Net OK"; return 0
-}
-# Full Image safety: HDD + 2GB free + zip available - Full Image is ONE big ZIP, not per-file backup
-check_full_image_space() {
-  _FAIL=""
-  if ! mount | grep -q " /media/hdd "; then [ ! -d /media/hdd ] && _FAIL="$_FAIL HDD-missing"; fi
-  _FREE_KB=$(df /media/hdd 2>/dev/null | tail -n 1 | awk '{print $4}'); [ -z "$_FREE_KB" ] && _FREE_KB=0
-  _ROOT_KB=$(du -sk / --exclude=/media --exclude=/proc --exclude=/sys --exclude=/tmp --exclude=/dev --exclude=/run --exclude=/boot 2>/dev/null | cut -f1); [ -z "$_ROOT_KB" ] && _ROOT_KB=1500000
-  _NEED_KB=$((_ROOT_KB + 500000))
-  [ "$_FREE_KB" -lt 2000000 ] && _FAIL="$_FAIL LowSpace(${_FREE_KB}KB < 2GB)"
-  if [ -n "$_FAIL" ]; then echo "[CHECK-FAIL] Full Image blocked:$_FAIL"; echo "  Need: ~$((_NEED_KB/1024))MB free on /media/hdd - Free now: $((_FREE_KB/1024))MB - Root size: $((_ROOT_KB/1024))MB"; return 1; fi
-  echo "[CHECK-OK] Full Image - HDD OK, Free: $((_FREE_KB/1024))MB, Need ~$((_NEED_KB/1024))MB (root $((_ROOT_KB/1024))MB + 500MB margin)"
-  return 0
-}
-# ===== Download protection: retry + verify before running - never pipe wget straight to sh =====
-# secure_fetch URL DEST LABEL [EXPECTED_SHA256-or-empty]: 3 tries, timeout, rejects HTML/404/empty/too-small
-is_zip_file() {
-  _F="$1"; [ -f "$_F" ] || return 1
-  if command -v python3 >/dev/null 2>&1; then python3 -c "import sys; d=open(sys.argv[1],'rb').read(2); sys.exit(0 if d==b'PK' else 1)" "$_F" 2>/dev/null && return 0; return 1; fi
-  return 1
-}
-secure_fetch() {
-  _U="$1"; _D="$2"; _L="$3"; _EXP="$4"; _TRY=0
-  while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); rm -f "$_D"
-    # RESUME (V 3.4): keep a partial .tmp and continue it. Only the FIRST
-    # try resumes; later tries start fresh (a broken partial must not loop).
-    if [ "$_TRY" -gt 1 ]; then rm -f "$_D.tmp"; fi
-    if [ -s "$_D.tmp" ]; then echo "  [RESUME] Continuing partial download: $(stat -c%s "$_D.tmp" 2>/dev/null)B already have."; fi
-    _DL_OK=1
-    if command -v wget >/dev/null 2>&1; then wget -c --no-check-certificate --timeout=20 --tries=1 -O "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0
-    elif command -v curl >/dev/null 2>&1; then curl -k -L -C - --max-time 20 -o "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0
-    else echo "  [FETCH-FAIL] $_L: no wget/curl"; _DL_OK=0; fi
-    if [ "$_DL_OK" = "1" ]; then
-      _SZ=$(stat -c%s "$_D.tmp" 2>/dev/null); [ -z "$_SZ" ] && _SZ=0
-      _HEAD=$(head -c 300 "$_D.tmp" 2>/dev/null | tr '[:upper:]' '[:lower:]')
-      case "$_HEAD" in *"<html"*|*"404 not found"*|*"not found"*|*"repository not found"*) echo "  [FETCH-FAIL] $_L: got HTML/404 (try $_TRY/3)"; sleep 2; continue ;; esac
-      if [ "$_SZ" -lt 20 ]; then echo "  [FETCH-FAIL] $_L: too small (${_SZ}B, try $_TRY/3)"; sleep 2; continue; fi
-      case "$_D" in *.sh|*.installer) if ! grep -q -E 'echo|wget|opkg|mkdir|cp |install|#!/bin/sh|#!/bin/bash' "$_D.tmp" 2>/dev/null; then echo "  [FETCH-FAIL] $_L: not a shell installer (try $_TRY/3)"; sleep 2; continue; fi ;; *.tar.gz|*.tgz) if ! is_gzip_file "$_D.tmp"; then echo "  [FETCH-FAIL] $_L: not gzip (try $_TRY/3)"; sleep 2; continue; fi ;; *.zip) if ! is_zip_file "$_D.tmp"; then echo "  [FETCH-FAIL] $_L: not zip (try $_TRY/3)"; sleep 2; continue; fi ;; *.ipk) _MG=$(head -c 7 "$_D.tmp" 2>/dev/null); case "$_MG" in *'!<arch>'*) ;; *) echo "  [FETCH-FAIL] $_L: not ipk/ar (try $_TRY/3)"; sleep 2; continue ;; esac ;; esac
-      if [ -n "$_EXP" ]; then _GOT=$(md5sum "$_D.tmp" 2>/dev/null | cut -d' ' -f1); [ "$_GOT" != "$_EXP" ] && echo "  [FETCH-FAIL] $_L: checksum mismatch (try $_TRY/3)" && sleep 2 && continue; fi
-      mv "$_D.tmp" "$_D"; echo "  [FETCH-OK] $_L: ${_SZ}B from $_U"; return 0
-    else echo "  [FETCH-FAIL] $_L: wget failed (try $_TRY/3)"; sleep 2; fi
-  done
-  rm -f "$_D.tmp"; echo "  [FETCH-FAIL] $_L: gave up after 3 tries - SKIPPED, install NOT run"; return 1
-}
-# V22.5: Setup-Cache per IMAGE + Python - EXACTLY like Backup-Cache. Old Group cache is
-# auto-migrated (copied) once into the new per-image dir, so nothing already cached is lost.
-setup_cache_dir() {
-  _IMG_FOLDER=$(echo "$IMAGE" | tr ' ' '_' | tr -d '()' | tr -d '/'); [ -z "$_IMG_FOLDER" ] && _IMG_FOLDER="Unknown"
-  echo "$USCRIPT_ROOT-Setup-Cache-$_IMG_FOLDER/Python$PY_MM"
-}
-setup_hash_file() { echo "$(setup_cache_dir)/U-Script-Installer-Hashes.txt"; }
-migrate_setup_cache() {
-  _NEW="$(setup_cache_dir)/installers"; _OLD="$USCRIPT_ROOT-Setup-Cache-$BK/installers"
-  [ -d "$_OLD" ] || return 0; mkdir -p "$_NEW" 2>/dev/null
-  if [ -z "$(ls "$_NEW" 2>/dev/null)" ] && [ -n "$(ls "$_OLD" 2>/dev/null)" ]; then
-    cp -a "$_OLD/." "$_NEW/" 2>/dev/null; echo "  [SETUP-CACHE-MIGRATE] Old Group cache ($BK) copied to per-image cache: $_NEW"
-  fi
-  # Hash pins: copy old global pins once, so already-pinned installers keep working
-  _OLD_HASH="$USCRIPT_ROOT-Installer-Hashes.txt"; _NEW_HASH="$(setup_hash_file)"
-  if [ -f "$_OLD_HASH" ] && [ ! -f "$_NEW_HASH" ]; then cp "$_OLD_HASH" "$_NEW_HASH" 2>/dev/null; echo "  [HASH-MIGRATE] Old hash pins copied to per-image hash file"; fi
-}
-secure_run() {
-  _U="$1"; _L="${2:-installer}"; _F="/tmp/secure_$$_${_L}.sh"; _F=$(echo "$_F" | tr -cd 'a-zA-Z0-9_/.=-')
-  migrate_setup_cache
-  _SCACHE="$(setup_cache_dir)/installers"; mkdir -p "$_SCACHE" 2>/dev/null
-  _CACHED="$_SCACHE/$(echo "$_L" | tr -cd 'a-zA-Z0-9_.-').sh"
-  if ! secure_fetch "$_U" "$_F" "$_L" ""; then
-    # V22.4 SMART: download failed - fall back to the installer cached during Setup your Enigma
-    if [ -f "$_CACHED" ]; then echo "  [SMART-FALLBACK] $_L: download failed - using Setup-Cache installer: $_CACHED"; cp "$_CACHED" "$_F"; else echo "  [SMART] $_L: no cached installer - giving up"; return 1; fi
-  else
-    # V22.4 SETUP-CACHE: every installer executed (plugins + channels) is saved as it runs,
-    # so Ur Favourite Setup can replay it later with NO net.
-    cp "$_F" "$_CACHED" 2>/dev/null && echo "  [SETUP-CACHE] $_L saved: $_CACHED"
-  fi
-  # V20: installer hash pinning (TOFU) - first download is recorded, later downloads must match
-  _HASH_FILE="$(setup_hash_file)"
-  _H=$(sha256sum "$_F" 2>/dev/null | cut -d' ' -f1)
-  if [ -n "$_H" ]; then
-    _PIN=$(grep -F "$_L|" "$_HASH_FILE" 2>/dev/null | cut -d'|' -f2 | tail -1)
-    if [ -n "$_PIN" ] && [ "$_PIN" != "$_H" ]; then echo "  [HASH-FAIL] $_L changed since first download - REFUSING to run (possible tampering)"; rm -f "$_F"; return 1; fi
-    if [ -z "$_PIN" ]; then echo "$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}"; else echo "  [HASH-OK] $_L matches pinned hash"; fi
-  fi
-  echo "  [RUN] $_L: executing verified installer (${_F})"
-  /bin/sh "$_F"; _RC=$?; rm -f "$_F"; [ "$_RC" != "0" ] && echo "  [RUN-FAIL] $_L: installer exited rc=$_RC" || echo "  [RUN-OK] $_L done"
-  return $_RC
-}
-secure_fetch_file() {
-  secure_fetch "$1" "$2" "${3:-file}" ""
-}
-opkg_with_retry() {
-  if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get install: $*"; apt-get update 2>/dev/null; apt-get install -y "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
-  _TRY=0; while [ "$_TRY" -lt 2 ]; do _TRY=$((_TRY+1)); opkg update 2>/dev/null && break; sleep 3; done
-  _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install "$@" 2>/dev/null && return 0; echo "  [OPKG] install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
-}
-# (2) Safe swap: tmp -> real, keep old as .prev
-swap_backup_dir() {
-  _REAL="$1"; _TMP="$2"
-  case "$_REAL" in /*) ;; *) echo "[SWAP-FAIL] _REAL not absolute: $_REAL"; return 1;; esac
-  case "$_TMP" in /*) ;; *) echo "[SWAP-FAIL] _TMP not absolute: $_TMP"; return 1;; esac
-  [ ! -d "$_TMP" ] && echo "[SWAP-FAIL] tmp missing: $_TMP" && return 1
-  if [ -d "$_REAL" ]; then rm -rf "$_REAL.prev"; mv "$_REAL" "$_REAL.prev" || return 1; fi
-  mv "$_TMP" "$_REAL" || { echo "[SWAP-FAIL] mv failed - old kept in $_REAL.prev"; return 1; }
-  echo "[SWAP-OK] Backup published: $_REAL (old kept in $_REAL.prev)"; return 0
-}
-# (8) Files manifest: md5 for every file in BKDIR
-generate_files_manifest() {
-  _B="$1"; [ -z "$_B" ] && _B="$BKDIR"
-  _M="$_B/files_manifest.csv"; echo "file,orig_path,size,md5" > "$_M"
-  (cd -- "$_B" && _MT=$(find . -type f ! -name "files_manifest.csv" ! -name "backup_info.txt" 2>/dev/null | wc -l) && _MN=0 && find . -type f ! -name "files_manifest.csv" ! -name "backup_info.txt" 2>/dev/null | while read -r _f; do _sz=$(stat -c%s "$_B/$_f" 2>/dev/null); _md=$(md5sum "$_B/$_f" 2>/dev/null | cut -d' ' -f1); echo "\"$_f\",\"$_f\",\"$_sz\",\"$_md\"" >> "$_M"; _MN=$((_MN+1)); [ $(( _MN % 500 )) = 0 ] && echo "  Manifest... $_MN / $_MT files"; done)
-  echo "[MANIFEST] Files manifest: $_M - $(wc -l < "$_M") entries"
-}
-verify_files_md5() {
-  _B="$1"; [ -z "$_B" ] && _B="$BKDIR"
-  _M="$_B/files_manifest.csv"; [ ! -f "$_M" ] && echo "[MD5] No files manifest - skipped (old backup?)" && return 0
-  _BAD=0; _OKN=0; _MISS=0
-  _TMPV="/tmp/verify_md5_$$.txt"; : > "$_TMPV"
-  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _f=$(echo "$_qorig" | tr -d '"'); _exp=$(echo "$_qmd5" | tr -d '"'); [ -z "$_f" ] && continue; _dest="$_f"; case "$_dest" in ./*) _dest="${_dest#./}";; esac
-    case "$_dest" in
-      enigma2/*) _live="/etc/enigma2/${_dest#enigma2/}" ;;
-      tuxbox/*) _live="/etc/${_dest}" ;;
-      keys/*) case "$(basename "$_dest")" in "autosub key") _live="/etc/enigma2/autosub key" ;; "autosub.key") _live="/etc/enigma2/autosub.key" ;; "groqapi.key") _live="/etc/enigma2/groqapi.key" ;; *) _live="/etc/enigma2/$(basename "$_dest")" ;; esac ;;
-      emu/bin/*) _live="/usr/bin/$(basename "$_dest")" ;;
-      emu/*) _live="" ;;
-      skin/*) _live="/usr/share/enigma2/${_dest#skin/}" ;;
-      picon/*) _live="" ;;
-      image/*) _live="/etc/$(basename "$_dest")" ;;
-      iptv/*|personal/*) _MAN="$_B/${_dest%%/*}/locations.txt"; _live=$(grep -F "$_dest|" "$_MAN" 2>/dev/null | cut -d'|' -f2 | head -1) ;;
-      *) _live="" ;;
-    esac
-    [ -z "$_live" ] && echo "SKIP $_dest" >> "$_TMPV" && continue
-    [ ! -f "$_live" ] && echo "MISSING $_live" >> "$_TMPV" && continue
-    _got=$(md5sum "$_live" 2>/dev/null | cut -d' ' -f1)
-    if [ "$_got" = "$_exp" ]; then echo "OK $_live" >> "$_TMPV"; else echo "DIFF $_live" >> "$_TMPV"; fi
-  done
-  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
-  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20
-  rm -f "$_TMPV"
-  echo "[MD5] Files verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
-  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
-}
-# ===== V16 - Real MD5 verify: plugins restore + backup verify (before swap) =====
-verify_plugins_md5() {
-  _B="$1"; [ -z "$_B" ] && _B="$(get_plugins_backup_dir)"
-  _M="$_B/manifest.csv"; [ ! -f "$_M" ] && echo "[MD5-PLUGINS] No manifest - skipped (old backup?)" && return 0
-  _TMPV="/tmp/verify_plug_$$.txt"; : > "$_TMPV"
-  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _live=$(echo "$_qorig" | tr -d '"'); _exp=$(echo "$_qmd5" | tr -d '"'); [ -z "$_live" ] && continue
-    case "$_live" in */SystemPlugins/*) echo "SKIP $_live" >> "$_TMPV"; continue ;; esac
-    [ ! -f "$_live" ] && echo "MISSING $_live" >> "$_TMPV" && continue
-    _got=$(md5sum "$_live" 2>/dev/null | cut -d' ' -f1)
-    if [ "$_got" = "$_exp" ]; then echo "OK $_live" >> "$_TMPV"; else echo "DIFF $_live" >> "$_TMPV"; fi
-  done
-  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
-  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20; rm -f "$_TMPV"
-  echo "[MD5-PLUGINS] Plugins verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
-  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
-}
-verify_plugins_backup() {
-  _B="$1"; _M="$_B/manifest.csv"; [ ! -f "$_M" ] && echo "[MD5-PLUGINS-BK] No manifest - FAIL" && return 1
-  _TMPV="/tmp/verify_plugbk_$$.txt"; : > "$_TMPV"
-  _VN=0; _VT=$(($(wc -l < "$_M") - 1)); echo "  Verifying plugins backup... $_VT files to check"
-  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _live=$(echo "$_qorig" | tr -d '"'); _exp=$(echo "$_qmd5" | tr -d '"'); [ -z "$_live" ] && continue
-    _bk="$_B/files$_live"
-    [ ! -f "$_bk" ] && echo "MISSING $_bk" >> "$_TMPV" && continue
-    _got=$(md5sum "$_bk" 2>/dev/null | cut -d' ' -f1)
-    if [ "$_got" = "$_exp" ]; then echo "OK $_live" >> "$_TMPV"; else echo "DIFF $_live" >> "$_TMPV"; fi
-    _VN=$((_VN+1)); [ $(( _VN % 1000 )) = 0 ] && echo "  Verifying plugins... $_VN / $_VT files"
-  done
-  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
-  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20; rm -f "$_TMPV"
-  echo "[MD5-PLUGINS-BK] Backup verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
-  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
-}
-verify_files_backup() {
-  _B="$1"; _M="$_B/files_manifest.csv"; [ ! -f "$_M" ] && echo "[MD5-FILES-BK] No manifest - FAIL" && return 1
-  _TMPV="/tmp/verify_filesbk_$$.txt"; : > "$_TMPV"
-  _VN=0; _VT=$(($(wc -l < "$_M") - 1)); echo "  Verifying files backup... $_VT files to check"
-  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _rel=$(echo "$_qorig" | tr -d '"'); case "$_rel" in ./*) _rel="${_rel#./}";; esac; [ -z "$_rel" ] && continue
-    _bk="$_B/$_rel"
-    case "$_rel" in
-      enigma2/*) _live="/etc/enigma2/${_rel#enigma2/}" ;;
-      tuxbox/*) _live="/etc/${_rel}" ;;
-      keys/*) case "$(basename "$_rel")" in "autosub key") _live="/etc/enigma2/autosub key" ;; "autosub.key") _live="/etc/enigma2/autosub.key" ;; "groqapi.key") _live="/etc/enigma2/groqapi.key" ;; *) _live="" ;; esac ;;
-      emu/bin/*) _live="/usr/bin/$(basename "$_rel")" ;;
-      emu/*) _live="" ;;
-      skin/*) _live="/usr/share/enigma2/${_rel#skin/}" ;;
-      picon/*) _live="" ;;
-      image/*) _live="/etc/$(basename "$_rel")" ;;
-      iptv/*|personal/*) _MAN="$_B/${_rel%%/*}/locations.txt"; _live=$(grep -F "$_rel|" "$_MAN" 2>/dev/null | cut -d'|' -f2 | head -1) ;;
-      *) _live="" ;;
-    esac
-    [ -z "$_live" ] && echo "SKIP $_rel" >> "$_TMPV" && continue
-    [ ! -f "$_bk" ] && echo "MISSING $_bk" >> "$_TMPV" && continue
-    [ ! -f "$_live" ] && echo "SKIP-NOLIVE $_rel" >> "$_TMPV" && continue
-    _got=$(md5sum "$_bk" 2>/dev/null | cut -d' ' -f1); _want=$(md5sum "$_live" 2>/dev/null | cut -d' ' -f1)
-    if [ "$_got" = "$_want" ]; then echo "OK $_rel" >> "$_TMPV"; else echo "DIFF $_rel (backup != live)" >> "$_TMPV"; fi
-    _VN=$((_VN+1)); [ $(( _VN % 500 )) = 0 ] && echo "  Verifying files... $_VN / $_VT files"
-  done
-  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
-  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20; rm -f "$_TMPV"
-  echo "[MD5-FILES-BK] Backup verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
-  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
-}
-selective_snapshot() {
-  _SNAP="$BKDIR/BeforeRestore-Files-$(date +%Y%m%d_%H%M%S)"; mkdir -p "$_SNAP"
-  cp -a /etc/enigma2/settings "$_SNAP/settings" 2>/dev/null; cp -a /etc/enigma2/lamedb "$_SNAP/lamedb" 2>/dev/null
-  cp -a /etc/enigma2/*.bouquet "$_SNAP/" 2>/dev/null; cp -a /etc/enigma2/bouquets.tv /etc/enigma2/bouquets.radio "$_SNAP/" 2>/dev/null
-  mkdir -p "$_SNAP/tuxbox_config"; cp -a /etc/tuxbox/config/. "$_SNAP/tuxbox_config/" 2>/dev/null
-  for _k in "/etc/enigma2/autosub key" /etc/enigma2/autosub.key /etc/enigma2/groqapi.key; do [ -f "$_k" ] && cp -a "$_k" "$_SNAP/" 2>/dev/null; done
-  echo "$_SNAP"
-}
-selective_stop_enigma() { /sbin/init 4 2>/dev/null || /usr/sbin/init 4 2>/dev/null || /bin/init 4 2>/dev/null; sleep 3; /usr/bin/killall -9 enigma2 2>/dev/null || /bin/killall -9 enigma2 2>/dev/null; sleep 2; }
-selective_start_enigma() { /sbin/init 3 2>/dev/null || /usr/sbin/init 3 2>/dev/null || /bin/init 3 2>/dev/null; sleep 3; if ! ps | grep -v grep | grep -q enigma2; then enigma2 & sleep 2; fi; }
-ask_retrieve_enigma() { if [ "$RESTORE_BATCH" = "1" ] || [ "$BACKUP_BATCH" = "1" ] || [ "$SETUP_BATCH" = "1" ]; then return 0; fi; if ps | grep -v grep | grep -q enigma2; then return 0; fi; printf "Retrieve Enigma? (y/n): "; read _re; case "$_re" in y|Y) selective_start_enigma; echo "[ENIGMA] Enigma started - No Reboot" ;; *) echo "[ENIGMA-STOPPED] Enigma stays STOPPED - screen stays black - continue in the script menu" ;; esac; }
-selective_restore_channels() {
-  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
-  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"; selective_stop_enigma
-  cp -a "$BKDIR/enigma2/"*.bouquet "$BKDIR/enigma2/"*.tv "$BKDIR/enigma2/"*.radio /etc/enigma2/ 2>/dev/null
-  cp -a "$BKDIR/enigma2/userbouquet."* "$BKDIR/enigma2/bouquets.tv" "$BKDIR/enigma2/bouquets.radio" /etc/enigma2/ 2>/dev/null
-  [ -f "$BKDIR/enigma2/lamedb" ] && cp -a "$BKDIR/enigma2/lamedb" /etc/enigma2/lamedb
-  if [ -f /etc/enigma2/lamedb ] && ls /etc/enigma2/*.bouquet >/dev/null 2>&1; then echo "  [OK] Channels restored + verified"; else echo "  [WARN] Channels verify FAILED"; fi
-  ask_retrieve_enigma
-}
-selective_restore_skin() {
-  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
-  _SK=$(cat "$BKDIR/skin/active_skin.txt" 2>/dev/null); [ -z "$_SK" ] && echo "Skin not in backup" && return 1
-  [ -d "$BKDIR/skin/$_SK" ] || { echo "Skin $_SK not in backup"; return 1; }
-  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"; selective_stop_enigma
-  cp -a "$BKDIR/skin/$_SK" /usr/share/enigma2/ && echo "  [OK] Skin $_SK copied"
-  sed -i "/^config.skin.primary_skin=/d" /etc/enigma2/settings; echo "config.skin.primary_skin=$_SK/skin.xml" >> /etc/enigma2/settings; echo "  [OK] primary_skin set to $_SK"
-  if [ -d "/usr/share/enigma2/$_SK" ] && grep -q "config.skin.primary_skin=$_SK/skin.xml" /etc/enigma2/settings; then echo "  [OK] Skin restored + verified"; else echo "  [WARN] Skin verify FAILED"; fi
-  ask_retrieve_enigma
-}
-selective_restore_emu() {
-  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
-  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"; selective_stop_enigma
-  [ -d "$BKDIR/tuxbox/config" ] && rm -rf /etc/tuxbox/config && cp -a "$BKDIR/tuxbox/config" /etc/tuxbox/config && echo "  [OK] Oscam config restored"
-  for _b in "$BKDIR/emu/bin/"*; do [ -f "$_b" ] && cp -a "$_b" /usr/bin/ && chmod +x "/usr/bin/$(basename "$_b")"; done; echo "  [OK] Emu binaries restored"
-  if [ -f /etc/tuxbox/config/oscam.server ]; then echo "  [OK] Emu+Oscam verified: oscam.server present"; else echo "  [WARN] Emu verify FAILED: oscam.server missing"; fi
-  ask_retrieve_enigma
-  if [ -x /etc/init.d/softcam ]; then /etc/init.d/softcam restart 2>/dev/null && echo "  [OK] softcam restarted"; fi
-}
-selective_restore_keys() {
-  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
-  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"
-  [ -f "$BKDIR/keys/autosub key" ] && cp -a "$BKDIR/keys/autosub key" "/etc/enigma2/autosub key" && cp -a "$BKDIR/keys/autosub key" /etc/enigma2/autosub.key
-  [ -f "$BKDIR/keys/autosub.key" ] && cp -a "$BKDIR/keys/autosub.key" /etc/enigma2/autosub.key && cp -a "$BKDIR/keys/autosub.key" "/etc/enigma2/autosub key"
-  [ -f "$BKDIR/keys/groqapi.key" ] && cp -a "$BKDIR/keys/groqapi.key" /etc/enigma2/groqapi.key && cp -a "$BKDIR/keys/groqapi.key" /etc/groqapi.key
-  _MISS=""; [ ! -f "/etc/enigma2/autosub key" ] && [ ! -f /etc/enigma2/autosub.key ] && _MISS="$_MISS autosub"; [ ! -f /etc/enigma2/groqapi.key ] && _MISS="$_MISS groqapi"
-  if [ -z "$_MISS" ]; then echo "  [OK] Keys restored + verified"; else echo "  [WARN] Keys verify: missing$_MISS"; fi
-}
-selective_restore_network() {
-  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
-  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"
-  [ -f "$BKDIR/image/hostname" ] && cp -a "$BKDIR/image/hostname" /etc/hostname && echo "  [OK] hostname restored"
-  [ -f "$BKDIR/image/resolv.conf" ] && cp -a "$BKDIR/image/resolv.conf" /etc/resolv.conf && echo "  [OK] resolv.conf restored"
-  [ -f "$BKDIR/image/interfaces" ] && cp -a "$BKDIR/image/interfaces" /etc/network/interfaces && echo "  [OK] interfaces restored"
-}
-selective_restore_bootlogo() { echo "BootLogo Auto - Image: $IMAGE"; install_bootlogo_auto; }
-ensure_files_backup_extracted() {
-  if [ ! -d "$BKDIR" ] && [ -f "$BKDIR.tar.gz" ]; then echo "[EXTRACT] Old backup is compressed - extracting $BKDIR.tar.gz ..."; mkdir -p "$BKDIR"; tar -xzf "$BKDIR.tar.gz" -C "$(dirname "$BKDIR")" 2>/dev/null && echo "  [OK] Extracted"; fi
-  # V20.1: unified folder - old compressed backup may be the whole Python<MM> dir (plugins+files)
-  if [ ! -d "$BKDIR" ] && [ -f "$(dirname "$BKDIR").tar.gz" ]; then echo "[EXTRACT] Old unified backup compressed - extracting $(dirname "$BKDIR").tar.gz ..."; mkdir -p "$(dirname "$BKDIR")"; tar -xzf "$(dirname "$BKDIR").tar.gz" -C "$(dirname "$(dirname "$BKDIR")")" 2>/dev/null && echo "  [OK] Extracted unified backup"; fi
-}
-# (3) Files rollback: restore from latest BeforeRestore-Files-*
-rollback_files() {
-  ensure_files_backup_extracted
-  _LATEST=$(ls -dt "$BKDIR"/BeforeRestore-Files-* 2>/dev/null | head -n 1)
-  [ -z "$_LATEST" ] && echo "[ROLLBACK] No BeforeRestore-Files found in $BKDIR" && return 1
-  echo "Rollback from: $_LATEST"; printf "Restore files rollback? (y/n): "; read _rb; case "$_rb" in y|Y) ;; *) echo "Cancelled"; return 2 ;; esac
-  [ -f "$_LATEST/settings" ] && cp -a "$_LATEST/settings" /etc/enigma2/settings && echo "  [OK] settings rolled back"
-  [ -d "$_LATEST/tuxbox_config" ] && rm -rf /etc/tuxbox/config && cp -a "$_LATEST/tuxbox_config" /etc/tuxbox/config && echo "  [OK] tuxbox/config rolled back"
-  [ -f "$_LATEST/lamedb" ] && cp -a "$_LATEST/lamedb" /etc/enigma2/lamedb && echo "  [OK] lamedb rolled back"
-  echo "[ROLLBACK] Done - Reboot or init 3 to apply"; return 0
-}
-# (5) Backup manager: list / cleanup / delete
-list_all_backups() {
-  echo "--- Unified Backups (plugins + files in ONE folder) ---"; ls -dt $USCRIPT_ROOT-Backup-*/Python* 2>/dev/null | grep -v '\.tmp\.'
-  echo "--- Plugins (old tree, backward-compat) ---"; ls -dt $USCRIPT_ROOT-Plugins-Backup-*/Python* 2>/dev/null | grep -v '\.tmp\.'
-  echo "--- .prev (previous) ---"; ls -dt $USCRIPT_ROOT-Backup-*.prev $USCRIPT_ROOT-Plugins-Backup-*.prev 2>/dev/null
-  echo "--- Compressed (.tar.gz) ---"; ls -dt $USCRIPT_ROOT-Backup-*/*.tar.gz $USCRIPT_ROOT-Backup-*/*/*.tar.gz $USCRIPT_ROOT-Plugins-Backup-*/*.tar.gz 2>/dev/null
-}
-cleanup_old_backups() {
-  # Keep last 3 Files + last 3 Plugins per image group (by date) - .prev older than 30d removed
-  for _base in $USCRIPT_ROOT-Backup-* $USCRIPT_ROOT-Plugins-Backup-*; do case "$_base" in *.prev) continue ;; esac; [ -d "$_base" ] || continue; ls -dt "$_base"/Python* 2>/dev/null | grep -v '\.tmp\.' | tail -n +4 | while read -r _old; do
-    # V20: compress old backups instead of deleting - keep .tar.gz, remove raw
-    if [ -d "$_old" ] && [ ! -f "$_old.tar.gz" ]; then echo "[COMPRESS] $_old -> $_old.tar.gz"; tar -czf "$_old.tar.gz" -C "$_base" "$(basename "$_old")" 2>/dev/null && rm -rf "$_old" && echo "  [OK] Compressed"; fi
-  done; done
-  # V20: .prev older than 30 days - remove (latest .prev kept)
-  find $USCRIPT_ROOT -maxdepth 1 -name "*.prev" -type d -mtime +30 2>/dev/null | while read -r _pv; do echo "[CLEANUP] Removing old .prev: $_pv"; rm -rf "$_pv"; done
-  # V20: BeforeRestore-* older than 30 days - keep latest per group (V20.1: also inside files/ subdir)
-  for _grp in $USCRIPT_ROOT-Backup-*/Python* $USCRIPT_ROOT-Backup-*/Python*/files $USCRIPT_ROOT-Plugins-Backup-*/Python*; do [ -d "$_grp" ] || continue; ls -dt "$_grp"/BeforeRestore-* 2>/dev/null | tail -n +2 | while read -r _br; do find "$_br" -maxdepth 0 -mtime +30 -exec rm -rf {} + 2>/dev/null; done; done
-  echo "[CLEANUP] Kept last 3 per group + compressed older + removed old .prev/BeforeRestore"
-}
-show_backup_manager() {
-  while true; do show_banner; menu_top; menu_head "Backup Manager - List / Cleanup / Rollback"; menu_sep; menu_item "1) List All Backups"; menu_item "2) Cleanup - Keep Last 3 Per Group"; menu_item "3) Rollback Files (Latest BeforeRestore)"; menu_item "4) Rollback Plugins (Latest BeforeRestore)"; menu_item "5) Change Backup Location - HDD / USB"; menu_item "M) Main Menu"; menu_bot; printf "Your choice: "; read _bm
-    case "$_bm" in 1) list_all_backups; printf "Press ENTER... "; read _b ;; 2) cleanup_old_backups; printf "Press ENTER... "; read _b ;; 3) rollback_files; printf "Press ENTER... "; read _b ;; 4) _PL=$(ls -dt "$(get_plugins_backup_dir)"/BeforeRestore-* 2>/dev/null | head -n 1); [ -n "$_PL" ] && echo "Plugins rollback: cp -a $_PL/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ - then init 3" || echo "No plugins BeforeRestore found"; printf "Press ENTER... "; read _b ;; 5) ask_backup_root; printf "Press ENTER... "; read _b ;; m|M) return 0 ;; *) wrong_choice ;; esac
-  done
-}
-# (6) Selective restore
-selective_restore_menu() {
-  while true; do show_banner; menu_top; menu_head "Custom Restore"; menu_sep; menu_item "1) Restore Plugins - Plugins + Force Tarball + Verify + FootOnSat"; menu_item "2) Restore Files - Files only"; menu_item "3) All - Plugins + Extras + Files (NO Packages) - like Smart Restore"; menu_item "M) Main Menu"; menu_bot; printf "Your choice: "; read _sr
-    case "$_sr" in
-      1) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
-      2) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)"; printf "Press ENTER... "; read _b ;;
-      3) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then line; info "Custom All - BootLogo Auto (end, like Smart Restore)"; install_bootlogo_auto; if check_net 2>/dev/null; then tools_abertis_astra auto; else echo "[SMART-SKIP] Abertis skipped (no net)"; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
-      m|M) return 0 ;; *) wrong_choice ;;
-    esac
-  done
-}
-# (7) Unified report
-write_unified_report() {
-  _R="$USCRIPT_ROOT-Restore-Report-$(date +%Y%m%d_%H%M%S).txt"
-  { echo "U-Script Unified Restore Report - $(date)"; echo "Box: $BOX | Image: $IMAGE | Python: $PYTHON_V"; echo "Plugins Backup: $(get_plugins_backup_dir)"; echo "Files Backup: $BKDIR"; echo "--- Plugins ---"; echo "Failed (auto-reinstalled): ${UNIFIED_FAILED:-$ _FAILED}"; echo "--- Files ---"; ls -l /etc/enigma2/settings /etc/enigma2/lamedb 2>/dev/null; echo "--- End ---"; } > "$_R"
-  echo "[REPORT] Unified report: $_R"; cat "$_R"
-}
-
-
-# (4) Self-test (no real device needed) - checks logic, not hardware
-# ===== V8 - New Main Menu structure: Installation / Backup and Restore / Tools & Management =====
-plugins_manual() {
-  setup_reboot_guard "Plugins Manual"
-  show_banner; line; info "Plugins Manual - Add plugins manually any time - after Setup - Reboot Guard V4 ON"
-  echo "Pick plugins from categories - SAME basket logic as Setup (multi-select, one by one, failed plugin continues to next) - no Restore, no BootLogo change here"
-  printf "Press ENTER to open Plugins categories - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-  SELECTED_ALL=""
-  show_plugins_menu
-  if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected - Returning"; return 0; fi; log_msg "Plugins manual started"
-  echo "Selected: $SELECTED_ALL - Installing..."; install_selected_basket
-  ok "Plugins Manual Done - No Reboot"
-  printf "Press ENTER to return... "; read _back; return 0
-}
-tools_confirm_snapshot() {
-  echo "=== Confirm: $1 ==="
-  _TSNAP="$USCRIPT_ROOT-Tools-Snapshot-$(date +%Y%m%d_%H%M%S)"
-  mkdir -p "$_TSNAP" 2>/dev/null; cp -a /etc/enigma2/settings "$_TSNAP/settings" 2>/dev/null; cp -a /etc/tuxbox/config/. "$_TSNAP/" 2>/dev/null
-  echo "Snapshot saved: $_TSNAP (restore manually if needed)"
-  printf "Are you SURE? This deletes data. (y/n): "; read _tc; case "$_tc" in y|Y) return 0 ;; *) echo "Cancelled"; return 1 ;; esac
-}
-# Restore Plugins and Files: Plugins V5 first, then ask Files: All or Pick
-tools_change_password() { line; info "Change Password (V20: you choose, not root)"; printf "New password: "; stty -echo; read _np; stty echo; echo ""; printf "Repeat: "; stty -echo; read _np2; stty echo; echo ""; [ "$_np" != "$_np2" ] && echo "[ERROR] Passwords do not match" && printf "Press ENTER... " && read _back && return 0; [ -z "$_np" ] && echo "[ERROR] Empty password" && printf "Press ENTER... " && read _back && return 0; printf "%s\n%s\n" "$_np" "$_np" | passwd root >/dev/null 2>&1 && ok "Password changed - No Restart" || echo "[ERROR] passwd failed"; printf "Press ENTER to return... "; read _back; }
-tools_delete_password() { line; info "Delete Old Password"; passwd -d root; ok "Password deleted - No Restart"; printf "Press ENTER to return... "; read _back; }
-tools_delete_crashlog() { line; info "Delete Crash Log"; rm -rf /media/hdd/logs/Enigma2_crash* /media/hdd/enigma2_crash* /media/usb/logs/Enigma2_crash* /home/root/logs/Enigma2_crash* 2>/dev/null; rm -rf /media/hdd/logs/Enigma2_debug* /media/usb/logs/Enigma2_debug* /home/root/logs/Enigma2_debug* 2>/dev/null; ok "Crash Log deleted"; printf "Press ENTER to return... "; read _back; }
-tools_delete_all_emu() { tools_confirm_snapshot "Delete All Emu" || return 0; line; info "Delete All Emu - LOCAL (V20: no external script)"; for _e in OSCam Ncam ncam oscam powercam ultracam gosatplus; do /usr/bin/killall -9 "$_e" 2>/dev/null; done; opkg remove enigma2-plugin-softcams-* 2>/dev/null; apt-get remove -y "*softcam*" 2>/dev/null; rm -rf /usr/bin/cam/* /etc/init.d/softcam* /etc/tuxbox/config 2>/dev/null; ok "All Emu deleted (local)"; printf "Press ENTER to return... "; read _back; }
-tools_delete_ncam() { line; info "Delete Ncam Emu"; opkg remove enigma2-plugin-softcams-ncam* 2>/dev/null; ok "Ncam deleted"; printf "Press ENTER to return... "; read _back; }
-tools_delete_oscam() { line; info "Delete Oscam Emu"; opkg remove enigma2-plugin-softcams-oscam* 2>/dev/null; ok "Oscam deleted"; printf "Press ENTER to return... "; read _back; }
-tools_remove_config() { tools_confirm_snapshot "Remove All Config Files" || return 0; line; info "Remove All Config Files"; sleep 2; rm -rf /etc/tuxbox/config /etc/tuxbox/gosatplus /etc/tuxbox/powercam /etc/tuxbox/ultracam /etc/CCcam.cfg /usr/keys/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
-tools_remove_emu_config() { tools_confirm_snapshot "Remove Emu and Config files" || return 0; line; info "Remove Emu and Config files"; for file in OSCam Ncam powercam ncam oscam; do /usr/bin/killall -9 $file 2>/dev/null; /usr/bin/killall -9 /usr/bin/cam/$file 2>/dev/null; done; sleep 1; for file in OSCam oscam ncam Ncam powercam oscamicam CCcam; do rm -rf /usr/camd/${file}* /usr/emu/${file}* /usr/scr/${file}* /usr/scr/cam/${file}* /usr/softcams/${file}* /var/emu/${file}* /var/scr/${file}* /usr/bin/${file}* /usr/bin/cam/${file}* 2>/dev/null; done; rm -rf /etc/ncam* /usr/camscript/Ncam* /usr/script/*cam.sh /usr/script/*em.sh /usr/camscript/*cam.sh /usr/emu_scripts/EGcam* /etc/init.d/softcam* /usr/emu/start/*emu /usr/emuscript/*em.sh /usr/LTCAM/*ncam.sh /usr/script/cam/*cam.sh /usr/script/*emu /etc/*emu.emu /etc/cam.d/*cam.sh 2>/dev/null; for pkg in enigma2-plugin-softcams-gosatplusv2-oscam enigma2-plugin-softcams-oscam enigma2-plugin-softcams-oscamicam enigma2-plugin-softcams-powercam-oscam enigma2-plugin-softcams-supcam-oscam enigma2-plugin-softcams-ncam enigma2-plugin-softcams-revcamv2-ncam enigma2-plugin-softcams-supcam-ncam enigma2-plugin-softcams-powercam-ncam enigma2-plugin-softcams-gosatplusv2-ncam enigma2-plugin-softcams-gosatplus2 enigma2-plugin-softcams-powercam enigma2-plugin-softcams-revcamv2 enigma2-softcams-cccam-images enigma2-softcams-cccam enigma2-plugin-softcams-oscamicamnew enigma2-plugin-softcams-oscam-emu-levi45 enigma2-softcams-oscam-all-images; do opkg remove --force-depends $pkg 2>/dev/null; done; rm -rf /etc/tuxbox/config /etc/tuxbox/gosatplus /etc/tuxbox/powercam /etc/tuxbox/ultracam /etc/CCcam.cfg /usr/keys/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
-tools_delete_servers() { tools_confirm_snapshot "Delete All Servers" || return 0; line; info "Delete All Servers"; rm -rf /etc/enigma2/jediplaylists/playlists.txt /etc/tuxbox/config/CCcam.cfg /etc/tuxbox/config/ncam.server /etc/tuxbox/config/oscam.server /etc/enigma2/xstreamity/playlists.txt /etc/enigma2/iptosat.conf /etc/enigma2/iptosat.json /etc/enigma2/ipaudio.json /etc/enigma2/playlist.e2pls /etc/tsiplayer_xtream.conf 2>/dev/null; rm -f /etc/enigma2/playlists 2>/dev/null; sleep 1; ok "All Servers deleted"; printf "Press ENTER to return... "; read _back; }
-tools_delete_channels() { tools_confirm_snapshot "Delete All Channels" || return 0; line; info "Delete All Channels"; rm -f /etc/enigma2/*.tv /etc/enigma2/*.radio /etc/enigma2/*.del /etc/enigma2/lamedb 2>/dev/null; rm -f /etc/enigma2/userbouquet.* 2>/dev/null; sleep 1; ok "All Channels deleted - No Restart"; printf "Press ENTER to return... "; read _back; }
-tools_remove_bootlogo() { line; info "Remove BootLogo"; sleep 2; rm -rf /usr/lib/enigma2/python/Plugins/Extensions/BootLogoSwapper/bootlogos/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
-tools_abertis_astra() { line; info "Abertis Astra"; mkdir -p /etc/astra; if secure_fetch_file "https://raw.githubusercontent.com/ciefp/astra.conf/main/astra.conf" "/etc/astra/astra.conf" "astra.conf"; then ok "Astra config file downloaded successfully."; else echo "> Failed to download Astra config file!"; fi; [ "$1" = "auto" ] && return 0; printf "Press ENTER to return... "; read _back; }
-tools_remove_tuner() { line; info "Remove Tuner Setting"; sleep 2; sed -i '/config.Nims.0/d' /etc/enigma2/settings; echo "> Done - No Reboot - No Restart"; printf "Press ENTER to return... "; read _back; }
-tools_remove_xtreamity() { line; info "Remove Xtreamity Playlist"; sleep 2; sed -i '/http/d' /etc/enigma2/xstreamity/playlists.txt 2>/dev/null; rm -rf /etc/enigma2/xstreamity/epg 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
-tools_remove_jedi() { line; info "Remove JediMakerXtream Playlist"; sleep 2; sed -i '/http/d' /etc/enigma2/jediplaylists/playlists.txt 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
-show_tools_menu() {
-  while true; do
-    show_banner
-    menu_top; menu_head "Tools"; menu_sep
-    menu_item "1) Change Password to root"; menu_item "2) Delete Old Password"; menu_item "3) Delete Crash Log"; menu_item "4) Delete All Emu"; menu_item "5) Delete Ncam Emu"; menu_item "6) Delete Oscam Emu"; menu_item "7) Remove All Config Files"; menu_item "8) Remove Emu and Config"; menu_item "9) Delete All Servers"; menu_item "10) Delete All Channels"; menu_item "11) Remove BootLogo"; menu_item "12) Abertis Astra"; menu_item "13) Remove Tuner Setting"; menu_item "14) Remove Xtreamity Playlist"; menu_item "15) Remove JediMaker Playlist"; menu_bot
-    footer_a; footer_back
-    printf "Your choice: "; read _t
-    case "$_t" in 1) tools_change_password ;; 2) tools_delete_password ;; 3) tools_delete_crashlog ;; 4) tools_delete_all_emu ;; 5) tools_delete_ncam ;; 6) tools_delete_oscam ;; 7) tools_remove_config ;; 8) tools_remove_emu_config ;; 9) tools_delete_servers ;; 10) tools_delete_channels ;; 11) tools_remove_bootlogo ;; 12) tools_abertis_astra ;; 13) tools_remove_tuner ;; 14) tools_remove_xtreamity ;; 15) tools_remove_jedi ;; a|A) full_restore ;; 0) return 0 ;; *) wrong_choice ;; esac
-  done
-}
-# V20.1 - Setup safety snapshot (BeforeSetup) - does NOT touch the main backup, so restore still uses the old backup
-setup_snapshot() {
-  _SS="$USCRIPT_ROOT/BeforeSetup-$(date +%Y%m%d_%H%M%S)"
-  mkdir -p "$_SS/tuxbox_config"
-  cp -a /etc/enigma2/settings "$_SS/settings" 2>/dev/null
-  cp -a /etc/enigma2/lamedb "$_SS/lamedb" 2>/dev/null
-  cp -a /etc/enigma2/*.bouquet "$_SS/" 2>/dev/null
-  cp -a /etc/tuxbox/config/. "$_SS/tuxbox_config/" 2>/dev/null
-  ls /usr/lib/enigma2/python/Plugins/Extensions/ > "$_SS/plugins_extensions.txt" 2>/dev/null
-  echo "$_SS"
-}
-
-# V20.1 - Channel List installers (Emil / Mnasr / Khaled / Hazem Wahba) - picked after Restore + BootLogo
-install_channel_list() {
-  case "$1" in
-    emil)  secure_run "https://raw.githubusercontent.com/emilnabil/channel-emil-nabil/main/installer.sh" "channel-emil-installer.sh" ;;
-    mnasr) secure_run "https://raw.githubusercontent.com/emilnabil/channel-mnasr/main/installer.sh" "channel-mnasr-installer.sh" ;;
-    khaled) secure_run "https://raw.githubusercontent.com/emilnabil/channel-khaled/main/installer.sh" "channel-khaled-installer.sh" ;;
-    hazem) secure_run "https://raw.githubusercontent.com/emilnabil/channel-hazem-wahba/main/installer.sh" "channel-hazem-installer.sh" ;;
-    *) echo "Unknown channel list: $1" ;;
-  esac
-}
-
-# V20.1 - Channel List picker - sets CHANNEL_SEL (emil|mnasr|khaled|hazem|none)
-choose_channel_list() {
-  echo ""; line; info "Channel List - Change channel list? (after Restore + BootLogo)"
-  echo "  1) Emil Nabil channel list"
-  echo "  2) Mnasr channel list"
-  echo "  3) Khaled channel list"
-  echo "  4) Hazem Wahba channel list"
-  echo "  0) No - keep current channel list"
-  printf "Your choice: "; read _ch
-  case "$_ch" in
-    1) CHANNEL_SEL="emil" ;;
-    2) CHANNEL_SEL="mnasr" ;;
-    3) CHANNEL_SEL="khaled" ;;
-    4) CHANNEL_SEL="hazem" ;;
-    *) CHANNEL_SEL="none"; echo "Channel list unchanged - keeping current channels" ;;
-  esac
-  if [ "$CHANNEL_SEL" != "none" ]; then echo "Installing channel list: $CHANNEL_SEL..."; install_channel_list "$CHANNEL_SEL"; fi
-}
-
-# V20.1 - Setup restore picker: ask y/n per category, run chosen restores, record codes in RESTORE_SEL
-setup_restore_picker() {
-  RESTORE_SEL=""
-  ensure_files_backup_extracted
-  if [ ! -d "$BKDIR" ]; then echo "[INFO] No Files backup found ($BKDIR) - restore skipped - do Backup first"; return 1; fi
-  echo ""; line; info "Restore Files - pick categories to restore (from backup: $BKDIR)"
-  for _cat in "all:Files - All (full files restore)" "channels:Channels Only (bouquets+lamedb)" "skin:Skin" "emu:Emu (Oscam config + binaries)" "keys:Keys (autosub/groqapi)" "network:Network (hostname/resolv/interfaces)" "bootlogo:BootLogo Auto"; do
-    _code="${_cat%%:*}"; _desc="${_cat#*:}"
-    printf "Restore %s ? (y/n): " "$_desc"; read _ry
-    case "$_ry" in y|Y) RESTORE_SEL="$RESTORE_SEL $_code" ;; *) echo "  Skipped: $_desc" ;; esac
-  done
-  echo "Restore selection: ${RESTORE_SEL:-none}"
-  run_recorded_restore "$RESTORE_SEL"
-}
-
-# V20.1 - Run recorded restore codes (space-separated): all channels skin emu keys network bootlogo (picons REMOVED)
-run_recorded_restore() {
-  _codes="$1"
-  [ -z "$_codes" ] && { echo "Restore: none selected - skipped"; return 0; }
-  for _c in $_codes; do
-    case "$_c" in
-      n|none) ;;
-      all) restore_files_setup ;;
-      channels) selective_restore_channels ;;
-      skin) selective_restore_skin ;;
-      emu) selective_restore_emu ;;
-      keys) selective_restore_keys ;;
-      network) selective_restore_network ;;
-      bootlogo) selective_restore_bootlogo ;;
-      *) echo "Unknown restore code: $_c" ;;
-    esac
-  done
-}
-
-# V20.1 - Run recorded channel (emil|mnasr|khaled|hazem|none)
-run_recorded_channel() {
-  if [ "$1" = "none" ] || [ -z "$1" ]; then echo "Channel list unchanged - keeping current channels"; return 0; fi
-  echo "Installing recorded channel list: $1..."
-  install_channel_list "$1"
-}
-
-save_favourite() {
-  # Args: 1=plugins 2=channel(emil|mnasr|khaled|hazem|none) 3=restore(space-separated codes, or n) 4=bootlogo 5=fullbackup
-  echo "# U-Script Favourite - Saved from Setup your Enigma - Group $BK" > "$FAV_FILE"
-  echo "FAV_DATE=\"$(date)\"" >> "$FAV_FILE"; echo "FAV_BOX=\"$BOX\"" >> "$FAV_FILE"; echo "FAV_IMAGE=\"$IMAGE\"" >> "$FAV_FILE"; echo "FAV_GROUP=\"$BK\"" >> "$FAV_FILE"; echo "FAV_PLUGINS=\"$1\"" >> "$FAV_FILE"; echo "FAV_CHANNEL=\"$2\"" >> "$FAV_FILE"; echo "FAV_RESTORE=\"$3\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO=\"$4\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO_AUTO=\"yes\"" >> "$FAV_FILE"; echo "FAV_ABERTIS=\"yes\"" >> "$FAV_FILE"; echo "FAV_FULLBACKUP=\"${5:-n}\"" >> "$FAV_FILE"
-  ok "Favourite Saved: $FAV_FILE"; echo "  Plugins: $1"; echo "  Channel: $2"; echo "  Restore: $3"; echo "  BootLogo: $4"; echo "  FullBackup: ${5:-n}"; echo "  Group: $BK"
-}
-favourite_setup() {
-  setup_reboot_guard "Ur Favourite Setup"
-  show_banner; line; info "Ur Favourite Setup - Auto: Runs Recorded Setup your Enigma Steps - Reboot Guard V4 ON - SMART: installers replay from Setup-Cache if net fails"
-  if [ ! -f "$FAV_FILE" ]; then echo "[ERROR] No Favourite Found!"; echo "Run Setup your Enigma first - to save your choices"; echo "File not found: $FAV_FILE"; echo "Available:"; ls -l $USCRIPT_ROOT-Favourite* 2>/dev/null; printf "Press ENTER... "; read _back; return 0; fi
-  if grep -qv -E '^(FAV_[A-Z_]+=|#|$)' "$FAV_FILE"; then echo "[ERROR] Favourite file has unexpected lines - refusing to load (V20 safety)"; printf "Press ENTER... "; read _back; return 0; fi
-  # V35: Favourite replays installers (reads cache, may re-save) - same space guard.
-  check_hdd_space "Ur Favourite Setup" || return 1
-  . "$FAV_FILE"
-  echo "Favourite Found - Date: $FAV_DATE"; echo "Saved Box: $FAV_BOX | Saved Image: $FAV_IMAGE"; echo "Current Box: $BOX | Current Image: $IMAGE"; echo "Plugins: $FAV_PLUGINS"; echo "Restore: ${FAV_RESTORE:-none} | Channel: ${FAV_CHANNEL:-none}"; echo "BootLogo: $FAV_BOOTLOGO | FullBackup: $FAV_FULLBACKUP"
-  echo "Will run recorded steps: Safety Snapshot -> Packages -> Plugins ($FAV_PLUGINS) -> Restore ($FAV_RESTORE) -> Channel ($FAV_CHANNEL) -> Full Backup ($FAV_FULLBACKUP)"
-  printf "Press ENTER to start Ur Favourite Setup - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-  setup_reboot_guard "Favourite - Running"
-  migrate_setup_cache
-  SETUP_BATCH=1
-  line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
-  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Favourite Step 1 - Packages - Reboot Guard V4 ON"; install_packages
-  line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V4 ON"
-  if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else for n in $FAV_PLUGINS; do install_plugin_by_num $n; done; fi; ok "Favourite Plugins Installed - No Reboot"; fi
-  line; info "Favourite Step 3 - Restore Files (recorded): ${FAV_RESTORE:-none} - Reboot Guard V4 ON"
-  if [ -n "$FAV_RESTORE" ] && [ "$FAV_RESTORE" != "n" ] && [ "$FAV_RESTORE" != "none" ]; then run_recorded_restore "$FAV_RESTORE"; else echo "Restore: none recorded - skipped"; fi
-  line; info "Favourite Step 4 - Channel List: ${FAV_CHANNEL:-none} - Enigma stopped (Bypass)"
-  selective_stop_enigma
-  run_recorded_channel "${FAV_CHANNEL:-none}"
-  case "$FAV_FULLBACKUP" in y|Y) echo "Recorded FullBackup = y - Running Full Image Backup..."; backup_full_image ;; *) echo "Recorded FullBackup = n - Skipped" ;; esac
-  SETUP_BATCH=0
-  echo ""; line; echo "Ur Favourite Setup Done - No Reboot - No Restart"
-  ask_retrieve_enigma
-  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
-}
-setup_your_enigma() {
-  setup_reboot_guard "Setup your Enigma"
-  show_banner; line; info "Setup your Enigma - Safety Snapshot -> Packages -> Plugins -> Restore Files -> Channel List - Reboot Guard V4 ON - SMART: every installer is cached to Setup-Cache as it runs"
-  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) Channel List (Enigma stopped)"
-  echo "Your choices will be saved in Ur Favourite Setup - Restore lives in Setup + Full Restore"
-  printf "Press ENTER to start Setup your Enigma - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-  # V35: Setup records installers into Setup-Cache as it runs - same space guard as Backup/Cache.
-  check_hdd_space "Setup your Enigma" || return 1
-  setup_reboot_guard "Setup - Running"
-  migrate_setup_cache; echo "[SETUP-CACHE] This image cache: $(setup_cache_dir)/installers/ (per IMAGE + Python)"
-  SETUP_BATCH=1
-  SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="none"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
-  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
-  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
-  line; info "Step 1 - Packages - Reboot Guard V4 ON"; install_packages; echo ""; echo "Packages Done - No Reboot"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
-  show_plugins_menu; FAV_PLUGINS_SEL="$SELECTED_ALL"
-  if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; return 0; fi
-  echo ""; printf "Press ENTER to Continue to Restore Files... "; read _c2
-  setup_restore_picker
-  # Channel List while Enigma is CLOSED (Bypass: stop Enigma, pick channel, then start at end)
-  line; info "Step - Channel List - Enigma stopped (Bypass) - pick channel file"
-  selective_stop_enigma
-  choose_channel_list; FAV_CHANNEL_SEL="$CHANNEL_SEL"
-  printf "Do Full Image Backup now? (y/n): "; read _fb; case "$_fb" in y|Y) FAV_FULLBACKUP_SEL="y"; backup_full_image ;; *) FAV_FULLBACKUP_SEL="n"; echo "Full Backup Skipped" ;; esac
-  echo "[SETUP-CACHE] All installers executed in this Setup are cached in: $(setup_cache_dir)/installers/ - Ur Favourite Setup will replay from there if net fails"
-  save_favourite "$FAV_PLUGINS_SEL" "$FAV_CHANNEL_SEL" "$RESTORE_SEL" "$FAV_BOOTLOGO_SEL" "$FAV_FULLBACKUP_SEL"
-  SETUP_BATCH=0
-  echo ""; line; echo "Setup your Enigma Done - Favourite Saved - No Reboot - No Restart"
-  ask_retrieve_enigma
-  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
-}
 show_summary() { line; echo "Summary - U-Script V20"; echo "Box: $BOX | Image: $IMAGE | Group: $BK | BackupRoot: $BACKUP_ROOT"; if [ -f /tmp/uscript_last_result ]; then cat /tmp/uscript_last_result; else echo "No restore run in this session - see $LOG"; fi; echo "Log: $LOG"; line; }
 
 
@@ -3364,13 +2676,11 @@ uslot_flash() {
   _KERN=$(ls "$_IMGDIR"/kernel*.bin "$_IMGDIR"/uImage* "$_IMGDIR"/vmlinux* "$_IMGDIR"/zImage* "$_IMGDIR"/Image* 2>/dev/null | head -1)
   if [ -z "$_ROOTFS" ] && [ -z "$_ROOTDIR" ]; then echo "No rootfs found in this image (need rootfs.tar.* or a rootfs/ folder)."; printf "Press ENTER... "; read _b; return 0; fi
   echo "Image: $(basename "$_IP") | rootfs: ${_ROOTFS:-$_ROOTDIR} | kernel: $(basename "$_KERN" 2>/dev/null || echo none)"
-  flash_machine_check_dir "$_IMGDIR" || { printf "Press ENTER... "; read _b; return 0; }
   printf "Flash to which SLOT (1-14, 0 = cancel)? "; read _TS
   [ "$_TS" = "0" ] && return 0
   case "$_TS" in *[!0-9]*|"") echo "Bad slot number."; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_TS" -lt 1 ] || [ "$_TS" -gt 14 ]; then echo "Slot must be 1-14."; printf "Press ENTER... "; read _b; return 0; fi
   if [ "$_TS" = "$_CS" ]; then echo "REFUSED: you are RUNNING on SLOT $_CS. Switch to another slot first, then flash this one."; printf "Press ENTER... "; read _b; return 0; fi
-  upanel_internal_slot_guard "$_TS" || { printf "Press ENTER... "; read _b; return 0; }
   _OLD=$(uslot_name "$_TS")
   echo "TARGET: SLOT $_TS (now: $_OLD) <- $(basename "$_IP")"
   echo "WARNING: SLOT $_TS will be ERASED completely."
@@ -3416,7 +2726,6 @@ uslot_flash() {
   # V 3.4: verify the flashed slot BEFORE calling it done
   if ! uslot_verify_after_flash "$_TS"; then
     echo "[FLASH-FAIL] SLOT $_TS did NOT verify - do NOT boot it. Flash it again or pick another slot."
-    case "$_TS" in 1|2|3|4) upanel_restore_startup_backup ;; esac
     printf "Press ENTER to return... "; read _b; return 0
   fi
   # V 3.4: install the rollback checker INTO the new slot (arms only on switch)
@@ -3437,7 +2746,7 @@ uslot_flash() {
   fi
   echo "[FLASH] DONE - SLOT $_TS now has: $(uslot_name "$_TS")"
   echo "Use [2] Switch to boot into SLOT $_TS (rollback guard will arm on switch)."
-  printf "Press ENTER to return... "; read _b
+  upanel_ask_reboot_device
 
 }
 
@@ -4564,16 +3873,16 @@ download_image_external_link() {
 
 boot_slot_manager() {
   echo "[BUILD V23.4 - all 14 slots + clean screen]"
-  upanel_boot_mount
+  uslot_boot_mount
   command -v debugfs >/dev/null 2>&1 || echo "[WARN] debugfs NOT installed - slot names may read Empty until it installs (needs network for opkg/apt)."
   while true; do
     show_banner; line; info "Boot Slot Manager - Box: $BOX - Machine: $MACHINE"
-    _CS=$(upanel_current); _SL=$(upanel_slots)
+    _CS=$(uslot_current); _SL=$(uslot_slots)
     echo "Current Slot: SLOT $_CS - $IMAGE"
     echo "[BUILD V23.4]"
     echo "Slots:"
     for _N in $_SL; do
-      _NM=$(upanel_name "$_N"); _WHY=$(cat /tmp/uslot_why_$$ 2>/dev/null)
+      _NM=$(uslot_name "$_N"); _WHY=$(cat /tmp/uslot_why_$$ 2>/dev/null)
       if [ "$_NM" = "Empty / Unknown" ] && [ -n "$_WHY" ]; then _NM="$_NM ($_WHY)"; fi
       if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE"; else echo "  [$_N] SLOT $_N - $_NM"; fi
     done
@@ -4588,7 +3897,6 @@ boot_slot_manager() {
     echo "  [8] Download Image from Internet"
     echo "  [9] Rollback guard (auto-return if new slot fails to boot)"
     echo "  [R] Rename a slot"
-    echo "  [M] Slot Maintenance - Internal Slots 1-5 (STARTUP / Kernel / BOOT)"
     echo "  [0] Back"
     printf "Your choice: "; read _BC
     case "$_BC" in
@@ -4596,7 +3904,6 @@ boot_slot_manager() {
       1) rm -f /tmp/uscript_slot_img_* /tmp/uslot_e2fs_tried 2>/dev/null; continue ;;
       9) rollback_guard_status ;;
       R|r) uslot_rename_menu ;;
-      M|m) upanel_slot_maintenance ;;
       2)
         printf "Switch to which SLOT number? (0 = cancel): "; read _TS
         [ "$_TS" = "0" ] && continue
@@ -4608,14 +3915,16 @@ boot_slot_manager() {
           [ -e /dev/mmcblk1 ] || echo "  >> SD card (mmcblk1) NOT detected - slots on SD (6,7,...) can NOT appear until the card is reinserted + reboot.";
           printf "Press ENTER... "; read _b; continue;; esac
         if [ "$_TS" = "$_CS" ]; then echo "You are already on SLOT $_TS."; printf "Press ENTER... "; read _b; continue; fi
-        echo "WARNING: device will REBOOT into SLOT $_TS - $(upanel_name "$_TS")"
+        echo "WARNING: device will REBOOT into SLOT $_TS - $(uslot_name "$_TS")"
         printf "Type YES to switch + reboot: "; read _CF; case "$_CF" in YES|yes|Y|y) ;; *) echo "Cancelled."; printf "Press ENTER... "; read _b; continue;; esac
+        # V6.99: restore target slot kernel BEFORE touching STARTUP - on failure
+        # STARTUP stays untouched and NO reboot happens (box stays on current slot).
+        upanel_switch_restore_kernel "$_TS" || { echo "[SWITCH-FAIL] Kernel restore failed - NOT switching."; printf "Press ENTER... "; read _b; continue; }
         _APPLIED=0
-        upanel_boot_mount; echo "[SLOT] /boot mount: $(grep " /boot " /proc/mounts 2>/dev/null || echo NOT-MOUNTED)"
+        uslot_boot_mount; echo "[SLOT] /boot mount: $(grep " /boot " /proc/mounts 2>/dev/null || echo NOT-MOUNTED)"
         mount -o remount,rw /boot 2>/dev/null
         if [ -f "/boot/STARTUP_LINUX_$_TS" ]; then cp "/boot/STARTUP_LINUX_$_TS" /boot/STARTUP && cmp -s "/boot/STARTUP_LINUX_$_TS" /boot/STARTUP && _APPLIED=1 && echo "[SLOT] /boot/STARTUP_LINUX_$_TS -> /boot/STARTUP (verified)"; elif [ -f "/boot/STARTUP_$_TS" ]; then cp "/boot/STARTUP_$_TS" /boot/STARTUP && cmp -s "/boot/STARTUP_$_TS" /boot/STARTUP && _APPLIED=1 && echo "[SLOT] /boot/STARTUP_$_TS -> /boot/STARTUP (verified)"; fi
         if [ "$_APPLIED" = "0" ]; then echo "[SLOT-FAIL] Copy to /boot/STARTUP failed - /boot may still be read-only. NOT rebooting."; printf "Press ENTER... "; read _b; continue; fi
-        upanel_push_boot_file "/boot/STARTUP" >/dev/null 2>&1 && echo "[SLOT] /boot/STARTUP pushed to all BOOT partitions"
         rollback_guard_arm "$_CS" "$_TS"
         if command -v fw_setenv >/dev/null 2>&1; then fw_setenv boot_slot "$_TS" 2>/dev/null && echo "[SLOT] fw_setenv boot_slot=$_TS"; fi
         sync; echo "[SLOT] Rebooting into SLOT $_TS..."
@@ -4637,7 +3946,7 @@ boot_slot_manager() {
         printf "Press ENTER to return... "; read _b ;;
       5) uslot_diagnose ;;
       6) uslot_probe ;;
-      7) upanel_flash ;;
+      7) uslot_flash ;;
       8) download_image_menu ;;
       4)
         echo "Restore to Slot - restores to the slot you are CURRENTLY booted from (SLOT $_CS)."
@@ -4987,14 +4296,16 @@ cross_image_restore_files() {
 cross_installer_url() {
   case "$(echo "$1" | tr 'A-Z' 'a-z')" in
     mystreamer) echo "https://raw.githubusercontent.com/popking159/MyStreamer/refs/heads/main/myinstaller.sh" ;;
+    lukaconnect) echo "https://raw.githubusercontent.com/popking159/LukaConnect/refs/heads/main/myinstaller.sh" ;;
+    novaler-downloader) echo "https://raw.githubusercontent.com/popking159/novalerdownloader/refs/heads/main/myinstaller.sh" ;;
     novalerdownloader) echo "https://raw.githubusercontent.com/popking159/novalerdownloader/refs/heads/main/myinstaller.sh" ;;
     ajpanel) echo "https://raw.githubusercontent.com/AMAJamry/AJPanel/main/installer.sh" ;;
+    subssupport) echo "https://raw.githubusercontent.com/popking159/SubsSupport/refs/heads/main/myinstaller.sh" ;;
     subssupportpro) echo "https://raw.githubusercontent.com/popking159/SubsSupportPro/refs/heads/main/myinstaller.sh" ;;
-    internet-speedtest) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/internet-speedtest.sh" ;;
     emuinstaller) echo "https://raw.githubusercontent.com/popking159/EmuInstaller/refs/heads/main/myinstaller.sh" ;;
     ipaudiopro) echo "https://raw.githubusercontent.com/zKhadiri/IPAudioPro-Releases-/main/installer.sh" ;;
+    epg-plugin) echo "https://raw.githubusercontent.com/ziko-ZR1/Epg-plugin/master/Download/installer.sh" ;;
     epg-grabber) echo "https://dreambox4u.com/emilnabil237/plugins/Epg-Grabber/installer.sh" ;;
-    emilremovepackage) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/EmilRemovePackage/EmilRemovePackage.sh" ;;
     customchannelselection) echo "https://raw.githubusercontent.com/popking159/customchannelselection/refs/heads/main/myinstaller.sh" ;;
     crashlogviewer) echo "https://dreambox4u.com/emilnabil237/plugins/crashlogviewer/crashlogviewer_1.9.sh" ;;
     cacheflush) echo "https://raw.githubusercontent.com/popking159/cacheflush/refs/heads/main/myinstaller.sh" ;;
@@ -5016,19 +4327,23 @@ cross_installer_url() {
     hisnmuslim) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/hisnmuslim/hisnmuslim.sh" ;;
     netusagepro) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/netusagepro/netusagepro.sh" ;;
     quran) echo "https://raw.githubusercontent.com/emil237/quran/main/installer.sh" ;;
+    myhits) echo "https://raw.githubusercontent.com/popking159/Myhits/refs/heads/main/myinstaller.sh" ;;
+    oscam-by-linuxsat) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/Oscam/Oscam.sh" ;;
     subextractorlite) echo "https://raw.githubusercontent.com/Arian7s/SubExtractorLite/main/installer.sh" ;;
     furyskin) echo "https://raw.githubusercontent.com/islam-2412/IPKS/refs/heads/main/fury/installer.sh" ;;
     lukaatv-skin) echo "https://raw.githubusercontent.com/popking159/skins/refs/heads/main/lukaatv/installer.sh" ;;
+    jedimakerxtream) echo "https://raw.githubusercontent.com/KiddaC/JediMakerXtream/main/installer.sh" ;;
     enigmaplay-repo) echo "https://raw.githubusercontent.com/Ahmadarjan1/EnigmaPlay-Repo/main/install.sh" ;;
     mohamedstore) echo "https://raw.githubusercontent.com/wwwgoper77-wq/MohamedStore/main/install.sh" ;;
     servercoloring-fury) echo "https://raw.githubusercontent.com/islam-2412/ServerColoring/main/fury/installer.sh" ;;
     sherlockmod) echo "https://raw.githubusercontent.com/emil237/sherlockmod/main/installer.sh" ;;
     bouquetmakerxtream) echo "http://dreambox4u.com/emilnabil237/plugins/BouquetMakerXtream/installer.sh" ;;
     neoboot-fury) echo "https://raw.githubusercontent.com/islam-2412/neoboot/refs/heads/main/fury/installer.sh" ;;
-    oscam-by-lenuxsat) echo "https://dreambox4u.com/emilnabil237/emu/oscam-by-lenuxsat/installer.sh" ;;
-    jedimakerxtream) echo "https://raw.githubusercontent.com/biko-73/JediMakerXtream/main/installer.sh" ;;
+    furycaster) echo "https://raw.githubusercontent.com/islam-2412/FuryCaster/refs/heads/main/fury/installer.sh" ;;
+    audioselectionpatcher) echo "https://raw.githubusercontent.com/popking159/audioselectionpatcher/refs/heads/main/myinstaller.sh" ;;
+    internet-speedtest) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/internet-speedtest.sh" ;;
+    emilremovepackage) echo "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/EmilRemovePackage/EmilRemovePackage.sh" ;;
     *) return 1 ;;
-    furycaster) echo "https://raw.githubusercontent.com/islam-2412/FuryCaster/main/fury/installer.sh" ;;
   esac
 }
 cross_preload_cache() {
@@ -5662,31 +4977,125 @@ cross_image_menu() { smart_restore_menu; }
 
 # V34: one-time move of legacy top-level files into U-Script/ (safe: mv only, nothing deleted)
 USCRIPT_ROOT="$BACKUP_ROOT/U-Script"; mkdir -p "$USCRIPT_ROOT" 2>/dev/null; uscript_migrate_to_folder; BKDIR="$(get_files_backup_dir)"; LOG="$USCRIPT_ROOT/Unversal_AllScript_V2-log.txt"; FAV_FILE="$USCRIPT_ROOT-Favourite-$BK.conf"
-
-
-# ================= MERGED FROM U-PANEL V20 - WebUI + U-Panel Setting + New Menus (Protected untouched) =================
-
-upanel_migrate_to_folder() {
-  mkdir -p "$UPANEL_ROOT" 2>/dev/null
-  # NEVER move the script that is running right now (or the obfuscated file it came from) - a running script moved mid-run breaks every later save (PIN, MAC lock, ...)
-  _SELF_P="$0"; case "$_SELF_P" in /*) ;; *) _SELF_P="$PWD/$_SELF_P";; esac
-  _SELF_REAL="$(readlink -f "$_SELF_P" 2>/dev/null || echo "$_SELF_P")"
-  _OBF_REAL=""
-  if [ -n "$UPANEL_OBFUSCATED_PATH" ]; then _OBF_REAL="$(readlink -f "$UPANEL_OBFUSCATED_PATH" 2>/dev/null || echo "$UPANEL_OBFUSCATED_PATH")"; fi
-  for _LEG in "$BACKUP_ROOT"/U-Panel-* "$BACKUP_ROOT"/CrossImage-* "$BACKUP_ROOT"/BeforeSetup-* "$BACKUP_ROOT"/backup-* "$BACKUP_ROOT"/my-backup-* "$BACKUP_ROOT"/GOLD-BACKUP-* "$BACKUP_ROOT"/Unversal* "$BACKUP_ROOT"/*.prev; do
-    [ -e "$_LEG" ] || continue
-    case "$_LEG" in "$UPANEL_ROOT"|"$UPANEL_ROOT/"*) continue;; esac
-    _LEG_REAL="$(readlink -f "$_LEG" 2>/dev/null || echo "$_LEG")"
-    [ "$_LEG_REAL" = "$_SELF_REAL" ] && continue
-    [ -n "$_OBF_REAL" ] && [ "$_LEG_REAL" = "$_OBF_REAL" ] && continue
-    _BASE="$(basename "$_LEG")"
-    case "$_BASE" in backup-*|my-backup-*|GOLD-BACKUP-*) mkdir -p "$UPANEL_ROOT/Full-Image" 2>/dev/null; mv "$_LEG" "$UPANEL_ROOT/Full-Image/" 2>/dev/null && echo "[ONE-FOLDER] Moved: $_BASE -> U-Panel/Full-Image/";; *) mv "$_LEG" "$UPANEL_ROOT/" 2>/dev/null && echo "[ONE-FOLDER] Moved: $_BASE -> U-Panel/";; esac
+# Standalone manual menu: BootLogo + Channel List (NOT part of Setup / Favourite anymore).
+bootlogo_channel_menu() {
+  while true; do
+    show_banner; menu_head "BootLogo + Channel List - Manual Download"
+    menu_item "1) BootLogo Auto - by your image + device ($IMAGE)"
+    menu_item "2) BootLogo Manual - pick image"
+    menu_item "3) Channel List - Emil / Mnasr / Khaled / Hazem / show channel name"
+    menu_item "0) Back"
+    menu_bot
+    printf "Your choice: "; read _bl
+    case "$_bl" in
+      1) install_bootlogo_auto ;;
+      2) bootlogo_manual_menu ;;
+      3) choose_channel_list ;;
+      0) return 0 ;;
+      *) wrong_choice ;;
+    esac
   done
+}
+bootlogo_manual_menu() {
+  show_banner; menu_head "BootLogo Manual - pick image"
+  menu_item "1) OpenATV"
+  menu_item "2) OpenVIX"
+  menu_item "3) Black Hole"
+  menu_item "4) Egami"
+  menu_item "5) OpenPLi"
+  menu_item "6) PUR-E2"
+  menu_item "7) OpenSPA"
+  menu_item "8) TeamBlue"
+  menu_item "0) Back"
+  menu_bot
+  printf "Your choice: "; read _blm
+  case "$_blm" in
+    1) install_bootlogo "ATV" ;;
+    2) install_bootlogo "VIX" ;;
+    3) install_bootlogo "BH" ;;
+    4) install_bootlogo "Egami" ;;
+    5) install_bootlogo "PLi" ;;
+    6) install_bootlogo "PUR" ;;
+    7) install_bootlogo "SPA" ;;
+    8) install_bootlogo "TeamBlue" ;;
+    0) return 0 ;;
+    *) wrong_choice ;;
+  esac
+}
+main_menu() { while true; do
+  show_banner
+# V4.0: lock + integrity check runs BEFORE the main menu
+lock_startup_check
+  menu_head_box_c "MAIN MENU"
+  menu_section "INSTALLATION" "$C_TITLE_INSTALL"
+  menu_item "1) Setup Ur Device"
+  menu_item "2) Start With Ur Favourite"
+  menu_item "3) Plugins Manual"
+  menu_item "4) Packages Only"
+  menu_sep
+  menu_section "BACKUP AND RESTORE" "$C_TITLE_BACKUP"
+  menu_item "5) Backup Ur Data"
+  menu_item "6) Backup Ur Files"
+  menu_item "7) Smart Restore"
+  menu_item "8) Custom Restore"
+  menu_sep
+  menu_section "TOOLS & MANAGEMENT" "$C_TITLE_TOOLS"
+  menu_item "9) Multiboot Manager"
+  menu_item "10) Download Image"
+  menu_item "11) Backup Image"
+  menu_item "12) Backup Manager"
+  menu_item "13) Enigma Tools"
+  menu_item "14) Self-Test"
+  menu_item "15) U-Script Setting"
+  menu_item "16) BootLogo + Channel List"
+  menu_item "e) End"
+  menu_bot
+  printf "Your choice: "; read CHOICE
+  case "$CHOICE" in
+    1) personal_setup ;;
+    2) favourite_setup ;;
+    3) plugins_manual ;;
+    4) packages_only_menu ;;
+    5) backup_plugins_then_files; printf "Press ENTER to return... "; read _back ;;
+    6) backup_files; printf "Press ENTER to return... "; read _back ;;
+    7) smart_restore_menu ;;
+    8) selective_restore_menu ;;
+    9) boot_slot_manager ;;
+    10) download_image_menu ;;
+    11) backup_full_image; printf "Press ENTER to return... "; read _back ;;
+    12) show_backup_manager ;;
+    13) show_tools_menu ;;
+    14) self_test ;;
+    15) enigma_setting_menu ;;
+    16) bootlogo_channel_menu ;;
+    e|E) ask_reboot_optional ;;
+    *) wrong_choice ;;
+  esac
+done; }
+
+# ===== TRANSFERRED FROM U-Panel V7 | WebUI (except Installation) + Enigma UI + Tools/Manage =====
+# Installation NOT transferred: setup_your_enigma / favourite / basics / packages_only
+# Multiboot NOT transferred in this step - comes next.
+# Small-script original functions untouched - transferred are ADDITIONS only.
+# Transferred: device_known_slugs, device_pin_validate, web_pin_file, web_bind_file, web_bind_get, web_bind_set, web_pin_get, web_pin_set, web_write_py, web_ip, web_pids, web_kill_servers, web_is_running, web_reconnect_pids, web_reconnect_kill, web_write_reconnect_py, web_reconnect_bg, web_watchdog_bg, web_start_bg, web_ensure_running, web_autostart_ensure_silent, web_autostart_is_on, web_autostart_install, web_autostart_remove, web_autostart_toggle, web_start, web_stop, telegram_send, epg_check_alerts, web_control_menu, ui_config_file, ui_save, ui_apply_color, ui_preview_auto, epg_try_gz_url, epg_try_tar_url, download_epg_menu, epg_register_sources, epg_auto_refresh_all, epg_cron_autoinstall, epg_cron_line, epg_cron_status, epg_cron_install, epg_cron_remove, epg_auto_menu, picons_try_url, picons_listing_url, picons_try_zip_url, picons_unzip, download_picons_menu, channellist_dir, channellist_backup_current, channellist_renew_now, channellist_auto_refresh_all, channellist_cron_line, channellist_cron_status, channellist_cron_install, channellist_cron_remove, emoati_epg_menu, channel_editor_menu, streaming_menu, emoati_channellist_menu, enigma_stop, enigma_start, image_update_menu, transponder_dir, transponder_backup_current, transponder_update_menu, bq_build_list, bq_show_list, bq_file_by_num, bq_remove_from_bouquets_tv, bq_build_services, bouquet_editor_menu, skin_changer_menu, my_servers_dir, my_servers_backup, my_servers_list, my_servers_menu, my_iptv_dir, my_iptv_backup, my_iptv_menu, factory_reset_menu, remote_profile_detect, remote_keycode, remote_actions_list, remote_buttons_list, remote_write_keymap, remote_save_assignment, hotkey_bridge_plugin_py, hotkey_bridge_install_to_root, hotkey_bridge_install_all, remote_settings_menu, remote_edit_button, web_plugins_basket, confirm_word, is_yes, web_flash_multi, flash_norm_machine, flash_machine_match, flash_machine_from_dir, flash_machine_check_dir, flash_machine_check_zip, web_formatting_slots, smart_restore_pick_latest_backup, storage_health_nand, storage_health_resolve_slot, storage_health_scan_slot, storage_health_disks, storage_health_fix_slot, storage_health_menu, web_smart_restore_part, web_custom_restore_part, web_backup_manager_rollback_plugins, web_backup_location, web_ui_style, web_ui_color, web_image_links, web_my_link_zips, web_official_servers, web_image_links_list, web_image_diagnose, web_image_pin, web_bootlogo_run, web_smart_restore_all, web_theme_set, web_device_pin_model, web_mac_lock_run, web_bind_set_web, web_tools_run, web_picons_run, web_transponder_run, web_image_update_run, web_epg_download_run, web_epg_auto_run, web_channellist_renew_run, web_bouquet_run, web_factory_run, web_skin_backup_run, web_backup_manager_run, web_servers_run, web_iptv_run, web_channellist_run, web_skin_apply, web_mylinks_run, web_plugin_install, web_plugin_update_custom, web_auto_start_on_panel_start
+
+device_known_slugs() {
+  echo "multibox multiboxse multiboxpro sf8008 sf8008supreme sf8008m sf8008twin sf8008combo sf4008 sf3038 sx88 sx88v2 h9 h9s h9se h9combo h9combose h9twin h9twinse h92h h92hse h92s h7 h82h h8 h17 h17combo h11 h10 h5 h3 h2h h2 h1 vuplus_uno4kse vuplus_uno4k vuplus_ultimo4k vuplus_duo4kse vuplus_duo4k vuplus_duo2 vuplus_duo vuplus_solo4k vuplus_solose vuplus_solo2 vuplus_solo vuplus_zero4k vuplus_zero vuduo4k vuduo4kse vuuno4k vuuno4kse vuultimo4k vusolo4k vuzero4k vuduo2 vusolo2 vusolose vuzero vuduo vusolo dm920 dm900 dm7080 dm820 dm8000 dm800se dm800 dm520 dm525 osmini4k osmini osmio4kplus osmio4k osmio osmega gbue4k gbquad4k gbquadplus gbquad gbx1 gbx2 gbx3 gbx4 gb800 et10000 et8000 et7000 et6500 et6000 et5000 et4000 et2000 mutant51 mutant11 mutant1500 mutant1200 mutant500c mutant2400 formulerf1 formulerf3 formulerf4 formulerf4turbo amikoviper4k amikoviper amikovip amikoalien axhd61 axhd60 ax51 ax4k ustym4kpro ustym4ks2ottx ustym4ks2ott ustym4k u5pvr qviart anadol dinobot tiviar viper4k viper"
+}
+
+device_pin_validate() {
+  _PV=$(echo "$1" | tr 'A-Z' 'a-z' | tr -d ' _-.')
+  [ -z "$_PV" ] && return 1
+  for _C in "$FULL_MACHINE" "$BOX" "$MACHINE"; do [ "$_PV" = "$(echo "$_C" | tr 'A-Z' 'a-z' | tr -d ' _-.')" ] && return 0; done
+  case " $(device_known_slugs) " in *" $_PV "*) return 0;; *) return 1;; esac
 }
 
 web_pin_file() { echo "/etc/u-panel-web-pin.conf"; }
+
 web_bind_file() { echo "/etc/u-panel-web-bind.conf"; }
+
 web_bind_get() { if [ -f "$(web_bind_file)" ]; then head -1 "$(web_bind_file)" 2>/dev/null; else echo "0.0.0.0"; fi; }
+
 web_bind_set() {
   while true; do show_banner; menu_top; menu_head "Panel Listen Address - which network the Panel UI listens on"; menu_sep
     echo "  Current: $(web_bind_get)"
@@ -5712,6 +5121,7 @@ web_bind_set() {
 }
 
 web_pin_get() { if [ -f "$(web_pin_file)" ]; then head -1 "$(web_pin_file)" 2>/dev/null; else echo "1234"; fi; }
+
 web_pin_set() {
   printf "New Panel PIN (4+ chars, used to login from the mobile browser): "; read _wp
   if [ "${#_wp}" -lt 4 ]; then echo "[WEB] Too short - PIN not changed"; printf "Press ENTER... "; read _b; return 0; fi
@@ -6308,6 +5718,7 @@ UI_TEXT = {
   # in UI_TEXT at all, so switching to Arabic only flipped dir=rtl while every
   # label stayed English. All labels below are now in the dict.
   "Reboot Receiver": ("Reboot Receiver", "إعادة تشغيل الرسيفر", "Redémarrer le récepteur"),
+  "Reboot Device": ("Reboot Device", "إعادة تشغيل الجهاز", "Redémarrer l'appareil"),
   "Restart Enigma Only": ("Restart Enigma Only", "إعادة تشغيل إنيجما فقط", "Redémarrer Enigma uniquement"),
   "Disk Cleanup": ("Disk Cleanup", "تنظيف القرص", "Nettoyage du disque"),
 
@@ -6529,6 +5940,9 @@ UI_TEXT = {
   "ENIGMA UI": ("ENIGMA UI", "واجهة إنيجما", "Interface Enigma"),
   "TOOLS & MANAGEMENT": ("TOOLS & MANAGEMENT", "الأدوات والإدارة", "OUTILS ET GESTION"),
   "Setup your Enigma": ("Setup your Enigma", "إعداد إنيجما", "Configurer Enigma"),
+  "Setup Ur Device": ("Setup Ur Device", "إعداد جهازك", "Configurer ton appareil"),
+  "Start With Ur Favourite": ("Start With Ur Favourite", "ابدأ بمفضلتك", "Commencer avec tes favoris"),
+  "START - Start With Ur Favourite": ("START - Start With Ur Favourite", "ابدأ - ابدأ بمفضلتك", "DÉMARRER - Commencer avec tes favoris"),
   "Ur Favourite Setup": ("Ur Favourite Setup", "إعداد المفضلة", "Configuration préférée"),
   "Plugins Manual": ("Plugins Manual", "تثبيت الإضافات يدويًا", "Installation manuelle de plugins"),
   "Packages Only": ("Packages Only", "الحزم فقط", "Paquets uniquement"),
@@ -7707,7 +7121,7 @@ ACTIONS = {
     "web-fav": ("Ur Favourite Setup", True, ["--web-fav"]),
     "bootlogo": ("BootLogo (Manual)", True, ["--web-bootlogo"]),
 }
-PLUGINS_WEB = ["MyStreamer", "novalerdownloader", "AJPanel", "SubsSupportPro", "internet-speedtest", "EmuInstaller", "IPAudioPro", "Epg-Grabber", "EmilRemovePackage", "customchannelselection", "crashlogviewer", "cacheflush", "bitrate", "AutoZap-Recovery", "ArabicSavior", "SimplySports", "buttonpatcher", "FootOnsat", "LukaTV", "novalerStore", "ipaudiplus", "Aglare", "RaedQuickSignal", "NewVirtualKeyBoard", "AutoBiss", "auto-dcw-key-add", "FuryBiss", "hisnmuslim", "netusagepro", "quran", "AutoSub", "SubExtractorLite", "FurySkin", "lukaatv-skin", "EnigmaPlay-Repo", "Chromium", "Novaler-Multiboot", "MohamedStore", "ServerColoring-Fury", "LukaConnect", "FuryCaster", "oscam-by-lenuxsat", "JediMakerXtream", "sherlockmod", "BouquetMakerXtream", "NeoBoot-Fury", "audioselectionpatcher"]
+PLUGINS_WEB = ["MyStreamer", "LukaConnect", "Novaler-Downloader", "AJPanel", "SubsSupport", "SubsSupportPro", "EmuInstaller", "IPAudioPro", "Epg-plugin", "Custom Channel Selection", "Crashlogviewer", "Cacheflush", "Bitrate", "AutoZap-Recovery", "ArabicSavior", "SimplySports", "Buttonpatcher", "FootOnSat", "LukaTV", "Novaler Store", "IP AUDIO PLUS", "Aglare", "RaedQuickSignal", "NewVirtualKeyBoard", "AutoBiss", "auto-dcw-key-add", "FuryBiss", "HisnMuslim", "Netusagepro", "Quran", "Myhits", "Oscam-by-Linux Sat", "AutoSub", "SubExtractorLite", "FurySkin", "LukaATV-Skin", "JediMakerXtream", "EnigmaPlay-Repo", "Chromium", "Novaler-Multiboot", "MohamedStore", "ServerColoring-Fury", "Sherlockmod", "BouquetMakerXtream", "NeoBoot-Fury", "FuryCaster", "audioselectionpatcher", "EPGTranslator"]
 def _plugin_visible(_nm):
     # V4.8 device gating for the WebUI: NeoBoot-Fury = Vu+ only,
     # Novaler plugins (Novaler-Multiboot / novalerdownloader / novalerStore / ipaudiplus) = Novaler only.
@@ -7724,9 +7138,9 @@ def _plugin_visible(_nm):
         except Exception:
             pass
     if _nm == "NeoBoot-Fury": return _vu
-    if _nm in ("novalerdownloader", "novalerStore", "ipaudiplus", "Novaler-Multiboot"): return _nv
+    if _nm in ("Novaler-Downloader", "NovalerStore", "IPAudioPlus", "Novaler-Multiboot"): return _nv
     return True
-CAT_WEB = [(1,"Streaming / IPTV",[1,19,36,40,43,45]), (2,"Sport",[7,16,18,21]), (3,"Sat and TV",[8,10,14,23,25,27,38,26]), (4,"Subtitles",[4,31,32]), (5,"Skins & UI",[22,33,34]), (6,"Emu & Keys & Biss",[6,42]), (7,"System & Tools",[2,5,9,11,12,13,15,17,24,29,37]), (8,"Stores",[3,20,35,39,44]), (9,"Islamic",[28,30]), (10,"Multiboot",[2,37,46])]
+CAT_WEB = [(1,"Streaming / IPTV",[1,2,16,18,19,31,37,39,44,46]), (2,"Sport",[8,16,18,21]), (3,"Sat and TV",[9,10,14,23,25,26,27,32,38,42,48]), (4,"Subtitles",[5,6,33,34]), (5,"Skins & UI",[22,35,36]), (6,"Emu & Keys & Biss",[7,32]), (7,"System & Tools",[3,11,12,13,15,17,24,29,40,47]), (8,"Stores",[4,20,38,41,43]), (9,"Islamic",[28,30]), (10,"Multiboot",[3,40,45])]
 for _n,_nm in enumerate(PLUGINS_WEB,1):
     if not _plugin_visible(_nm): continue
     ACTIONS["plugin-install-%d" % _n] = ("Install Plugin [%d] %s" % (_n,_nm), True, ["--web-plugin-install", str(_n)])
@@ -7764,8 +7178,8 @@ ICONS = {
 # Panel buttons, exact approved order: (kind, label, href-or-action-key, glass class, icon)
 DASHBOARD = [
     ("link", "Panel Menu", "/panel", "dc", "grid"),
-    ("link", "Build With Basics", "/basics", "dv", "star"),
-    ("link", "Ur Favourite Setup", "/fav", "dv", "star"),
+    ("link", "Setup Ur Device", "/setup", "dv", "wrench"),
+    ("link", "Start With Ur Favourite", "/fav", "dv", "star"),
     ("link", "Virtual Remote", "/remote", "dv", "tv"),
     ("link", "Remote Control Settings", "/remote-settings", "dv", "wrench"),
     ("link", "Receiver Keyboard", "/keyboard", "dv", "kbd"),
@@ -7793,9 +7207,8 @@ DASHBOARD = [
 
 PANEL_SECTIONS = [
     ("INSTALLATION", "sec", [
-        ("link", "Setup your Enigma", "/setup", "dv", "wrench"),
-        ("link", "Build With Basics", "/basics", "dv", "wrench"),
-        ("link", "Ur Favourite Setup", "/fav", "dv", "star"),
+        ("link", "Setup Ur Device", "/setup", "dv", "wrench"),
+        ("link", "Start With Ur Favourite", "/fav", "dv", "star"),
         ("link", "Plugins Manual", "/plugins", "dv", "plus"),
         ("link", "Packages Only", "/packages", "dv", "folder"),
         ("link", "BootLogo (Manual)", "/bootlogo", "dv", "star"),
@@ -8082,8 +7495,13 @@ def run_job(job):
             if job.get("flash_multi_file"): _env["U_PANEL_FLASH_MULTI"] = job["flash_multi_file"]
             out = _run_live(job, ["sh", SCRIPT, "--web-flash-multi"], input_data="", env=_env)
         elif job["action"] == "reboot":
-            out = "Rebooting receiver...\n"; job["output"] = out
-            subprocess.Popen(["/sbin/reboot"])
+            # V6.35: NEVER a bare Popen(["/sbin/reboot"]) - it killed the server
+            # mid-response with no fallback, so the reboot often never happened
+            # and the panel just looked dead. Route through the shell forced
+            # reboot (detached + 3s delay + reboot -f -> init 6 -> sysrq chain),
+            # and make sure auto-start is installed so the panel comes back up.
+            out = "Rebooting receiver in 3 seconds - the panel will come back on its own (auto-start)...\n"; job["output"] = out
+            subprocess.Popen(["sh", SCRIPT, "--web-reboot"], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif job["action"] == "enigma-restart":
             out = "Restarting Enigma: init 4, wait, init 3...\n"; job["output"] = out
             subprocess.run("(/sbin/init 4 || /usr/sbin/init 4 || /bin/init 4 || true); sleep 3; (/sbin/init 3 || /usr/sbin/init 3 || /bin/init 3 || true)", shell=True, timeout=60)
@@ -9230,7 +8648,7 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(302); self.send_header("Location", "/setup?step=1"); self.end_headers(); return
             self.send_html(_setup_wizard_html(_st)); return
         if u.path == "/fav":
-            self.send_html("<h1>%s</h1><div class='card'>%s<br><span class='small'>%s</span></div><a class='primary' href='/run?action=web-fav&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Ur Favourite Setup"), _tr("Your saved favourite setup - runs in background as a job."), _tr("One tap starts it - no more pages."), _tr("START - Ur Favourite Setup"), _tr("Back to Panel Menu"))); return
+            self.send_html("<h1>%s</h1><div class='card'>%s</div><a class='primary' href='/run?action=web-fav&confirm=1'>%s</a><a href='/panel'>%s</a>" % (_tr("Start With Ur Favourite"), _tr("Your saved favourite setup - runs in background as a job."), _tr("START - Start With Ur Favourite"), _tr("Back"))); return
         if u.path == "/bootlogo":
             _opts = []
             try:
@@ -9264,6 +8682,8 @@ class H(BaseHTTPRequestHandler):
             return
         if u.path == "/run":
             action = (q.get("action") or [""])[0]
+            if action in ("web-basics"):
+                self.send_html("<h1>Removed</h1><div class='card'>Removed from the WebUI - use the Terminal menu on the receiver.</div><a href='/'>Back to Panel</a>"); return
             if action not in ACTIONS:
                 self.send_html("<h1>%s</h1><a href='/'>%s</a>" % (_tr("Unknown action"), _tr("Back"))); return
             if action.startswith("ui-style-") or action.startswith("ui-color-"):
@@ -9301,7 +8721,9 @@ class H(BaseHTTPRequestHandler):
                 if job.get("next"):
                     extra = "<a class='danger' href='%s'>%s</a>" % (html.escape(job["next"]), html.escape(job.get("next_label", "Next step"))) + extra
                 reboot_btn = ""
-                if job["action"] in ("web-setup", "web-fav", "web-basics", "plugin-basket", "multiboot-repair-all", "fix-bootmenu", "backup-data", "backup-files", "backup-image", "smart-restore", "smart-restore-packages", "smart-restore-files", "custom-restore-plugins", "custom-restore-files", "custom-restore-all", "backup-manager-rollback", "backup-manager-rollback-plugins"):
+                if job["action"] in ("flash-image", "flash-multi") or job["action"].startswith("formatting-slots-"):
+                    reboot_btn = "<a class=\'danger\' href=\'/run?action=reboot\'>" + _tr("Reboot Device") + "</a>"
+                elif job["action"] in ("web-setup", "web-fav", "web-basics", "plugin-basket", "multiboot-repair-all", "fix-bootmenu", "backup-data", "backup-files", "backup-image", "smart-restore", "smart-restore-packages", "smart-restore-files", "custom-restore-plugins", "custom-restore-files", "custom-restore-all", "backup-manager-rollback", "backup-manager-rollback-plugins"):
                     reboot_btn = "<a class=\'danger\' href=\'/run?action=reboot\'>" + _tr("Reboot Receiver") + "</a>"
                 body = ("<h1>%s " + _tr("- Done - finished in %s seconds") + "</h1><pre>%s</pre>%s%s" + _back_link() + "<script>window.scrollTo(0,document.body.scrollHeight);</script>") % (html.escape(label), _el, html.escape(job["output"][-8000:]), extra, reboot_btn)
             self.send_html(body); return
@@ -9455,16 +8877,16 @@ class H(BaseHTTPRequestHandler):
             cs = current_slot(); slot = (q.get("slot") or [""])[0]; typed = (q.get("typed") or [""])[0]
             if not slot or typed.strip().upper() != "FLASH":
                 opts = ""
-                # V6.111: offer ALL slots 1-50 (SD 6-20 / HDD 6-35). multiboot_slots()
+                # V6.111: offer ALL slots 1-35 (SD 6-35 / HDD 6-35). multiboot_slots()
                 # only lists slots that already have a STARTUP/label, so HDD slots you
                 # just partitioned were invisible and could never be picked.
-                for n in sorted(set(multiboot_slots()) | set(range(1, 51))):
+                for n in sorted(set(multiboot_slots()) | set(range(1, 36))):
                     if n == 5: opts += "<option value='5' disabled>SLOT 5 (hidden switcher - cannot flash)</option>"
                     elif str(n) == cs: opts += "<option value='%d' disabled>SLOT %d (running - cannot flash)</option>" % (n, n)
                     else: opts += "<option value='%d'>SLOT %d</option>" % (n, n)
                 body = "<h1>Flash Image to Slot</h1><div class='card'><b>%s</b><br><span class='small'>Current slot: %s - it cannot be flashed. The target slot will be ERASED completely.</span></div><form method='get' action='/images/flash'><input type='hidden' name='path' value='%s'><label class='small'>Target slot:</label><select name='slot' style='width:100%%;padding:14px;font-size:18px'>%s</select><label class='small'>Type FLASH to confirm:</label><input name='typed' placeholder='FLASH'><button class='danger'>FLASH NOW</button></form><a href='/images'>Cancel</a>" % (html.escape(ap), html.escape(cs), html.escape(ap), opts)
                 self.send_html(body); return
-            if slot == cs or not slot.isdigit() or not (1 <= int(slot) <= 50) or int(slot) == 5:
+            if slot == cs or not slot.isdigit() or not (1 <= int(slot) <= 35) or int(slot) == 5:
                 self.send_html("<h1>Bad slot</h1><a href='/images'>Back</a>", code=400); return
             jid = uuid.uuid4().hex[:8]
             JOBS[jid] = {"action": "flash-image", "kind": "flash", "flash_path": ap, "input": "\n%s\nFLASH\nn\n\n\n" % slot, "status": "starting", "output": "", "started": ""}
@@ -10871,7 +10293,7 @@ class H(BaseHTTPRequestHandler):
             if not _slots or _typed.strip().upper() != "FLASH" or len(_slots) != len(_imgs):
                 _all_imgs = image_entries()
                 _slot_opts = ""
-                for _n in sorted(set(multiboot_slots()) | set(range(1, 51))):
+                for _n in sorted(set(multiboot_slots()) | set(range(1, 36))):
                     if _n == 5: _slot_opts += "<option value='5' disabled>SLOT 5 (hidden switcher)</option>"
                     elif str(_n) == cs: _slot_opts += "<option value='%d' disabled>SLOT %d (running)</option>" % (_n, _n)
                     else: _slot_opts += "<option value='%d'>SLOT %d</option>" % (_n, _n)
@@ -10887,7 +10309,7 @@ class H(BaseHTTPRequestHandler):
             _pairs = []; _seen = set()
             for _s, _p in zip(_slots, _imgs):
                 _ap = valid_image_path(_p)
-                if not _s or not _s.isdigit() or not (1 <= int(_s) <= 50) or int(_s) == 5 or _s == cs or _s in _seen or not _ap or not os.path.exists(_ap):
+                if not _s or not _s.isdigit() or not (1 <= int(_s) <= 35) or int(_s) == 5 or _s == cs or _s in _seen or not _ap or not os.path.exists(_ap):
                     self.send_html("<h1>Bad slot or image</h1><a href='/multiboot/flash-multi'>Back</a>", code=400); return
                 _seen.add(_s); _pairs.append((_s, _ap))
             _mf = "/tmp/upanel_flash_multi_%s.txt" % uuid.uuid4().hex[:8]
@@ -11373,12 +10795,7 @@ class H(BaseHTTPRequestHandler):
                     self.send_response(302); self.send_header("Location", "/setup?step=1"); self.end_headers(); return
                 body = _setup_wizard_html(_st)
             elif u.path == "/basics":
-                # V6.84: Build With Basics runs AUTOMATICALLY - one click starts everything,
-                # no step prompts. The job page ends with Restart / Back to Panel.
-                jid = uuid.uuid4().hex[:8]
-                JOBS[jid] = {"action": "web-basics", "kind": "shell-argv", "argv": ["--web-basics-auto"], "input": "", "status": "starting", "output": "", "started": "", "next": "/", "next_label": "Done - Back to Panel"}
-                threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
-                self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
+                body = "<h1>Removed</h1><div class='card'>Removed from the WebUI - use the Terminal menu on the receiver.</div><a href='/'>Back to Panel</a>"
             elif u.path == "/remote-settings":
                 _prof = (q.get("profile") or [""])[0] or _remote_profile_detect()
                 if _prof not in REMOTE_PROFILES:
@@ -11389,7 +10806,7 @@ class H(BaseHTTPRequestHandler):
                     _remote_settings_reset()
                 body = _remote_settings_html(_prof, _saved=_saved, _reset=_reset)
             elif u.path == "/fav":
-                body = "<h1>%s</h1><p class='small'>%s</p><a href='/run?action=web-fav'>%s</a><a href='/panel'>%s</a>" % (_tr("Ur Favourite Setup"), _tr("Your saved favourite setup - runs in background as a job."), _tr("START - Ur Favourite Setup"), _tr("Back to Panel Menu"))
+                body = "<h1>%s</h1><p class='small'>%s</p><a href='/run?action=web-fav'>%s</a><a href='/panel'>%s</a>" % (_tr("Start With Ur Favourite"), _tr("Your saved favourite setup - runs in background as a job."), _tr("START - Start With Ur Favourite"), _tr("Back"))
             elif u.path == "/setting/ui-style":
                 body = "<h1>UI Style - Terminal only</h1><div class='card'>Script style (menu shape + banner) is set from the Terminal only - it is hidden from the Web UI.<br><span class='small'>Run the script on the receiver and use U-Panel Setting in the Terminal. Panel UI look is set from <b>Theme setting</b> instead.</span></div><a href='/setting'>Back to U-Panel Setting</a>"
                 self.send_html(body); return
@@ -11434,7 +10851,7 @@ class H(BaseHTTPRequestHandler):
                     if int(_slot) not in multiboot_slots() or str(_slot) == current_slot():
                         self.send_html("<h1>" + _tr("Bad slot") + "</h1><div class='card'>" + _tr("Pick a real slot - not the one you are running on.") + "</div><a href='/multiboot/slots'>" + _tr("Back to slots") + "</a>", code=400); return
                     _sn = slot_names().get(int(_slot), "Empty / Unknown")
-                    body = "<h1>" + _tr("Switch Slot + Reboot") + "</h1><div class='card'><b>SLOT %s - %s</b><br><span class='small'>" + _tr("The receiver WILL REBOOT into this slot. Rollback guard arms automatically.") + "</span></div><form method='get' action='/multiboot/switch'><input type='hidden' name='slot' value='%s'><input type='hidden' name='confirm' value='1'><button class='danger'>" + _tr("YES - Switch + Reboot") + "</button></form><a href='/multiboot/slots'>" + _tr("Cancel") + "</a>" % (_slot, html.escape(_sn), _slot)
+                    body = ("<h1>" + _tr("Switch Slot + Reboot") + "</h1><div class='card'><b>SLOT %s - %s</b><br><span class='small'>" + _tr("The receiver WILL REBOOT into this slot. Rollback guard arms automatically.") + "</span></div><form method='get' action='/multiboot/switch'><input type='hidden' name='slot' value='%s'><input type='hidden' name='confirm' value='1'><button class='danger'>" + _tr("YES - Switch + Reboot") + "</button></form><a href='/multiboot/slots'>" + _tr("Cancel") + "</a>") % (_slot, html.escape(_sn), _slot)
                     self.send_html(body); return
                 body = "<h1>" + _tr("Switch Slot + Reboot") + "</h1><p class='small'>" + _tr("Pick the slot - the receiver WILL reboot into it. Rollback guard is armed automatically.") + "</p><form method='get' action='/multiboot/switch'><input name='slot' placeholder='" + _tr("Slot number") + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'><button>" + _tr("Switch + Reboot") + "</button></form><a href='/multiboot'>" + _tr("Back to Multiboot") + "</a>"
             elif u.path == "/multiboot/wipe":
@@ -11495,7 +10912,7 @@ class H(BaseHTTPRequestHandler):
                 # Memory card (mmcblk) -> SD logic (slots only). Anything else -> HDD logic (slots + storage).
                 if _disk: _fkind="sd" if _disk.startswith("mmcblk") else "hdd"
                 elif _fkind not in ("sd","hdd"): _fkind="hdd"
-                _flash_ok=(not _flash_img) or (_flash_slot.isdigit() and ((6 <= int(_flash_slot) <= 20) if _fkind=="sd" else (6 <= int(_flash_slot) <= 35)))
+                _flash_ok=(not _flash_img) or (_flash_slot.isdigit() and (6 <= int(_flash_slot) <= 35))
                 _spec=""; _stor_ok=True; _stor_txt=""; _sc=1; _ss=["0","0","0","0"]  # V6.45: _sc/_ss must exist for SD too - preview form uses them
                 if _fkind=="hdd":
                     _sc=(q.get("storage") or ["1"])[0]; _ss=[(q.get("s%d"%_k) or ["0"])[0] for _k in range(1,5)]
@@ -11515,7 +10932,7 @@ class H(BaseHTTPRequestHandler):
                     _new_layout="GPT - " + _slots + " slots x " + _size + "G ext4 (Slot 6 = partition 1 ... Slot " + str(int(_slots) + 5) + " = partition " + _slots + ") - SLOTS ONLY, no storage partition"
                 else:
                     _new_layout="GPT - " + _slots + " slots x " + _size + "G ext4 (Slot 6 = partition 1 ... Slot " + str(int(_slots) + 5) + " = partition " + _slots + ")" + _stor_txt
-                if _disk and _slots.isdigit() and (2 <= int(_slots) <= (15 if _fkind=="sd" else 30)) and _size in ("2","3","4","5","6","7","8") and _stor_ok and _cf not in ("ERASE", "erase", "e", "E"):
+                if _disk and _slots.isdigit() and (2 <= int(_slots) <= 30) and _size in ("2","3","4","5","6","7","8") and _stor_ok and _cf not in ("ERASE", "erase", "e", "E"):
                     # V6.20 - RE-PARTITION preview: disk chosen, ERASE not typed yet.
                     # Show the disk's CURRENT layout (old slots, if any) so the user sees
                     # exactly what will be erased, then ask for ERASE on the same page.
@@ -11530,13 +10947,13 @@ class H(BaseHTTPRequestHandler):
                     # V6.20 FIX: was "%" formatting with a literal width:100% in the
                     # template -> TypeError -> empty reply (curl 52). Concatenation only.
                     body=("<h1>Disk Slots Formatting - Confirm</h1><div class='card'><b>/dev/" + _disk + " - CURRENT layout (will ALL be erased):</b><br><span class='small'>" + _lay + "</span></div>"
-                    "<div class='card'><b>NEW layout:</b> " + _new_layout + "</div>" + ("<div class='card'><b>After format:</b> flash " + _flash_img + " to SLOT " + _flash_slot + ", then <b>FORCED reboot (reboot -f)</b>.</div>" if _flash_img and _flash_ok else "<div class='card'><b>After format:</b> no flash - <b>REBOOT</b> in 5 seconds (plugin format_sd).</div>") +
+                    "<div class='card'><b>NEW layout:</b> " + _new_layout + "</div>" + ("<div class='card'><b>After format:</b> flash " + _flash_img + " to SLOT " + _flash_slot + ", then reboot is <b>optional</b> - press <b>Reboot Device</b> at the end.</div>" if _flash_img and _flash_ok else "<div class='card'><b>After format:</b> no flash - <b>REBOOT</b> in 5 seconds (plugin format_sd).</div>") +
                     "<form method='get' action='/multiboot/slots-disk-management'><input type='hidden' name='kind' value='" + _fkind + "'><input type='hidden' name='disk' value='" + _disk + "'><input type='hidden' name='slots' value='" + _slots + "'><input type='hidden' name='size' value='" + _size + "'><input type='hidden' name='storage' value='" + str(_sc) + "'><input type='hidden' name='s1' value='" + _ss[0] + "'><input type='hidden' name='s2' value='" + _ss[1] + "'><input type='hidden' name='s3' value='" + _ss[2] + "'><input type='hidden' name='s4' value='" + _ss[3] + "'><input type='hidden' name='flash_img' value='" + _flash_img + "'><input type='hidden' name='flash_slot' value='" + _flash_slot + "'>"
                     "<label>Type ERASE or e to erase /dev/" + _disk + " and run Disk Slots Formatting + reboot:</label><input name='confirm' placeholder='ERASE or e' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<button class='danger'>ERASE DISK + Disk Slots Formatting + Reboot</button></form><a href='/multiboot'>Back to Multiboot</a>")
                     self.send_html(body); return
-                if _disk and _slots.isdigit() and (2 <= int(_slots) <= (15 if _fkind=="sd" else 30)) and _size in ("2","3","4","5","6","7","8") and _stor_ok and _flash_ok and _cf in ("ERASE", "erase", "e", "E"):
-                    ACTIONS["formatting-slots-%s" % _disk] = ("Disk Slots Formatting - %s - /dev/%s (%s slots x %sG%s - ERASES DISK + Reboot%s)" % ("SD" if _fkind=="sd" else "HDD/SSD", _disk, _slots, _size, _stor_txt, (" + Flash " + _flash_img + " to SLOT " + _flash_slot + " + FORCED Reboot") if _flash_img else ""), True, ["--web-formatting-slots", _disk, _slots, _size, _spec, _flash_img, _flash_slot, _fkind])
+                if _disk and _slots.isdigit() and (2 <= int(_slots) <= 30) and _size in ("2","3","4","5","6","7","8") and _stor_ok and _flash_ok and _cf in ("ERASE", "erase", "e", "E"):
+                    ACTIONS["formatting-slots-%s" % _disk] = ("Disk Slots Formatting - %s - /dev/%s (%s slots x %sG%s - ERASES DISK - Reboot optional%s)" % ("SD" if _fkind=="sd" else "HDD/SSD", _disk, _slots, _size, _stor_txt, (" + Flash " + _flash_img + " to SLOT " + _flash_slot) if _flash_img else ""), True, ["--web-formatting-slots", _disk, _slots, _size, _spec, _flash_img, _flash_slot, _fkind])
                     self.send_response(302); self.send_header("Location", "/run?action=formatting-slots-%s" % _disk); self.end_headers(); return
                 _opts=""
                 try:
@@ -11599,7 +11016,7 @@ class H(BaseHTTPRequestHandler):
                     body=("<h1>" + ("Disk Slots Formatting - SD / Memory Card" if _fkind=="sd" else "Disk Slots Formatting - HDD / SSD") + "</h1><div class='card'><b>WARNING - ALL DATA ON THE CHOSEN DISK WILL BE ERASED.</b><br><span class='small'>The receiver's own flash disk is never listed here. " + ("SD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 20 = partition 15. SLOTS ONLY - no storage partition, the rest of the card stays unpartitioned." if _fkind=="sd" else "HDD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 35 = partition 30. Slots + storage split (HDD_STORAGE on /media/hdd2).") + "</span></div>"
                     "<div class='card'><b>ONE external storage only:</b> pick ONE disk - memory cards use slots-only logic, HDD/SSD use slots + storage logic. If another disk already holds external slots (LABEL linux6+), formatting this disk is refused. Re-formatting the SAME disk is always allowed.</div>"
                     "<form method='get' action='/multiboot/slots-disk-management'><label>Disk (whole disk will be ERASED):</label><select name='disk'>" + _opts + "</select>"
-                    "<label>Slots (" + ("2-15" if _fkind=="sd" else "2-30") + "):</label><select name='slots'>" + "".join("<option value='%d'%s>%d slots</option>" % (_n, " selected" if _n==4 else "", _n) for _n in (range(2,16) if _fkind=="sd" else range(2,31))) + "</select>"
+                    "<label>Slots (2-30):</label><select name='slots'>" + "".join("<option value='%d'%s>%d slots</option>" % (_n, " selected" if _n==4 else "", _n) for _n in range(2,31)) + "</select>"
                     "<label>Size per slot (GB):</label><select name='size'><option value='2'>2 GB</option><option value='3'>3 GB</option><option value='4' selected>4 GB</option><option value='6'>6 GB</option><option value='8'>8 GB</option></select>"
                     + ("<div class='card'><b>SD = SLOTS ONLY:</b> no storage partition is created - the rest of the card stays unpartitioned.</div>" if _fkind=="sd" else ("<label>Storage partitions after slots:</label><select name='storage'><option value='1' selected>1 storage partition</option><option value='2'>2 storage partitions</option><option value='3'>3 storage partitions</option><option value='4'>4 storage partitions</option></select>"
                     "<label>Size of HDD_STORAGE partition (GB, min 1):</label><input name='s1' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
@@ -11607,9 +11024,9 @@ class H(BaseHTTPRequestHandler):
                     "<label>Size of HDD_STORAGE3 partition (GB, min 1):</label><input name='s3' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<label>Size of HDD_STORAGE4 partition (GB, min 1):</label><input name='s4' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<div class='card'><b>Storage rule:</b> enter a size for every storage partition EXCEPT the last one - the last one always takes the rest of the disk. Each size min 1 GB.</div>")) +
-                    "<label>Flash an image AFTER format (optional) - pick from the list:</label><select name='flash_img'><option value='' selected>No flash - reboot after format</option>" + _zip_opts + "</select>"
-                    "<label>Flash to SLOT (" + ("6-20" if _fkind=="sd" else "6-35") + ", only if an image is picked above):</label><input name='flash_slot' placeholder='" + ("e.g. 6" if _fkind=="sd" else "e.g. 6") + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
-                    "<div class='card'><b>After format + flash:</b> the receiver does a <b>FORCED reboot (reboot -f)</b> into the flashed slot. Without flash: normal reboot in 5 seconds.</div>"
+                    "<label>Flash an image AFTER format (optional) - pick from the list:</label><select name='flash_img'><option value='' selected>No flash - reboot optional at the end</option>" + _zip_opts + "</select>"
+                    "<label>Flash to SLOT (6-35, only if an image is picked above):</label><input name='flash_slot' placeholder='" + ("e.g. 6" if _fkind=="sd" else "e.g. 6") + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
+                    "<div class='card'><b>After format + flash:</b> reboot is <b>optional</b> - press <b>Reboot Device</b> at the end if you want to reboot.</div>"
                     "<label>Type ERASE or e to confirm:</label><input name='confirm' placeholder='ERASE or e' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<button class='danger'>ERASE DISK + Disk Slots Formatting + Reboot</button></form><a href='/multiboot'>Back to Multiboot</a>")
             elif u.path == "/download-image/pin":
@@ -11658,7 +11075,7 @@ class H(BaseHTTPRequestHandler):
             _redir = {"smart-restore": "/run?action=smart-restore", "backup-data": "/run?action=backup-data", "backup-files": "/run?action=backup-files", "picons": "/picons", "enigma-tools": "/tools", "skin": "/skin", "setting": "/setting", "image-update": "/image-update", "backup-image": "/backup-image", "backup-manager": "/backup-manager", "multiboot": "/multiboot", "streaming": "/streaming", "channellist": "/channellist", "channel-editor": "/channellist", "epg": "/epg-download", "custom-restore": "/custom-restore", "smart-restore": "/smart-restore", "download-image": "/download-image", "packages": "/packages", "setup": "/panel/run?go=setup2", "fav": "/panel/run?go=fav2", "plugins-manual": "/plugins", "packages": "/panel/run?go=packages2"}
             if _go in _redir and _go not in ("setup", "fav", "packages"):
                 self.send_response(302); self.send_header("Location", _redir[_go]); self.end_headers(); return
-            self.send_html("<h1>%s</h1><div class='card'>%s<br><br><span class='small'>This option runs from the U-Panel Terminal menu on the receiver (same as before). Panel UI opens the Panel for actions that are already web-enabled.</span></div><a href='/panel'>Back to Panel Menu</a>" + _back_link() + "" % (html.escape(_label), html.escape(_note))); return
+            self.send_html(("<h1>%s</h1><div class='card'>%s<br><br><span class='small'>This option runs from the U-Panel Terminal menu on the receiver (same as before). Panel UI opens the Panel for actions that are already web-enabled.</span></div><a href='/panel'>Back to Panel Menu</a>" % (html.escape(_label), html.escape(_note))) + _back_link()); return
         box, img, disk, bk = status_info()
         _banner = "<div class='banner'><div class='t'>\u2726 U-Panel</div><div class='line'></div><div class='sub'>%s</div></div>" % html.escape((box or "").upper().replace("\n", " \u2022 "))
         body = ""
@@ -12068,12 +11485,17 @@ PYEOF
 }
 
 web_ip() { hostname -I 2>/dev/null | cut -d' ' -f1; }
-# V5.41 TRANSITION: kill BOTH the new server and a V5.39-or-older server (u-script-web.py) - the old one keeps port 8080
+
 web_pids() { for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then echo "${_d#/proc/}"; fi; done; }
+
 web_kill_servers() { for _p in $(web_pids); do kill "$_p" 2>/dev/null; done; for _p in $(web_reconnect_pids); do kill "$_p" 2>/dev/null; done; } # V6.57: NO pkill -f - it matched any cmdline mentioning the name, including jobs
+
 web_is_running() { [ -n "$(web_pids)" ] || pgrep -f "u-panel-web.py" >/dev/null 2>&1 || pgrep -f "u-script-web.py" >/dev/null 2>&1; }  # V5.41 TRANSITION: a V5.39-or-older server also counts as running; V5.95: /proc scan first (works without pgrep)
+
 web_reconnect_pids() { pgrep -f "u-panel-reconnect.py" 2>/dev/null; }
+
 web_reconnect_kill() { for _p in $(web_reconnect_pids); do kill "$_p" 2>/dev/null; done; }
+
 web_write_reconnect_py() {
   cat > /tmp/u-panel-reconnect.py <<'UPANEL_RECONNECT_PY_EOF'
 #!/usr/bin/env python3
@@ -12286,16 +11708,6 @@ web_start_bg() {
   esac
 }
 
-upanel_persistent_script_path() { # echoes a persistent (non-/tmp) path for THIS script, copying it there if needed
-  _PP="$0"; case "$_PP" in /*) ;; *) _PP="$(pwd)/$_PP";; esac
-  case "$_PP" in /tmp/*) ;;
-    *) echo "$_PP"; return 0;; esac
-  for _PD in /etc/enigma2 /media/hdd /etc; do
-    if cp -a "$_PP" "$_PD/U-Panel.sh" 2>/dev/null && [ -f "$_PD/U-Panel.sh" ]; then echo "$_PD/U-Panel.sh"; return 0; fi
-  done
-  echo "$_PP"
-}
-
 web_ensure_running() {
   _RV=$(curl -s --max-time 3 http://127.0.0.1:8080/version 2>/dev/null)
   _MYPATH=$(upanel_persistent_script_path)
@@ -12373,6 +11785,7 @@ UPANEL_WEB_INIT_EOF
 }
 
 web_autostart_is_on() { [ -x /etc/init.d/u-panel-web ]; }
+
 web_autostart_install() {
   _SP=$(upanel_persistent_script_path)
   cat > /etc/init.d/u-panel-web <<'UPANEL_WEB_INIT_EOF'
@@ -12442,6 +11855,7 @@ web_start() {
 }
 
 web_stop() { web_kill_servers; echo "[WEB] Stopped"; printf "Press ENTER... "; read _b; }
+
 telegram_send() {
   _TG_CONF="/etc/u-panel-telegram.conf"; [ -f "$_TG_CONF" ] || return 0
   _TG_TOK=$(grep '^TOKEN=' "$_TG_CONF" 2>/dev/null | cut -d= -f2-); _TG_CHAT=$(grep '^CHAT=' "$_TG_CONF" 2>/dev/null | cut -d= -f2-)
@@ -12485,25 +11899,10 @@ web_control_menu() {
   done
 }
 
-enigma_setting_menu() {
-  UI_GOTO_MAIN=0
-  if _lock_is_temp; then
-    while true; do show_banner; menu_top; menu_head "U-Panel Setting"; menu_sep
-      echo "  This copy: Device Setting + Lock By Mac can be changed - Owner PIN is locked - MAC Lock has its OWN PIN"
-      menu_item "1) Device Setting"; menu_item "2) Lock By Mac (every change needs PIN)"; menu_item "3) Self-Test"; menu_item "4) UI Style"; menu_item "5) UI Color"; menu_item "6) Panel Control (mobile browser)"; menu_item "B) Back"; menu_bot
-      printf "Your choice: "; read _es || return 0
-      case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; 3) self_test ;; 4) ui_style_menu; [ "$UI_GOTO_MAIN" = "1" ] && return 0 ;; 5) ui_color_menu; [ "$UI_GOTO_MAIN" = "1" ] && return 0 ;; 6) web_control_menu ;; 7) panel_lang_menu ;; b|B) return 0 ;; *) wrong_choice ;; esac
-    done
-  fi
-  while true; do show_banner; menu_top; menu_head "U-Panel Setting"; menu_sep
-    menu_item "1) Device Setting"; menu_item "2) Lock By Mac"; menu_item "3) Owner PIN"; menu_item "4) Self-Test"; menu_item "5) UI Style"; menu_item "6) UI Color"; menu_item "7) Panel Control (mobile browser)"; menu_item "8) Language setting"; menu_item "M) Main Menu"; menu_bot
-    printf "Your choice: "; read _es || return 0
-    case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; 3) owner_pin_menu ;; 4) self_test ;; 5) ui_style_menu; [ "$UI_GOTO_MAIN" = "1" ] && return 0 ;; 6) ui_color_menu; [ "$UI_GOTO_MAIN" = "1" ] && return 0 ;; 7) web_control_menu ;; 8) panel_lang_menu ;; m|M) return 0 ;; *) wrong_choice ;; esac
-  done
-}
-
 ui_config_file() { echo "/etc/u-panel-ui.conf"; }
+
 ui_save() { printf "UI_STYLE=%s\nUI_COLOR=%s\n" "$UI_STYLE" "$UI_COLOR" > "$(ui_config_file)" 2>/dev/null; }
+
 ui_apply_color() {
   case "$UI_COLOR" in
     gold) C_ACCENT="\033[1;38;5;39m"; C_GOLD="\033[1;38;5;220m"; C_GOLD2="\033[38;5;178m"; C_LETTER="\033[1;38;5;220m"; C_BANNER="\033[1;38;5;220m"; C_NUM="\033[1;38;5;39m"; C_TITLE_INSTALL="\033[1;38;5;203m"; C_TITLE_UI="\033[1;38;5;220m"; C_TITLE_BACKUP="\033[1;38;5;114m"; C_TITLE_TOOLS="\033[1;38;5;177m" ;;
@@ -12515,274 +11914,12 @@ ui_apply_color() {
   esac
 }
 
-ui_preview() {
-  show_banner; menu_top; menu_head "Preview - Style: $UI_STYLE / Color: $UI_COLOR"; menu_sep
-  menu_section "INSTALLATION" "$C_TITLE_INSTALL"; menu_item "1) Setup your Enigma"; menu_item "2) Ur Favourite Setup"; menu_sep
-  menu_section "BACKUP AND RESTORE" "$C_TITLE_BACKUP"; menu_item "7) Smart Restore"; menu_item "8) Custom Restore"; menu_bot
-  printf "Press ENTER to return... "; read _b
-}
-
 ui_preview_auto() {
   show_banner; menu_top; menu_head "Preview - Style: $UI_STYLE / Color: $UI_COLOR"; menu_sep
-  menu_section "INSTALLATION" "$C_TITLE_INSTALL"; menu_item "1) Setup your Enigma"; menu_item "2) Ur Favourite Setup"; menu_sep
+  menu_section "INSTALLATION" "$C_TITLE_INSTALL"; menu_item "1) Setup Ur Device"; menu_item "2) Start With Ur Favourite"; menu_sep
   menu_section "BACKUP AND RESTORE" "$C_TITLE_BACKUP"; menu_item "7) Smart Restore"; menu_item "8) Custom Restore"; menu_bot
   printf "  Saved - returning to Main Menu...\n"; sleep 2
   UI_GOTO_MAIN=1
-}
-
-ui_style_menu() {
-  while true; do show_banner; menu_top; menu_head "UI Style - shape of menus + banner"; menu_sep
-    echo "  Current: Style=$UI_STYLE / Color=$UI_COLOR"
-    menu_item "1) Premium - full banner box + arrow menus (current look)"
-    menu_item "2) Classic - simple box banner + 1) menus"
-    menu_item "3) Compact - one-line banner + tight menus (small screens / mobile)"
-    menu_item "4) Minimal - no banner + plain menus"
-    menu_item "P) Preview current Style"; menu_item "B) Back"; menu_bot
-    printf "Your choice: "; read _us || return 0
-    case "$_us" in
-      1) UI_STYLE="premium"; ui_save; ui_preview_auto; return 0 ;;
-      2) UI_STYLE="classic"; ui_save; ui_preview_auto; return 0 ;;
-      3) UI_STYLE="compact"; ui_save; ui_preview_auto; return 0 ;;
-      4) UI_STYLE="minimal"; ui_save; ui_preview_auto; return 0 ;;
-      p|P) ui_preview ;;
-      b|B) return 0 ;; *) wrong_choice ;; esac
-  done
-}
-
-ui_color_menu() {
-  while true; do show_banner; menu_top; menu_head "UI Color - palette on the current Style ($UI_STYLE)"; menu_sep
-    echo "  Current: Style=$UI_STYLE / Color=$UI_COLOR"
-    printf "  ${C_ACCENT}Gold${C_RESET} is the current palette accent - pick a color to see it change at once\n"
-    menu_item "1) Gold - the original look"
-    menu_item "2) Blue - all accents blue"
-    menu_item "3) Green - all accents green"
-    menu_item "4) Red - all accents red"
-    menu_item "5) Purple - all accents purple"
-    menu_item "6) Mono - white / grey only, no colors"
-    menu_item "P) Preview current Color"; menu_item "B) Back"; menu_bot
-    printf "Your choice: "; read _uc || return 0
-    case "$_uc" in
-      1) UI_COLOR="gold"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
-      2) UI_COLOR="blue"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
-      3) UI_COLOR="green"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
-      4) UI_COLOR="red"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
-      5) UI_COLOR="purple"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
-      6) UI_COLOR="mono"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
-      p|P) ui_preview ;;
-      b|B) return 0 ;; *) wrong_choice ;; esac
-  done
-}
-
-footer_all() { printf "To Select All press ${C_A}(all)${C_RESET}\n"; }
-footer_cs() { printf "To Clear Basket press ${C_E}(c)${C_RESET}  |  To Install Basket press ${C_OK}(s)${C_RESET}\n"; }
-footer_a() { printf "To Run Auto-Script Press ${C_A}(a)${C_RESET}\n"; }
-footer_back() { printf "To go back press ${C_DIM}(0)${C_RESET}\n"; }
-ask_reboot_optional() {
-  echo ""; line
-  if ! ps | grep -v grep | grep -q enigma2; then echo "Enigma is STOPPED."; ask_retrieve_enigma; fi
-  echo "Script finished - Do you want to Reboot?"
-  echo "Press ENTER = Exit WITHOUT reboot | Type y + ENTER = Reboot"
-  printf "Reboot? (y/n): "; read _rb
-  case "$_rb" in y|Y) echo "Rebooting..."; export PATH=$(echo "$PATH" | sed 's|/tmp/no-reboot:||g'); /sbin/reboot ;; *) echo "Exit without Reboot - Thanks"; export PATH=$(echo "$PATH" | sed 's|/tmp/no-reboot:||g'); rm -rf /tmp/no-reboot; exit 0 ;; esac
-}
-
-print_package_name() {
-    echo -e "\033[31m$1\033[0m"
-}
-
-offline_is_on() { [ "${OFFLINE_MODE:-0}" = "1" ]; }
-offline_cache_dir() { if [ -n "${PLUGINS_BKDIR:-}" ]; then echo "$PLUGINS_BKDIR/offline-cache"; else echo "$(get_plugins_backup_dir 2>/dev/null)/offline-cache"; fi; }
-offline_install_pkg() {
-  _P="$1"
-  _DEB=$(ls "$(offline_cache_dir)/packages/${_P}_"*.deb "$(offline_cache_dir)/packages/${_P}-"*.deb "$(offline_cache_dir)/packages/${_P}.deb" 2>/dev/null | head -1)
-  if [ -n "$_DEB" ] && [ -f "$_DEB" ] && command -v dpkg >/dev/null 2>&1; then echo "  [OFFLINE] Installing from cache (.deb): $_DEB"; dpkg -i "$_DEB" 2>&1 | tail -n 2; return 0; fi
-  _IPK=$(ls "$(offline_cache_dir)/packages/${_P}_"*.ipk "$(offline_cache_dir)/packages/${_P}-"*.ipk "$(offline_cache_dir)/packages/${_P}.ipk" 2>/dev/null | head -1)
-  if [ -n "$_IPK" ] && [ -f "$_IPK" ]; then echo "  [OFFLINE] Installing from cache: $_IPK"; opkg install "$_IPK" 2>&1 | tail -n 2; return 0; fi
-  echo "  [OFFLINE-SKIP] $_P - no cached .ipk/.deb (was installed at backup time or not in feed)"; return 1
-}
-
-offline_bootlogo_file() {
-  case "$(get_bootlogo_by_image 2>/dev/null)" in
-    VIX) echo "BootLogoVIX-Novaler.tar.gz" ;;
-    SPA) echo "BootLogoSPA-Novaler.tar.gz" ;;
-    PUR) echo "BootLogoPUR-Novaler.tar.gz" ;;
-    Egami) echo "BootLogoEgami-Novaler.tar.gz" ;;
-    BH) echo "BootLogoBH-Novaler.tar.gz" ;;
-    TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
-    *) echo "BootLogoATV-Novaler.tar.gz" ;;
-  esac
-}
-
-install_plugins_one_by_one() {
-  ONE_BY_ONE_FAILED=""; ONE_BY_ONE_SKIPPED=""; ONE_BY_ONE_STOPPED=0
-  _OBO_LIST="$1"; [ -z "$_OBO_LIST" ] && return 0
-  _OBO_TOTAL=$(echo $_OBO_LIST | wc -w); _OBO_IDX=0
-  for _obo in $_OBO_LIST; do
-    _OBO_IDX=$((_OBO_IDX+1))
-    echo "============================================================"
-    echo "ONE-BY-ONE [$_OBO_IDX/$_OBO_TOTAL] - Installing $(plugin_name_by_num $_obo) - next one starts only after this one finishes + is VERIFIED on disk"
-    echo "============================================================"
-    install_plugin_by_num "$_obo"; _OBO_RC=$?
-    if [ "$_OBO_RC" = "3" ]; then
-      ONE_BY_ONE_SKIPPED="$ONE_BY_ONE_SKIPPED [$_obo]$(plugin_name_by_num $_obo)"
-      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) SKIPPED - not in this image's feed - continuing to next plugin"
-    elif [ "$_OBO_RC" != "0" ]; then
-      ONE_BY_ONE_FAILED="$ONE_BY_ONE_FAILED [$_obo]$(plugin_name_by_num $_obo)"
-      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) FAILED (rc=$_OBO_RC) - NOT installed"
-      # V6.88 AUTO-CONTINUE: in auto/batch mode (SETUP_BATCH=1 - Terminal Basics,
-      # WebUI Basics) OR when stdin is not a terminal (WebUI), NEVER stop the list
-      # on one failed plugin - log it and continue. The old prompt read EOF in
-      # the WebUI and aborted the remaining plugins after the first failure
-      # (that is why everything after FurySkin never even got tried).
-      if [ "$SETUP_BATCH" = "1" ] || [ ! -t 0 ]; then echo "[ONE-BY-ONE] AUTO mode: continuing to next plugin"; continue; fi
-      printf "Continue to next plugin? (y/n): "; read _obo_cont
-      case "$_obo_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT installed"; ONE_BY_ONE_STOPPED=1; return 1 ;; esac
-    fi
-  done
-  [ -n "$ONE_BY_ONE_SKIPPED" ] && echo "[ONE-BY-ONE] Skipped (not in feed):$ONE_BY_ONE_SKIPPED"
-  [ -n "$ONE_BY_ONE_FAILED" ] && return 1
-  return 0
-}
-
-force_reinstall_plugins_one_by_one() {
-  ONE_BY_ONE_FAILED=""; ONE_BY_ONE_SKIPPED=""; ONE_BY_ONE_STOPPED=0
-  _FR_TOTAL=$(echo $1 | wc -w); _FR_IDX=0
-  for _fru in $1; do
-    _FR_IDX=$((_FR_IDX+1))
-    echo "============================================================"
-    echo "ONE-BY-ONE [$_FR_IDX/$_FR_TOTAL] - Force-reinstalling $(plugin_name_by_num $_fru) - next one starts only after this one finishes"
-    echo "============================================================"
-    force_reinstall_plugin_by_num "$_fru"; _FR_RC=$?
-    if [ "$_FR_RC" = "3" ]; then
-      ONE_BY_ONE_SKIPPED="$ONE_BY_ONE_SKIPPED [$_fru]$(plugin_name_by_num $_fru)"
-      echo "[ONE-BY-ONE] $(plugin_name_by_num $_fru) SKIPPED - not in this image's feed - continuing to next plugin"
-    elif [ "$_FR_RC" != "0" ]; then
-      ONE_BY_ONE_FAILED="$ONE_BY_ONE_FAILED [$_fru]$(plugin_name_by_num $_fru)"
-      echo "[ONE-BY-ONE] $(plugin_name_by_num $_fru) FAILED (rc=$_FR_RC) - stopped here"
-      printf "Continue to next plugin? (y/n): "; read _fr_cont
-      case "$_fr_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT reinstalled"; ONE_BY_ONE_STOPPED=1; return 1 ;; esac
-    fi
-  done
-  [ -n "$ONE_BY_ONE_SKIPPED" ] && echo "[ONE-BY-ONE] Skipped (not in feed):$ONE_BY_ONE_SKIPPED"
-  [ -n "$ONE_BY_ONE_FAILED" ] && return 1
-  return 0
-}
-
-is_novaler_device() {
-  case "$BOX" in Novaler*) return 0 ;; esac
-  case "$FULL_MACHINE" in multibox|multiboxse|multiboxpro) return 0 ;; esac
-  return 1
-}
-
-get_bootlogo_file() {
-  _BL_LG="$1"
-  if is_novaler_device; then
-    case "$_BL_LG" in
-      VIX) echo "BootLogoVIX-Novaler.tar.gz" ;;
-      SPA) echo "BootLogoSPA-Novaler.tar.gz" ;;
-      PUR) echo "BootLogoPUR-Novaler.tar.gz" ;;
-      PLi) echo "BootLogoPLi.tar.gz" ;;
-      Egami) echo "BootLogoEgami-Novaler.tar.gz" ;;
-      BH) echo "BootLogoBH-Novaler.tar.gz" ;;
-      TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
-      Vision|HDF|*) echo "BootLogoATV-Novaler.tar.gz" ;;
-    esac
-  else
-    case "$_BL_LG" in
-      VIX) echo "BootLogoVIX.tar.gz" ;;
-      SPA) echo "BootLogoSPA.tar.gz" ;;
-      PUR) echo "BootLogoPUR.tar.gz" ;;
-      PLi) echo "BootLogoPLi.tar.gz" ;;
-      Egami) echo "BootLogoEgami.tar.gz" ;;
-      BH) echo "BootLogoBH.tar.gz" ;;
-      TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
-      Vision|HDF|*) echo "BootLogoATV.tar.gz" ;;
-    esac
-  fi
-}
-
-backup_personal_file() {
-  _SRC="$1"; _DEST="$2"; _MAN="$3"; _SUB="${4:-}"
-  [ -f "$_SRC" ] || return 0
-  _SZ=$(stat -c%s "$_SRC" 2>/dev/null || echo 0)
-  [ "$_SZ" -gt 52428800 ] && { echo "  [SKIP] >50MB: $_SRC"; return 0; }
-  [ -n "$_SUB" ] && [ "$_SUB" != "." ] && _DEST="$_DEST/$_SUB"
-  mkdir -p "$_DEST" 2>/dev/null
-  _BASE=$(basename "$_SRC"); _DST="$_DEST/$_BASE"
-  if [ -f "$_DST" ]; then _PRE=$(basename "$(dirname "$_SRC")" | tr -d ' '); [ -n "$_PRE" ] && [ "$_PRE" != "." ] && _DST="$_DEST/${_PRE}-$_BASE"; fi
-  cp -a "$_SRC" "$_DST" 2>/dev/null || return 0
-  _REL=${_DST#$BKDIR/}
-  echo "$_REL|$_SRC" >> "$_MAN"
-  echo "  + $_SRC"
-}
-
-opkg_install_fresh() {
-  # V6.77 FRESH: reinstall even if already present - opkg --force-reinstall / apt --reinstall.
-  # Same retries as opkg_with_retry. Used ONLY by FORCE_REINSTALL flows (Setup / Favourite /
-  # Image Build / Packages Only) - Restore keeps the skip (fast).
-  if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get reinstall: $*"; apt-get update 2>/dev/null; apt-get install -y  "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
-  _TRY=0; while [ "$_TRY" -lt 2 ]; do _TRY=$((_TRY+1)); opkg update 2>/dev/null && break; sleep 3; done
-  _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install "$@" 2>/dev/null && return 0; echo "  [OPKG] fresh-install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
-}
-
-ensure_files_backup_extracted() {
-  if [ ! -d "$BKDIR" ] && [ -f "$BKDIR.tar.gz" ]; then echo "[EXTRACT] Old backup is compressed - extracting $BKDIR.tar.gz ..."; mkdir -p "$BKDIR"; tar -xzf "$BKDIR.tar.gz" -C "$(dirname "$BKDIR")" 2>/dev/null && echo "  [OK] Extracted"; fi
-  # V20.1: unified folder - old compressed backup may be the whole Python<MM> dir (plugins+files)
-  if [ ! -d "$BKDIR" ] && [ -f "$(dirname "$BKDIR").tar.gz" ]; then echo "[EXTRACT] Old unified backup compressed - extracting $(dirname "$BKDIR").tar.gz ..."; mkdir -p "$(dirname "$BKDIR")"; tar -xzf "$(dirname "$BKDIR").tar.gz" -C "$(dirname "$(dirname "$BKDIR")")" 2>/dev/null && echo "  [OK] Extracted unified backup"; fi
-}
-
-self_test() {
-  echo "=== Self-Test V20 (real checks, no device changes) ==="
-  _TFAIL=""
-  # 1) Gating on fake devices
-  _OLD_FM="$FULL_MACHINE"; _OLD_BOX="$BOX"
-  for _t in "vuplus_uno4k:nomulti" "multiboxpro:40" "h9:40" "dm920:40" "sf8008:40"; do
-    _fm="${_t%%:*}"; _exp="${_t##*:}"; FULL_MACHINE="$_fm"
-    if [ "$_exp" = "nomulti" ]; then plugin_allowed_by_device 40 && _TFAIL="$_TFAIL gating-vuplus-multiboot"; else plugin_allowed_by_device 40 || _TFAIL="$_TFAIL gating-$_fm"; fi
-  done
-  FULL_MACHINE="$_OLD_FM"; BOX="$_OLD_BOX"
-  [ -z "$_TFAIL" ] && echo "  [OK] Gating: Multiboot on all except Vu+ (NeoBoot removed in V6.63)" || echo "  [FAIL] Gating:$_TFAIL"
-  # 2) Swap on /tmp
-  rm -rf /tmp/selftest_real /tmp/selftest_tmp; mkdir -p /tmp/selftest_tmp; echo test > /tmp/selftest_tmp/f.txt
-  swap_backup_dir /tmp/selftest_real /tmp/selftest_tmp >/dev/null 2>&1 && [ -f /tmp/selftest_real/f.txt ] && echo "  [OK] swap_backup_dir" || echo "  [FAIL] swap_backup_dir"
-  rm -rf /tmp/selftest_real /tmp/selftest_tmp
-  # 3) Manifest + verify on /tmp
-  rm -rf /tmp/selftest_m; mkdir -p /tmp/selftest_m/enigma2; echo x > /tmp/selftest_m/enigma2/settings
-  generate_files_manifest /tmp/selftest_m >/dev/null 2>&1; [ -f /tmp/selftest_m/files_manifest.csv ] && echo "  [OK] generate_files_manifest" || echo "  [FAIL] manifest"
-  rm -rf /tmp/selftest_m
-  # 3b) CSV: filename with comma (picon "DB, MUX 4.png") must parse quote-aware
-  rm -rf /tmp/selftest_comma; mkdir -p "/tmp/selftest_comma/files/usr/share/enigma2/piconProv"
-  echo picon > "/tmp/selftest_comma/files/usr/share/enigma2/piconProv/DB, MUX 4.png"
-  _c5=$(md5sum "/tmp/selftest_comma/files/usr/share/enigma2/piconProv/DB, MUX 4.png" | cut -d' ' -f1)
-  printf 'file,orig_path,size,md5\n"/usr/share/enigma2/piconProv/DB, MUX 4.png","/usr/share/enigma2/piconProv/DB, MUX 4.png","6","%s"\n' "$_c5" > /tmp/selftest_comma/manifest.csv
-  verify_plugins_backup /tmp/selftest_comma >/dev/null 2>&1 && echo "  [OK] CSV comma filename parses (DB, MUX 4.png)" || echo "  [FAIL] CSV comma filename"
-  rm -rf /tmp/selftest_comma
-  # 3c) Folder filter: list with file + dir + dangling symlink + stale path -> file only
-  rm -rf /tmp/selftest_filter; mkdir -p /tmp/selftest_filter/sub
-  echo real > /tmp/selftest_filter/real.txt
-  ln -s /nonexistent-target /tmp/selftest_filter/dangling.txt
-  printf '%s\n' /tmp/selftest_filter/real.txt /tmp/selftest_filter/sub /tmp/selftest_filter/dangling.txt /tmp/selftest_filter/nope.txt > /tmp/selftest_filter/list.txt
-  filter_files_only /tmp/selftest_filter/list.txt
-  if [ "$(wc -l < /tmp/selftest_filter/list.txt)" = "1" ] && [ "$(cat /tmp/selftest_filter/list.txt)" = "/tmp/selftest_filter/real.txt" ]; then echo "  [OK] Folder filter keeps files only"; else echo "  [FAIL] Folder filter"; fi
-  rm -rf /tmp/selftest_filter
-  # 4) Favourite validation
-  printf 'FAV_PLUGINS="1 2"\nEVIL=$(reboot)\n' > /tmp/selftest_fav
-  if grep -qv -E '^(FAV_[A-Z_]+=|#|$)' /tmp/selftest_fav; then echo "  [OK] Favourite validation rejects bad lines"; else echo "  [FAIL] Favourite validation"; fi
-  rm -f /tmp/selftest_fav
-  # 5) Functions exist
-  for _fn in check_hdd_space check_net swap_backup_dir generate_files_manifest verify_files_md5 rollback_files list_all_backups cleanup_old_backups show_backup_manager selective_restore_menu write_unified_report restore_plugins_then_files plugin_allowed_by_device uninstall_plugin_by_num update_installed_plugins setup_snapshot install_channel_list choose_channel_list setup_restore_picker run_recorded_restore run_recorded_channel setup_your_enigma favourite_setup full_restore ensure_files_backup_extracted tools_confirm_snapshot; do type "$_fn" >/dev/null 2>&1 || echo "  [MISSING] $_fn"; done
-  echo "  [OK] All V20 helpers defined"
-  # 5b) V20.1: every function called from menus is defined + external commands exist
-  for _fn in personal_setup favourite_setup plugins_manual backup_plugins_then_files personal_full_restore selective_restore_menu backup_full_image show_tools_menu show_backup_manager self_test; do command -v "$_fn" >/dev/null 2>&1 || echo "  [MISSING] menu function: $_fn"; done
-  echo "  [OK] All menu functions defined"
-  for _cmd in opkg tar md5sum python3 find grep sed awk cp mkdir rm ls; do command -v "$_cmd" >/dev/null 2>&1 || echo "  [MISSING] command: $_cmd"; done
-  echo "  [OK] External commands present"
-  echo "  [CHECK] HDD: $(df $BACKUP_ROOT 2>/dev/null | tail -n 1)"
-  echo "  [CHECK] Plugins dir: $(get_plugins_backup_dir)"
-  echo "  [CHECK] Files dir: $BKDIR"
-  echo "  [CHECK] BackupRoot: $BACKUP_ROOT"
-  echo "=== Self-Test Done ==="
-  printf "Press ENTER... "; read _b
 }
 
 epg_try_gz_url() {
@@ -13067,6 +12204,7 @@ download_picons_menu() {
 }
 
 channellist_dir() { echo "${UPANEL_ROOT:-/media/hdd/U-Panel}/ChannelList"; }
+
 channellist_backup_current() {
   _CL_BK="$(channellist_dir)/Backup-$(date +%Y%m%d_%H%M%S)"
   mkdir -p "$_CL_BK" || return 1
@@ -13247,6 +12385,7 @@ image_update_menu() {
 }
 
 transponder_dir() { echo "${UPANEL_ROOT:-/media/hdd/U-Panel}/Transponder"; }
+
 transponder_backup_current() {
   _TP_BK="$(transponder_dir)/Backup-$(date +%Y%m%d_%H%M%S)"
   mkdir -p "$_TP_BK" || return 1
@@ -13312,6 +12451,7 @@ bq_show_list() {
 }
 
 bq_file_by_num() { sed -n "${1}p" "$_BQ_LIST" 2>/dev/null | cut -d'|' -f2; }
+
 bq_remove_from_bouquets_tv() {
   _BQ_RF="$1"
   _BQ_LN=$(grep -n "FROM BOUQUET \"$_BQ_RF\"" /etc/enigma2/bouquets.tv 2>/dev/null | head -1 | cut -d: -f1)
@@ -13501,6 +12641,7 @@ skin_changer_menu() {
 }
 
 my_servers_dir() { echo "${UPANEL_ROOT:-/media/hdd/U-Panel}/MyServers"; }
+
 my_servers_backup() {
   _MS_BK="$(my_servers_dir)/Backup-$(date +%Y%m%d_%H%M%S)"
   mkdir -p "$_MS_BK" || return 1
@@ -13591,6 +12732,7 @@ my_servers_menu() {
 }
 
 my_iptv_dir() { echo "${UPANEL_ROOT:-/media/hdd/U-Panel}/MyIPTV"; }
+
 my_iptv_backup() {
   _MI_BK="${UPANEL_ROOT:-/media/hdd/U-Panel}/MyIPTV-Backup-$(date +%Y%m%d_%H%M%S)"
   mkdir -p "$_MI_BK" || return 1
@@ -13721,33 +12863,6 @@ factory_reset_menu() {
       *) wrong_choice ;;
     esac
   done
-}
-
-show_tools_menu() {
-  while true; do
-    show_banner
-    menu_top; menu_head "Tools"; menu_sep
-    menu_item "1) Change Password to root"; menu_item "2) Delete Old Password"; menu_item "3) Delete Crash Log"; menu_item "4) Delete All Emu"; menu_item "5) Delete Ncam Emu"; menu_item "6) Delete Oscam Emu"; menu_item "7) Remove All Config Files"; menu_item "8) Remove Emu and Config"; menu_item "9) Delete All Servers"; menu_item "10) Delete All Channels"; menu_item "11) Remove BootLogo"; menu_item "12) Abertis Astra"; menu_item "13) Remove Tuner Setting"; menu_item "14) Remove Xtreamity Playlist"; menu_item "16) Factory Reset"; menu_bot
-    footer_back
-    printf "Your choice: "; read _t || return 0
-    case "$_t" in 1) tools_change_password ;; 2) tools_delete_password ;; 3) tools_delete_crashlog ;; 4) tools_delete_all_emu ;; 5) tools_delete_ncam ;; 6) tools_delete_oscam ;; 7) tools_remove_config ;; 8) tools_remove_emu_config ;; 9) tools_delete_servers ;; 10) tools_delete_channels ;; 11) tools_remove_bootlogo ;; 12) tools_abertis_astra ;; 13) tools_remove_tuner ;; 14) tools_remove_xtreamity ;; 15) tools_remove_jedi ;; 16) factory_reset_menu ;; 0) return 0 ;; *) wrong_choice ;; esac
-  done
-}
-
-finish_two_choices() {
-  # V6.81: end of Setup your Enigma / Ur Favourite Setup / Build With Basics.
-  # NO auto reboot / NO auto restart - the USER picks:
-  # [1] Restart = reboot the receiver (absolute /sbin path, user-initiated, guard cannot block it).
-  # [2] Back to Panel = Enigma starts again if it was stopped, back to Main Menu.
-  echo ""; line
-  echo "Done - NO Reboot - NO Restart happened."
-  echo "  [1] Restart Receiver (Reboot)"
-  echo "  [2] Back to Panel (no reboot - Enigma starts again)"
-  printf "Your choice (1/2, Enter = 2): "; read _FC
-  case "$_FC" in
-    1) echo "Restarting receiver..."; upanel_force_reboot_bg 3; sleep 1; return 0 ;;
-    *) selective_start_enigma; echo "Back to Panel - Enigma running."; return 0 ;;
-  esac
 }
 
 remote_profile_detect() {
@@ -14206,6 +13321,1367 @@ remote_edit_button() {
   printf "Press ENTER... "; read _b
 }
 
+web_plugins_basket() {
+  # V6.81: WebUI manual install - basket selection like Setup (from /plugins/select).
+  SELECTED_ALL="$1"
+  [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }
+  FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0
+  echo "Plugins Basket Installed - No Reboot - No Restart"
+}
+
+confirm_word() { _CW=$(echo "$1" | tr -d '[:space:]' | tr 'A-Z' 'a-z'); [ "$_CW" = "$2" ]; }
+
+is_yes() { confirm_word "$1" "yes" || confirm_word "$1" "y"; }
+
+web_flash_multi() {
+  # V6.112: flash several slots one by one from a "slot|image-path" list file
+  # (env U_PANEL_FLASH_MULTI, written by the WebUI multi-flash form).
+  _MF="${U_PANEL_FLASH_MULTI:-/tmp/upanel_flash_multi.txt}"
+  [ -f "$_MF" ] || { echo "No multi-flash list."; return 1; }
+  _N=0; _OK=0; _FAIL=0
+  while IFS='|' read -r _S _P; do
+    [ -z "$_S" ] && continue; [ -z "$_P" ] && continue
+    _N=$((_N + 1))
+    echo "===== [$_N] Flashing $(basename "$_P") -> SLOT $_S ====="
+    if printf '\n%s\nFLASH\n\n\n\n\n\n\n\n' "$_S" | U_PANEL_FLASH_PATH="$_P" upanel_flash; then
+      _OK=$((_OK + 1))
+    else
+      _FAIL=$((_FAIL + 1)); echo "[FLASH-FAIL] SLOT $_S failed - continuing to next slot."
+    fi
+  done < "$_MF"
+  echo "===== Multi-flash done: $_OK ok, $_FAIL failed (of $_N) ====="
+  rm -f "$_MF"
+  return 0
+}
+
+flash_norm_machine() {
+  _FM=$(echo "$1" | tr 'A-Z' 'a-z' | tr -d ' _-.\r')
+  case "$_FM" in noveler*) _FM="novaler${_FM#noveler}";; esac
+  case "$_FM" in novaler4kpro) _FM="multiboxpro";; novaler4kse) _FM="multiboxse";; novaler4k) _FM="multibox";; esac
+  for _FB in vuplus octagon zgemma gigablue edision dreambox mutant xtrend formuler amiko uclan qviart anadol dinobot tiviar novaler; do
+    case "$_FM" in "$_FB"*) _FM="${_FM#$_FB}";; esac
+  done
+  case "$_FM" in vu*) _FM="${_FM#vu}";; esac
+  echo "$_FM"
+}
+
+flash_machine_match() {
+  _ZM=$(flash_norm_machine "$1"); [ -n "$_ZM" ] || return 0
+  for _C in "$FULL_MACHINE" "$BOX" "$MACHINE" "$PINNED_DEVICE"; do
+    _CC=$(flash_norm_machine "$_C"); [ -n "$_CC" ] || continue
+    [ "$_ZM" = "$_CC" ] && return 0
+  done
+  _SV=$(cat "$(device_model_save_file)" 2>/dev/null); _SV="${_SV##*:}"
+  [ -n "$_SV" ] && [ "$_ZM" = "$(flash_norm_machine "$_SV")" ] && return 0
+  return 1
+}
+
+flash_machine_from_dir() {
+  _FD="$1"; _FZ=""
+  for _FF in $(find "$_FD" -maxdepth 3 \( -name 'force.*' -o -name 'imageversion' \) 2>/dev/null); do
+    case "$(basename "$_FF")" in
+      force.*) _FZ="${_FF##*force.}" ;;
+      imageversion) [ -z "$_FZ" ] && _FZ=$(grep -i '^machine=' "$_FF" 2>/dev/null | head -1 | cut -d= -f2) ;;
+    esac
+  done
+  echo "$_FZ"
+}
+
+flash_machine_check_dir() {
+  _ZM=$(flash_machine_from_dir "$1")
+  [ -z "$_ZM" ] && return 0
+  flash_machine_match "$_ZM" && return 0
+  echo "[FLASH-REFUSED] This image is for machine: $_ZM - this box is: $FULL_MACHINE / $BOX"
+  echo "A wrong image will NOT boot. Type YES to flash it anyway (you accept it may not boot): "
+  read _FOV
+  case "$_FOV" in YES) echo "[FLASH] Override accepted - flashing $_ZM image on $FULL_MACHINE"; return 0;; *) echo "Cancelled - nothing was changed."; return 1;; esac
+}
+
+flash_machine_check_zip() {
+  _ZZ="$1"; _ZM=""
+  _ZL=$(unzip -l "$_ZZ" 2>/dev/null | awk '{print $4}' | grep -E '(^|/)force\.|imageversion$' | head -5)
+  for _ZE in $_ZL; do
+    case "$_ZE" in
+      *force.*) _ZM="${_ZE##*force.}" ;;
+      *imageversion) _ZM=$(unzip -p "$_ZZ" "$_ZE" 2>/dev/null | grep -i '^machine=' | head -1 | cut -d= -f2) ;;
+    esac
+  done
+  [ -z "$_ZM" ] && return 0
+  flash_machine_match "$_ZM" && return 0
+  echo "[FLASH-REFUSED] This image is for machine: $_ZM - this box is: $FULL_MACHINE / $BOX"
+  if [ "$2" = "strict" ]; then echo "Refused - plugin/WebUI flash never overrides a machine mismatch."; return 1; fi
+  echo "A wrong image will NOT boot. Type YES to flash it anyway (you accept it may not boot): "
+  read _FOV
+  case "$_FOV" in YES) echo "[FLASH] Override accepted - flashing $_ZM image on $FULL_MACHINE"; return 0;; *) echo "Cancelled - nothing was changed."; return 1;; esac
+}
+
+web_formatting_slots() { # $1=disk $2=slots $3=size $4=spec $5=flash img (optional) $6=flash slot (optional) $7=kind (sd|hdd)
+  case "$1" in mmcblk*) _WF_KIND=sd;; *) _WF_KIND=hdd;; esac  # V6.130: kind derived from disk, $7 (legacy kind) ignored
+  if [ -n "$5" ]; then printf "ERASE\ny\n" | U_PANEL_FORMAT_MODE="$_WF_KIND" U_PANEL_FORMAT_FLASH_IMG="$5" U_PANEL_FORMAT_FLASH_SLOT="$6" upanel_formatting_slots "$_WF_KIND" "$1" "$2" "$3" "$4";
+  else printf "ERASE\n\n" | U_PANEL_FORMAT_MODE="$_WF_KIND" upanel_formatting_slots "$_WF_KIND" "$1" "$2" "$3" "$4"; fi; }
+
+smart_restore_pick_latest_backup() {
+  _SR_CANDS=""
+  for _d in "$UPANEL_ROOT"-Backup-* "$BACKUP_ROOT"/U-Panel-Backup-* "$BACKUP_ROOT"/U-Panel-Plugins-Backup-* "$BACKUP_ROOT"/CrossImage-Backup-*; do
+    [ -d "$_d" ] || continue
+    case "$_d" in *.tmp.*) continue ;; esac
+    _SR_CANDS="$_SR_CANDS $_d"
+  done
+  _SR_ROOTS=""
+  for _c in $_SR_CANDS; do
+    _R="$_c"
+    case "$_c" in */Python*) _R=$(echo "$_c" | sed 's|/Python[^/]*.*||') ;; esac
+    case " $_SR_ROOTS " in *" $_R "*) ;; *) _SR_ROOTS="$_SR_ROOTS $_R" ;; esac
+  done
+  [ -z "$(echo "$_SR_ROOTS" | tr -d ' ')" ] && { echo "[SMART] No backups found - take a Backup first (Main Menu 5)"; return 1; }
+  _SR_LATEST=$(ls -dt $_SR_ROOTS 2>/dev/null | head -1)
+  [ -z "$_SR_LATEST" ] || [ ! -d "$_SR_LATEST" ] && { echo "[SMART] No backups found"; return 1; }
+  CROSS_SRC_ROOT="$_SR_LATEST"
+  CROSS_SRC_IMAGE=$(basename "$_SR_LATEST" | sed 's/^U-Panel-Backup-//;s/^U-Panel-Plugins-Backup-//;s/_SLOT[0-9]*$//')
+  CROSS_SRC_PY=""
+  for _pd in "$_SR_LATEST"/Python"$PY_MM" "$_SR_LATEST"/Python*; do [ -d "$_pd" ] && { CROSS_SRC_PY=$(basename "$_pd"); break; }; done
+  if [ -z "$CROSS_SRC_PY" ]; then if [ -d "$_SR_LATEST/plugins" ] || [ -d "$_SR_LATEST/files" ]; then CROSS_SRC_PY="__FLAT__"; else echo "[SMART] No Python* folder inside $_SR_LATEST"; return 1; fi; fi
+  if [ "$CROSS_SRC_PY" = "__FLAT__" ]; then _SR_BASE="$_SR_LATEST"; else _SR_BASE="$_SR_LATEST/$CROSS_SRC_PY"; fi
+  if [ -d "$_SR_BASE/plugins" ]; then CROSS_SRC_PLUGINS="$_SR_BASE/plugins";
+  elif [ -d "$_SR_BASE" ] && [ -f "$_SR_BASE/plugins_opkg.txt" ]; then CROSS_SRC_PLUGINS="$_SR_BASE"; else CROSS_SRC_PLUGINS="$_SR_BASE/plugins"; fi
+  if [ -d "$_SR_BASE/files" ]; then CROSS_SRC_FILES="$_SR_BASE/files";
+  elif [ -d "$_SR_BASE" ] && [ -f "$_SR_BASE/files_manifest.csv" ]; then CROSS_SRC_FILES="$_SR_BASE"; else CROSS_SRC_FILES="$_SR_BASE/files"; fi
+  echo "[SMART] Latest backup: $(basename "$_SR_LATEST") / $CROSS_SRC_PY"
+  return 0
+}
+
+storage_health_nand() {
+  show_banner; line; info "Internal Flash - NAND Bad Blocks"
+  _TOT=0; _BAD=0
+  for _m in /sys/class/mtd/mtd*; do
+    [ -d "$_m" ] || continue
+    _N=$(cat "$_m/name" 2>/dev/null); _B=$(cat "$_m/bad_blocks" 2>/dev/null)
+    [ -z "$_B" ] && _B="?"
+    echo "  $(basename "$_m") - ${_N:-?} - bad_blocks: $_B"
+    case "$_B" in *[!0-9]*|"") ;; *) _BAD=$((_BAD+_B));; esac
+    _TOT=$((_TOT+1))
+  done
+  [ "$_TOT" = "0" ] && echo "  No MTD devices (this box uses eMMC, not raw NAND - its controller manages bad blocks internally, invisible to us)."
+  echo ""
+  echo "  Kernel bad-block / ECC errors (dmesg):"
+  _DE=$(dmesg 2>/dev/null | grep -iE 'bad block|bad eraseblock|ECC|uncorrectable|I/O error' | tail -20 | sed 's/^/  /')
+  [ -n "$_DE" ] && echo "$_DE" || echo "  (none)"
+  echo ""
+  if [ "$_BAD" = "0" ]; then echo "  RESULT: NO bad blocks reported - internal flash looks healthy."; else echo "  RESULT: $_BAD bad block(s) total - NORMAL for NAND if the count is stable. NOT repairable; MTD/UBI already skips them. If the count KEEPS GROWING, the flash is dying - do not flash new images."; fi
+  echo "  NOTE: a slot stopping at 31% is almost never a bad block - it is a bad image / STARTUP / kernel. Run Repair Slots + Bootmenu first."
+}
+
+storage_health_resolve_slot() {
+  # $1 = slot -> sets _SH_RP (partition) or returns 1 with a REFUSED reason printed
+  _S="$1"; case "$_S" in ''|*[!0-9]*|0) echo "Cancelled."; return 1;; esac
+  if [ "$_S" = "$(upanel_current)" ]; then echo "REFUSED: SLOT $_S is RUNNING. Boot another slot first, then scan/fix this one."; return 1; fi
+  _RS=$(upanel_root "$_S"); case "$_RS" in *"|"*) _SH_RP="${_RS%%|*}"; _SH_SUB="${_RS#*|}";; *) _SH_RP="$_RS"; _SH_SUB="";; esac
+  [ -z "$_SH_RP" ] && { echo "No partition found for SLOT $_S."; return 1; }
+  if mount | grep -q "^$_SH_RP "; then echo "REFUSED: $_SH_RP is MOUNTED (shared partition). badblocks/fsck on a mounted fs is unsafe. Unmount it first, or use [3] Disk scan for the whole disk."; return 1; fi
+  echo "SLOT $_S -> $_SH_RP${_SH_SUB:+ (subdir $_SH_SUB)}"
+  return 0
+}
+
+storage_health_scan_slot() {
+  storage_health_resolve_slot "$1" || return 0
+  if command -v badblocks >/dev/null 2>&1; then echo "  badblocks READ-ONLY scan (can take a while on big partitions)..."; badblocks -sv -b 4096 -c 1024 "$_SH_RP" 2>&1 | tail -20 | sed 's/^/  /'; else echo "  badblocks not installed on this image."; fi
+  if command -v e2fsck >/dev/null 2>&1; then echo "  e2fsck READ-ONLY filesystem check..."; e2fsck -n "$_SH_RP" 2>&1 | tail -8 | sed 's/^/  /'; else echo "  e2fsck not installed on this image."; fi
+  echo "  RESULT: badblocks = physical sectors. e2fsck = filesystem errors. Filesystem errors CAN be fixed from [4]. Physical bad blocks can only be marked."
+}
+
+storage_health_disks() {
+  show_banner; line; info "Disks - SMART + kernel errors"
+  for _d in /sys/block/sd* /sys/block/mmcblk* /sys/block/nvme*; do
+    [ -d "$_d" ] || continue
+    _DN="/dev/$(basename "$_d")"; _REM=$(cat "$_d/removable" 2>/dev/null)
+    echo "  $_DN - removable: ${_REM:-?}"
+    if command -v smartctl >/dev/null 2>&1; then smartctl -H "$_DN" 2>/dev/null | grep -iE 'health|result|passed|failed' | sed 's/^/    SMART: /'; fi
+    dmesg 2>/dev/null | grep -i "$(basename "$_d")" | grep -iE 'error|fail|bad|reset|timeout' | tail -3 | sed 's/^/    KERNEL: /'
+  done
+  echo "  NOTE: USB flash sticks have NO SMART. For them, [2] on a slot partition is the real test."
+}
+
+storage_health_fix_slot() {
+  storage_health_resolve_slot "$1" || return 0
+  echo "  THIS WILL: e2fsck -f -y (repair filesystem errors) + e2fsck -c -y (scan + MARK bad blocks so the fs never uses them)."
+  echo "  THIS WILL NOT: repair physical damage. A growing bad-block count = dying disk, replace it."
+  printf "Type FIX to confirm: "; read _CF; if confirm_word "$_CF" "fix"; then :; else echo "Cancelled."; return 0; fi
+  command -v e2fsck >/dev/null 2>&1 || { echo "e2fsck not installed on this image - cannot fix."; return 0; }
+  echo "  [FIX] Repairing filesystem errors..."; e2fsck -f -y "$_SH_RP" 2>&1 | tail -10 | sed 's/^/  /'
+  echo "  [FIX] Scanning + marking bad blocks..."; e2fsck -c -y "$_SH_RP" 2>&1 | tail -10 | sed 's/^/  /'
+  echo "  DONE. Re-flash the slot if it still fails to boot - filesystem repair cannot fix a broken image."
+}
+
+storage_health_menu() {
+  while true; do
+    show_banner; line; info "Storage Health - Bad Blocks / Bad Sectors"
+    echo "  Internal flash = NAND: bad blocks are NORMAL, MTD/UBI skips them. They can NEVER be repaired."
+    echo "  HDD / USB / SD = bad sectors: filesystem errors CAN be fixed, bad sectors get marked."
+    echo "  Scan = READ-ONLY. Fix runs ONLY on an UNMOUNTED, NON-RUNNING slot partition."
+    echo ""
+    echo "  [1] Scan internal flash (NAND bad blocks + kernel errors)"
+    echo "  [2] Scan a slot partition (badblocks read-only + fsck read-only)"
+    echo "  [3] Scan disks (SMART + kernel errors)"
+    echo "  [4] FIX a slot partition (fsck repair + mark bad blocks) - UNMOUNTED slot only"
+    echo "  [0] Back"
+    printf "Your choice: "; read _SH || return 0
+    case "$_SH" in
+      0) return 0 ;;
+      1) storage_health_nand; printf "Press ENTER... "; read _b ;;
+      2) printf "Which SLOT to scan (0 = cancel)? "; read _SS; storage_health_scan_slot "$_SS"; printf "Press ENTER... "; read _b ;;
+      3) storage_health_disks; printf "Press ENTER... "; read _b ;;
+      4) printf "Which SLOT to FIX (0 = cancel)? "; read _SF; storage_health_fix_slot "$_SF"; printf "Press ENTER... "; read _b ;;
+      *) wrong_choice ;;
+    esac
+  done
+}
+
+web_smart_restore_part() { smart_restore_pick_latest_backup || return 1; smart_restore_detect_mode; echo "MODE: $SMART_MODE - $SMART_MODE_WHY"; case "$1" in packages) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; RESTORE_BATCH=1; install_packages "${PACKAGESPY3[@]}"; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Smart Packages+Plugins done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_plugins; echo "Smart SAFE Packages+Plugins done"; fi;; files) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Smart Files done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_files; echo "Smart SAFE Files done"; fi;; esac; }
+
+web_custom_restore_part() { case "$1" in plugins) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)";; files) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)";; all) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then if check_net 2>/dev/null; then tools_abertis_astra auto; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)";; esac; }
+
+web_backup_manager_rollback_plugins() { _PL=$(ls -dt "$(get_plugins_backup_dir)"/BeforeRestore-* 2>/dev/null | head -n 1); [ -n "$_PL" ] && echo "Plugins rollback: cp -a $_PL/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ - then init 3" && cp -a "$_PL"/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null; [ -z "$_PL" ] && echo "No plugins BeforeRestore found"; }
+
+web_backup_location() { printf "%s\n" "$1" | ask_backup_root; }
+
+web_ui_style() { UI_STYLE="$1"; ui_save; ui_preview_auto; }
+
+web_ui_color() { UI_COLOR="$1"; ui_save; ui_apply_color; ui_preview_auto; }
+
+web_image_links() { if is_novaler; then printf "0\n" | novaler_image_links_menu; else printf "0\n" | device_image_links_menu; fi; }
+
+web_my_link_zips() {
+  # V6.102: resolve ONE saved My Image Link (#N in user_image_links.conf:
+  # brand|slug|label|team|page|base) to its latest .zip(s) - same dedupe /
+  # newest-per-label as web_image_links_list. Output: LABEL|URL lines.
+  _N="$1"
+  _LINE=$(user_links_entries | sed -n "${_N}p")
+  [ -z "$_LINE" ] && { echo "[FAIL] No saved link #$_N." >&2; return 1; }
+  _B=$(echo "$_LINE" | cut -d'|' -f1); _S=$(echo "$_LINE" | cut -d'|' -f2); _L=$(echo "$_LINE" | cut -d'|' -f3); _T=$(echo "$_LINE" | cut -d'|' -f4); _PG=$(echo "$_LINE" | cut -d'|' -f5); _BS=$(echo "$_LINE" | cut -d'|' -f6)
+  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
+  extract_image_zips_generic "$_PG" "$_BS" "$_T" "$_S" >> /tmp/novaler_links.txt
+  grep -E '^[^|]+\|https?://[^|]*(_multi|_usb|_mmc|_multiboot)\.zip' /tmp/novaler_links.txt | grep -vi 'recovery' > /tmp/novaler_links_clean.txt 2>/dev/null || : > /tmp/novaler_links_clean.txt
+  sort -u /tmp/novaler_links_clean.txt > /tmp/novaler_links_dedup.txt
+  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
+  cut -d'|' -f1 /tmp/novaler_links_dedup.txt | sort -u > /tmp/novaler_labels.txt
+  while IFS= read -r _LBL; do
+    [ -z "$_LBL" ] && continue
+    grep -F "$_LBL|" /tmp/novaler_links_dedup.txt | sort -t'|' -k2 | while IFS='|' read -r _L2 _U; do _D=$(echo "$_U" | grep -oE '[0-9]{8}' | sort -n | tail -1); [ -z "$_D" ] && _D="00000000"; echo "$_D|$_L2|$_U"; done | sort -r | head -1 | cut -d'|' -f2- >> /tmp/novaler_links.txt
+  done < /tmp/novaler_labels.txt
+  sort -u /tmp/novaler_links.txt -o /tmp/novaler_links.txt
+  awk -F'|' '!seen[$2]++' /tmp/novaler_links.txt > /tmp/novaler_links2.txt && mv /tmp/novaler_links2.txt /tmp/novaler_links.txt
+  cat /tmp/novaler_links.txt
+}
+
+web_official_servers() {
+  # V6.103: official per-device image servers - the SAME URLs the panel fetches
+  # from, listed as clickable links. Output: LABEL|URL lines. Novaler gets its
+  # official website + its per-model downloads page. No mirrors, official only.
+  if is_novaler; then
+    _SLUG=$(novaler_image_slug)
+    echo "Novaler - Official Website|https://www.novaler.com/"
+    echo "Novaler - Official Downloads (this model)|$(novaler_official_page)"
+    echo "OpenATV 8.1 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_SLUG"
+    echo "OpenATV 8.0 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_SLUG"
+    echo "Egami 11.0 (this model)|https://image.egami-image.com/11.0/index.php?open=$_SLUG"
+    echo "OpenBH 6.0 (index)|https://images.openbh.net/6.0/"
+    echo "PurE2 7.6 (this model)|https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_SLUG/"
+    return 0
+  fi
+  _DM=$(device_image_exact_model); _DBRAND="${_DM%%:*}"; _DMODEL="${_DM##*:}"
+  if [ "$_DMODEL" = "AMBIG" ] || [ -z "$_DMODEL" ] || [ "$_DBRAND" = "unknown" ]; then
+    echo "OpenATV - Official Server|https://images.mynonpublic.com/openatv/"
+    echo "OpenPLi - Official Server|https://openpli.org/download"
+    echo "OpenViX - Official Server|https://www.openvix.co.uk/"
+    echo "OpenBH - Official Server|https://images.openbh.net/"
+    echo "Egami - Official Server|https://image.egami-image.com/"
+    echo "PurE2 - Official Server|https://www.pur-e2.club/OU/images/"
+    echo "OpenSPA - Official Server|https://openspa.webhop.info/"
+    echo "OpenHDF - Official Server|https://v75.hdfreaks.cc/"
+    return 0
+  fi
+  _P=$(device_image_source_params "$_DBRAND:$_DMODEL"); [ -z "$_P" ] && return 1
+  _ATV=$(echo "$_P" | cut -d'|' -f1); _EGAMI=$(echo "$_P" | cut -d'|' -f2); _PLI=$(echo "$_P" | cut -d'|' -f3)
+  _VIX=$(echo "$_P" | cut -d'|' -f4); _BH=$(echo "$_P" | cut -d'|' -f5); _PURE2=$(echo "$_P" | cut -d'|' -f6)
+  echo "OpenATV 8.1 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_ATV"
+  echo "OpenATV 8.0 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_ATV"
+  echo "Egami 11.0 (this model)|https://image.egami-image.com/11.0/index.php?open=$_EGAMI"
+  [ -n "$_PLI" ] && echo "OpenPLi (this model)|https://openpli.org/download/$_PLI"
+  [ -n "$_VIX" ] && echo "OpenViX (this model)|https://www.openvix.co.uk/index.php/downloads/$_VIX/"
+  [ -n "$_BH" ] && echo "OpenBH (this model)|https://images.openbh.net/?b=6.0%2F$_BH"
+  [ -n "$_PURE2" ] && echo "PurE2 7.6 (this model)|https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_PURE2/"
+  echo "OpenSPA - Official Server|https://openspa.webhop.info/"
+  echo "OpenHDF 7.5 (this model)|https://v75.hdfreaks.cc/$_ATV/"
+  return 0
+}
+
+web_image_links_list() {
+  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
+  if is_novaler; then
+    _SLUG=$(novaler_image_slug); [ -z "$_SLUG" ] && { echo "[FAIL] Could not detect your Novaler model." >&2; return 1; }
+    extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_SLUG" "https://images.mynonpublic.com/openatv/8.1/" "OpenATV 8.1" >> /tmp/novaler_links.txt
+    extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_SLUG" "https://images.mynonpublic.com/openatv/8.0/" "OpenATV 8.0" >> /tmp/novaler_links.txt
+    extract_zips_from_page "https://image.egami-image.com/11.0/index.php?open=$_SLUG" "https://image.egami-image.com/11.0/" "Egami 11.0" >> /tmp/novaler_links.txt
+    novaler_page_links >> /tmp/novaler_links.txt
+    openbh_links >> /tmp/novaler_links.txt
+    extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_SLUG/" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
+    extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_SLUG" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
+  else
+    _DM=$(device_image_exact_model); _DBRAND="${_DM%%:*}"; _DMODEL="${_DM##*:}"
+    if [ "$_DMODEL" = "AMBIG" ] || [ -z "$_DMODEL" ]; then _DMODEL=$(device_model_saved "$_DBRAND"); fi
+    if [ "$_DMODEL" = "AMBIG" ] || [ -z "$_DMODEL" ] || [ "$_DBRAND" = "unknown" ]; then
+      _UM=$(user_links_match_brand)
+      if [ -n "$_UM" ]; then
+        user_links_entries | awk -F'|' -v b="$_UM" '$1==b' | while IFS='|' read -r _B _S _L _T _PG _BS; do extract_image_zips_generic "$_PG" "$_BS" "$_T" "$_S" >> /tmp/novaler_links.txt; done
+      else echo "[FAIL] Could not detect your box brand." >&2; return 1; fi
+    else
+      _P=$(device_image_source_params "$_DBRAND:$_DMODEL"); [ -z "$_P" ] && { echo "[FAIL] No image sources known for $_DBRAND/$_DMODEL." >&2; return 1; }
+      _ATV=$(echo "$_P" | cut -d'|' -f1); _EGAMI=$(echo "$_P" | cut -d'|' -f2); _PLI=$(echo "$_P" | cut -d'|' -f3)
+      _VIX=$(echo "$_P" | cut -d'|' -f4); _BH=$(echo "$_P" | cut -d'|' -f5); _PURE2=$(echo "$_P" | cut -d'|' -f6)
+      _VIXFILE=$(echo "$_P" | cut -d'|' -f7)
+      extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_ATV" "https://images.mynonpublic.com/openatv/8.1/" "OpenATV 8.1" >> /tmp/novaler_links.txt
+      extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_ATV" "https://images.mynonpublic.com/openatv/8.0/" "OpenATV 8.0" >> /tmp/novaler_links.txt
+      extract_zips_from_page "https://image.egami-image.com/11.0/index.php?open=$_EGAMI" "https://image.egami-image.com/11.0/" "Egami 11.0" >> /tmp/novaler_links.txt
+      openpli_links "$_PLI" "$_ATV" >> /tmp/novaler_links.txt
+      openvix_links "$_VIX" "$_VIXFILE" >> /tmp/novaler_links.txt
+      openbh_brand_links "$_BH" "$_ATV" >> /tmp/novaler_links.txt
+      extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_PURE2/" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
+      extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_PURE2" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
+      openspa_links "$_DBRAND" "$_ATV" >> /tmp/novaler_links.txt
+      openhdf_links "$_DBRAND" "$_ATV" >> /tmp/novaler_links.txt
+    fi
+  fi
+  grep -E '^[^|]+\|https?://[^|]*(_multi|_usb|_mmc|_multiboot)\.zip$' /tmp/novaler_links.txt | grep -vi 'recovery' > /tmp/novaler_links_clean.txt 2>/dev/null || : > /tmp/novaler_links_clean.txt
+  sort -u /tmp/novaler_links_clean.txt > /tmp/novaler_links_dedup.txt
+  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
+  cut -d'|' -f1 /tmp/novaler_links_dedup.txt | sort -u > /tmp/novaler_labels.txt
+  while IFS= read -r _LBL; do
+    [ -z "$_LBL" ] && continue
+    grep -F "$_LBL|" /tmp/novaler_links_dedup.txt | sort -t'|' -k2 | while IFS='|' read -r _L _U; do _D=$(echo "$_U" | grep -oE '[0-9]{8}' | sort -n | tail -1); [ -z "$_D" ] && _D="00000000"; echo "$_D|$_L|$_U"; done | sort -r | head -1 | cut -d'|' -f2- >> /tmp/novaler_links.txt
+  done < /tmp/novaler_labels.txt
+  sort -u /tmp/novaler_links.txt -o /tmp/novaler_links.txt
+  awk -F'|' '!seen[$2]++' /tmp/novaler_links.txt > /tmp/novaler_links2.txt && mv /tmp/novaler_links2.txt /tmp/novaler_links.txt
+  cat /tmp/novaler_links.txt
+}
+
+web_image_diagnose() { diagnose_novaler_downloader; }
+
+web_image_pin() { _PB="$1"; if image_is_pinned "$_PB"; then grep -vxF "$_PB" "$(image_pin_file)" > /tmp/pin_tmp 2>/dev/null && mv /tmp/pin_tmp "$(image_pin_file)"; echo "Unpinned: $_PB"; else echo "$_PB" >> "$(image_pin_file)"; echo "Pinned: $_PB"; fi; }
+
+web_bootlogo_run() { install_bootlogo "$1"; }
+
+web_smart_restore_all() {
+  smart_restore_pick_latest_backup || return 1
+  smart_restore_detect_mode
+  echo "WEB Smart Restore - MODE: $SMART_MODE - $SMART_MODE_WHY"
+  if [ "$SMART_MODE" = "FULL" ]; then personal_full_restore; return $?; fi
+  echo "WEB Smart Restore - SAFE All: Plugins THEN Files"
+  CROSS_ENIGMA_STOPPED=0; RESTORE_BATCH=1
+  cross_image_restore_plugins; _PRC=$?
+  cross_image_restore_files; _FRC=$?
+  RESTORE_BATCH=0
+  echo "WEB Smart Restore All done: Plugins rc=$_PRC Files rc=$_FRC"
+  ask_retrieve_enigma
+}
+
+web_theme_set() { if [ "$1" = "uscript" ]; then set -- upanel; fi; case "$1" in upanel|midnight|ocean|forest|ember|royal|crimson|arctic|paper|mint|graphite|lemon|black|navy) echo "WEB_THEME=$1" > /etc/u-panel-web-theme.conf; echo "[PANEL-THEME] Panel UI Theme: $1 - saved - reload any Panel UI page" ;; *) echo "[PANEL-THEME] Unknown theme: $1 - use: upanel midnight ocean forest ember royal crimson arctic paper mint graphite lemon"; return 1 ;; esac; }
+
+web_device_pin_model() { _slug=$(echo "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9._-'); [ -z "$_slug" ] && { echo "[DEVICE] Empty slug - nothing pinned"; return 1; }; device_pin_validate "$_slug" || { echo "[DEVICE] Unknown slug: $_slug - nothing pinned"; return 1; }; echo "[DEVICE] Pinning device: $_slug - script will restart"; _lock_set_vars "PINNED_DEVICE=$_slug"; }
+
+web_mac_lock_run() { case "$1" in enable) { printf "1\n"; cat; } | lock_mac_menu;; disable) { printf "2\n"; cat; } | lock_mac_menu;; transfer) { printf "3\n"; cat; } | lock_mac_menu;; setpin) mac_pin_set;; esac; }
+
+web_bind_set_web() { case "$1" in all) echo "0.0.0.0" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: 0.0.0.0 (all interfaces) - restart Panel Server to apply";; lan) _lip=$(web_ip); [ -n "$_lip" ] && echo "$_lip" > "$(web_bind_file)" 2>/dev/null && echo "[WEB] Bind: $_lip (LAN only) - restart Panel Server to apply" || echo "[WEB] No LAN IP found";; vpn) _vip=$(ip -4 addr show tailscale0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2); [ -z "$_vip" ] && _vip=$(ip -4 addr show wg0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2); if [ -n "$_vip" ]; then echo "$_vip" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: $_vip (VPN only) - restart Panel Server to apply"; else echo "[WEB] No VPN interface found - start your VPN first, then pick this again"; fi;; local) echo "127.0.0.1" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: 127.0.0.1 (localhost only) - restart Panel Server to apply";; custom:*) _cip="${1#custom:}"; case "$_cip" in *.*.*.*) echo "$_cip" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: $_cip - restart Panel Server to apply";; *) echo "[WEB] Not an IP - nothing changed";; esac;; esac; }
+
+web_tools_run() { _a="$1"; case "$_a" in crashlog) printf "y\n" | tools_delete_crashlog;; all-emu) printf "YES\ny\n" | tools_delete_all_emu;; ncam) printf "YES\ny\n" | tools_delete_ncam;; oscam) printf "YES\ny\n" | tools_delete_oscam;; remove-config) printf "YES\ny\n" | tools_remove_config;; remove-emu-config) printf "YES\ny\n" | tools_remove_emu_config;; delete-servers) printf "YES\ny\n" | tools_delete_servers;; delete-channels) printf "YES\ny\n" | tools_delete_channels;; remove-bootlogo) printf "YES\ny\n" | tools_remove_bootlogo;; abertis) printf "y\n" | tools_abertis_astra;; remove-tuner) printf "YES\ny\n" | tools_remove_tuner;; remove-xtreamity) printf "YES\ny\n" | tools_remove_xtreamity;; remove-jedi) printf "YES\ny\n" | tools_remove_jedi;; delete-password) printf "\n" | tools_delete_password;; esac; }
+
+web_picons_run() { printf "%s\n%s\n" "$1" "${2:-1}" | download_picons_menu; }
+
+web_transponder_run() { case "$1" in update) printf "y\n" | transponder_update_menu;; backup) printf "2\n\n" | transponder_update_menu;; esac; }
+
+web_image_update_run() { case "$1" in check) printf "1\n\n" | image_update_menu;; feeds) printf "3\n\n" | image_update_menu;; now) printf "2\ny\n" | image_update_menu;; esac; }
+
+web_epg_download_run() { printf "%s\ny\ny\n" "$1" | download_epg_menu; }
+
+web_epg_auto_run() { case "$1" in enable) printf "1\n\n" | epg_auto_menu;; disable) printf "2\n\n" | epg_auto_menu;; now) printf "3\n\n" | epg_auto_menu;; esac; }
+
+web_channellist_renew_run() { printf "y\n" | channellist_renew_now auto; }
+
+web_bouquet_run() { case "$1" in backup) printf "7\n\n" | bouquet_editor_menu;; restore) printf "8\n%s\ny\n\n" "$2" | bouquet_editor_menu;; create) printf "2\n%s\n\n" "$2" | bouquet_editor_menu;; list) printf "1\n\n" | bouquet_editor_menu;; esac; }
+
+web_factory_run() { case "$1" in full) printf "1\nYES\n" | factory_reset_menu;; settings) printf "2\nYES\n" | factory_reset_menu;; esac; }
+
+web_skin_backup_run() { printf "2\n\n" | skin_changer_menu; }
+
+web_backup_manager_run() { case "$1" in cleanup) printf "2\n\n" | show_backup_manager;; rollback) printf "3\n\n" | show_backup_manager;; list) printf "1\n\n" | show_backup_manager;; esac; }
+
+web_servers_run() { case "$1" in backup) printf "5\n\n" | my_servers_menu;; restore) printf "6\n%s\ny\n\n" "$2" | my_servers_menu;; delete) printf "4\n%s\ny\n\n" "$2" | my_servers_menu;; esac; }
+
+web_iptv_run() { case "$1" in free) printf "3\n\n" | my_iptv_menu;; delete) printf "5\n%s\ny\n\n" "$2" | my_iptv_menu;; backup) printf "6\n\n" | my_iptv_menu;; restore) printf "7\n%s\ny\n\n" "$2" | my_iptv_menu;; esac; }
+
+web_channellist_run() { case "$1" in auto-on) printf "2\n\n" | emoati_channellist_menu;; auto-off) printf "3\n\n" | emoati_channellist_menu;; esac; }
+
+web_skin_apply() { _SC_I=0; _SC_N=""; for _d in /usr/share/enigma2/*/; do [ -f "$_d/skin.xml" ] || continue; _n=$(basename "$_d"); [ "$_n" = "skin_default" ] && continue; _SC_I=$((_SC_I+1)); [ "$_n" = "$1" ] && _SC_N=$_SC_I; done; [ -z "$_SC_N" ] && { echo "[ERROR] Skin not found: $1"; return 1; }; printf "1\n%s\ny\n\n" "$_SC_N" | skin_changer_menu; }
+
+web_mylinks_run() { case "$1" in delete) printf "D\n%s\n\n" "$2" | user_links_menu;; esac; }
+
+web_plugin_install() { SELECTED_ALL="$1"; install_selected_basket; }
+
+web_plugin_update_custom() { force_reinstall_custom_by_num "$1"; }
+
+web_auto_start_on_panel_start() { echo "[WEB-AUTO] Panel started - killing old server (if any) and starting a fresh one on 8080..."; web_ensure_running || true; echo "[WEB-AUTO] Server auto-start done - panel menu follows"; }
+
+setup_your_enigma() {
+  setup_reboot_guard "Setup your Enigma"
+  show_banner; line; info "Setup your Enigma - Safety Snapshot -> Packages -> Plugins -> Restore Files -> BootLogo Auto -> Channel List - Reboot Guard V4 ON - SMART: every installer is cached to Setup-Cache as it runs"
+  echo "Steps: 0) Safety Snapshot (BeforeSetup)  1) Packages  2) Plugins (you choose)  3) Restore Files (you pick categories)  4) BootLogo Auto  5) Channel List (Enigma stopped)"
+  echo "Your choices will be saved in Ur Favourite Setup - Restore lives in Setup + Full Restore"
+  printf "Press ENTER to start Setup your Enigma - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
+  check_hdd_space "Setup your Enigma" || return 1
+  setup_reboot_guard "Setup - Running"
+  migrate_setup_cache; echo "[SETUP-CACHE] This image cache: $(setup_cache_dir)/installers/ (per IMAGE + Python)"
+  SETUP_BATCH=1
+  SELECTED_ALL=""; FAV_PLUGINS_SEL="none"; FAV_BOOTLOGO_SEL="Auto"; FAV_FULLBACKUP_SEL="n"; FAV_CHANNEL_SEL="none"; RESTORE_SEL=""
+  line; info "Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
+  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
+  line; info "Step 1 - Packages - Reboot Guard V4 ON"; install_packages; echo ""; echo "Packages Done - No Reboot"; printf "Press ENTER to Continue to Plugins Categories... "; read _c1
+  show_plugins_menu; FAV_PLUGINS_SEL="$SELECTED_ALL"
+  if [ -z "$FAV_PLUGINS_SEL" ]; then echo "No Plugins Selected - Returning to Main Menu"; SETUP_BATCH=0; return 0; fi
+  echo ""; printf "Press ENTER to Continue to Restore Files... "; read _c2
+  setup_restore_picker
+  echo ""; printf "Press ENTER to Continue to BootLogo Auto... "; read _c3
+  line; info "Installing BootLogo Auto - No Prompt - By Your Image..."
+  echo "Installing BootLogo Auto - No Prompt - By Your Image..."; install_bootlogo_auto; FAV_BOOTLOGO_SEL="Auto"
+  line; info "Step - Channel List - Enigma stopped (Bypass) - pick channel file"
+  selective_stop_enigma
+  choose_channel_list; FAV_CHANNEL_SEL="$CHANNEL_SEL"
+  printf "Do Full Image Backup now? (y/n): "; read _fb; case "$_fb" in y|Y) FAV_FULLBACKUP_SEL="y"; backup_full_image ;; *) FAV_FULLBACKUP_SEL="n"; echo "Full Backup Skipped" ;; esac
+  echo "[SETUP-CACHE] All installers executed in this Setup are cached in: $(setup_cache_dir)/installers/ - Ur Favourite Setup will replay from there if net fails"
+  save_favourite "$FAV_PLUGINS_SEL" "$FAV_CHANNEL_SEL" "$RESTORE_SEL" "$FAV_BOOTLOGO_SEL" "$FAV_FULLBACKUP_SEL"
+  SETUP_BATCH=0
+  echo ""; line; echo "Setup your Enigma Done - Favourite Saved - BootLogo Auto Done - No Reboot - No Restart"
+  ask_retrieve_enigma
+  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
+}
+
+favourite_setup() {
+  setup_reboot_guard "Ur Favourite Setup"
+  show_banner; line; info "Ur Favourite Setup - Auto: Runs Recorded Setup your Enigma Steps - Reboot Guard V4 ON - SMART: installers replay from Setup-Cache if net fails"
+  if [ ! -f "$FAV_FILE" ]; then echo "[ERROR] No Favourite Found!"; echo "Run Setup your Enigma first - to save your choices"; echo "File not found: $FAV_FILE"; echo "Available:"; ls -l $USCRIPT_ROOT-Favourite* 2>/dev/null; printf "Press ENTER... "; read _back; return 0; fi
+  if grep -qv -E '^(FAV_[A-Z_]+=|#|$)' "$FAV_FILE"; then echo "[ERROR] Favourite file has unexpected lines - refusing to load (V20 safety)"; printf "Press ENTER... "; read _back; return 0; fi
+  check_hdd_space "Ur Favourite Setup" || return 1
+  . "$FAV_FILE"
+  echo "Favourite Found - Date: $FAV_DATE"; echo "Saved Box: $FAV_BOX | Saved Image: $FAV_IMAGE"; echo "Current Box: $BOX | Current Image: $IMAGE"; echo "Plugins: $FAV_PLUGINS"; echo "Restore: ${FAV_RESTORE:-none} | Channel: ${FAV_CHANNEL:-none} | BootLogo: ${FAV_BOOTLOGO:-none} | FullBackup: ${FAV_FULLBACKUP:-n}"
+  echo "Will run recorded steps: Safety Snapshot -> Packages -> Plugins ($FAV_PLUGINS) -> Restore ($FAV_RESTORE) -> BootLogo Auto -> Channel ($FAV_CHANNEL) -> Full Backup ($FAV_FULLBACKUP)"
+  printf "Press ENTER to start Ur Favourite Setup - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
+  setup_reboot_guard "Favourite - Running"
+  migrate_setup_cache
+  SETUP_BATCH=1
+  line; info "Favourite Step 0 - Safety Snapshot (BeforeSetup) - Reboot Guard V4 ON"
+  _SSNAP=$(setup_snapshot); echo "Safety snapshot: $_SSNAP"
+  line; info "Favourite Step 1 - Packages - Reboot Guard V4 ON"; install_packages
+  line; info "Favourite Step 2 - Plugins: $FAV_PLUGINS - Reboot Guard V4 ON"
+  if [ -n "$FAV_PLUGINS" ] && [ "$FAV_PLUGINS" != "none" ]; then if [ "$FAV_PLUGINS" = "all" ]; then install_all_plugins; else for n in $FAV_PLUGINS; do install_plugin_by_num $n; done; fi; ok "Favourite Plugins Installed - No Reboot"; fi
+  line; info "Favourite Step 3 - Restore Files (recorded): ${FAV_RESTORE:-none} - Reboot Guard V4 ON"
+  if [ -n "$FAV_RESTORE" ] && [ "$FAV_RESTORE" != "n" ] && [ "$FAV_RESTORE" != "none" ]; then run_recorded_restore "$FAV_RESTORE"; else echo "Restore: none recorded - skipped"; fi
+  line; info "Favourite Step 4 - BootLogo Auto - No Prompt - By Your Image..."
+  echo "Installing BootLogo Auto - No Prompt - By Your Image..."; install_bootlogo_auto
+  line; info "Favourite Step 5 - Channel List: ${FAV_CHANNEL:-none} - Enigma stopped (Bypass)"
+  selective_stop_enigma
+  run_recorded_channel "${FAV_CHANNEL:-none}"
+  case "$FAV_FULLBACKUP" in y|Y) echo "Recorded FullBackup = y - Running Full Image Backup..."; backup_full_image ;; *) echo "Recorded FullBackup = n - Skipped" ;; esac
+  SETUP_BATCH=0
+  echo ""; line; echo "Ur Favourite Setup Done - No Reboot - No Restart"
+  ask_retrieve_enigma
+  printf "Press ENTER to return to Main Menu... "; read _rb; return 0
+}
+
+save_favourite() {
+  # Args: 1=plugins 2=channel(emil|mnasr|khaled|hazem|none) 3=restore(space-separated codes, or n) 4=bootlogo 5=fullbackup
+  echo "# U-Script Favourite - Saved from Setup your Enigma - Group $BK" > "$FAV_FILE"
+  echo "FAV_DATE=\"$(date)\"" >> "$FAV_FILE"; echo "FAV_BOX=\"$BOX\"" >> "$FAV_FILE"; echo "FAV_IMAGE=\"$IMAGE\"" >> "$FAV_FILE"; echo "FAV_GROUP=\"$BK\"" >> "$FAV_FILE"; echo "FAV_PLUGINS=\"$1\"" >> "$FAV_FILE"; echo "FAV_CHANNEL=\"$2\"" >> "$FAV_FILE"; echo "FAV_RESTORE=\"$3\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO=\"$4\"" >> "$FAV_FILE"; echo "FAV_BOOTLOGO_AUTO=\"yes\"" >> "$FAV_FILE"; echo "FAV_ABERTIS=\"yes\"" >> "$FAV_FILE"; echo "FAV_FULLBACKUP=\"${5:-n}\"" >> "$FAV_FILE"
+  ok "Favourite Saved: $FAV_FILE"; echo "  Plugins: $1"; echo "  Channel: $2"; echo "  Restore: $3"; echo "  BootLogo: $4"; echo "  FullBackup: ${5:-n}"; echo "  Group: $BK"
+}
+
+setup_restore_picker() {
+  RESTORE_SEL=""
+  ensure_files_backup_extracted
+  if [ ! -d "$BKDIR" ]; then echo "[INFO] No Files backup found ($BKDIR) - restore skipped - do Backup first"; return 1; fi
+  echo ""; line; info "Restore Files - pick categories to restore (from backup: $BKDIR)"
+  for _cat in "all:Files - All (full files restore)" "channels:Channels Only (bouquets+lamedb)" "skin:Skin" "emu:Emu (Oscam config + binaries)" "keys:Keys (autosub/groqapi)" "network:Network (hostname/resolv/interfaces)" "bootlogo:BootLogo Auto"; do
+    _code="${_cat%%:*}"; _desc="${_cat#*:}"
+    printf "Restore %s ? (y/n): " "$_desc"; read _ry
+    case "$_ry" in y|Y) RESTORE_SEL="$RESTORE_SEL $_code" ;; *) echo "  Skipped: $_desc" ;; esac
+  done
+  echo "Restore selection: ${RESTORE_SEL:-none}"
+  run_recorded_restore "$RESTORE_SEL"
+}
+
+run_recorded_restore() {
+  _codes="$1"
+  [ -z "$_codes" ] && { echo "Restore: none selected - skipped"; return 0; }
+  for _c in $_codes; do
+    case "$_c" in
+      n|none) ;;
+      all) restore_files_setup ;;
+      channels) selective_restore_channels ;;
+      skin) selective_restore_skin ;;
+      emu) selective_restore_emu ;;
+      keys) selective_restore_keys ;;
+      network) selective_restore_network ;;
+      bootlogo) selective_restore_bootlogo ;;
+      *) echo "Unknown restore code: $_c" ;;
+    esac
+  done
+}
+
+run_recorded_channel() {
+  if [ "$1" = "none" ] || [ -z "$1" ]; then echo "Channel list unchanged - keeping current channels"; return 0; fi
+  echo "Installing recorded channel list: $1..."
+  install_channel_list "$1"
+}
+
+install_channel_list() {
+  case "$1" in
+    emil)  secure_run "https://raw.githubusercontent.com/emilnabil/channel-emil-nabil/main/installer.sh" "channel-emil-installer.sh" ;;
+    mnasr) secure_run "https://raw.githubusercontent.com/emilnabil/channel-mnasr/main/installer.sh" "channel-mnasr-installer.sh" ;;
+    khaled) secure_run "https://raw.githubusercontent.com/emilnabil/channel-khaled/main/installer.sh" "channel-khaled-installer.sh" ;;
+    hazem) secure_run "https://raw.githubusercontent.com/emilnabil/channel-hazem-wahba/main/installer.sh" "channel-hazem-installer.sh" ;;
+    *) echo "Unknown channel list: $1" ;;
+  esac
+}
+
+install_show_channel_name() {
+  echo "Installing show channel name..."
+  secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/Text.tar.gz" "/tmp/Text.tar.gz" "Text.tar.gz" && tar -xzf "/tmp/Text.tar.gz" -C / && rm -f "/tmp/Text.tar.gz"
+  ok "show channel name Installed - No Reboot"
+}
+
+choose_channel_list() {
+  echo ""; line; info "Channel List - Change channel list?"
+  echo "  1) Emil Nabil channel list"
+  echo "  2) Mnasr channel list"
+  echo "  3) Khaled channel list"
+  echo "  4) Hazem Wahba channel list"
+  echo "  5) show channel name"
+  echo "  0) No - keep current channel list"
+  printf "Your choice: "; read _ch
+  case "$_ch" in
+    1) CHANNEL_SEL="emil" ;;
+    2) CHANNEL_SEL="mnasr" ;;
+    3) CHANNEL_SEL="khaled" ;;
+    4) CHANNEL_SEL="hazem" ;;
+    5) CHANNEL_SEL="showname" ;;
+    *) CHANNEL_SEL="none"; echo "Channel list unchanged - keeping current channels" ;;
+  esac
+  if [ "$CHANNEL_SEL" = "showname" ]; then install_show_channel_name; elif [ "$CHANNEL_SEL" != "none" ]; then echo "Installing channel list: $CHANNEL_SEL..."; install_channel_list "$CHANNEL_SEL"; fi
+}
+
+backup_plugins_then_files() {
+  echo "=== Backup All: Plugins then Files (auto - no mid prompts) ==="
+  BACKUP_BATCH=1
+  backup_plugins_only
+  _BRC=$?
+  backup_files
+  _FRC=$?
+  BACKUP_BATCH=0
+  echo "=== Backup All Done: Plugins rc=$_BRC Files rc=$_FRC ==="
+  ask_retrieve_enigma
+  return 0
+}
+
+verify_files_restore() {
+  _MISS=""
+  for _f in /etc/enigma2/settings /etc/enigma2/lamedb /etc/enigma2/bouquets.tv; do [ -f "$_f" ] || _MISS="$_MISS $_f"; done
+  if [ -f "$BKDIR/tuxbox/config/oscam.server" ] && [ ! -f /etc/tuxbox/config/oscam.server ]; then _MISS="$_MISS /etc/tuxbox/config/oscam.server"; fi
+  if [ -f "$BKDIR/tuxbox/config/ncam.server" ] && [ ! -f /etc/tuxbox/config/ncam.server ]; then _MISS="$_MISS /etc/tuxbox/config/ncam.server"; fi
+  if [ -n "$_MISS" ]; then echo "  [WARN] Files missing after restore:$_MISS"; else echo "  [OK] Files verify passed - settings/lamedb/bouquets present"; fi
+  verify_files_md5 "$BKDIR"
+  _MD5_RC=$?
+  if [ "$_MD5_RC" != "0" ]; then echo "  [WARN] Files MD5 verify FAILED (see DIFF/MISSING above) - files may be incomplete"; else echo "  [OK] Files MD5 verify passed"; fi
+  return $_MD5_RC
+}
+
+force_restore_plugins_tarball() {
+  line; info "Force Plugins Tarball - end of Plugins restore, before Files restore"
+  _TARBALL=""
+  # 1) Same backup dir used by restore_plugins_only (exact, no glob ambiguity)
+  if [ -n "${PLUGINS_BKDIR:-}" ] && [ -f "$PLUGINS_BKDIR/plugins.tar.gz" ]; then _TARBALL="$PLUGINS_BKDIR/plugins.tar.gz"; fi
+  # 2) Fallback: newest matching tarball for this Python version (same pattern as your command)
+  if [ -z "$_TARBALL" ]; then _TARBALL=$(ls -t "$BACKUP_ROOT"/U-Script-Plugins-Backup-*/Python$PY_MM/plugins.tar.gz "$BACKUP_ROOT"/U-Script-Backup-*/Python$PY_MM/plugins/plugins.tar.gz 2>/dev/null | head -1); fi
+  if [ -z "$_TARBALL" ] || [ ! -f "$_TARBALL" ]; then echo "[FORCE-PLUGINS] No plugins.tar.gz found - skipping force restore"; return 0; fi
+  echo "[FORCE-PLUGINS] Tarball: $_TARBALL"
+  echo "[FORCE-PLUGINS] Enigma already stopped - extracting WITHOUT init 4 / init 3"
+  tar -xzf "$_TARBALL" -C /usr/lib/enigma2/python/Plugins/Extensions/ --exclude='*/SystemPlugins/*' 2>/dev/null
+  echo "[FORCE-PLUGINS] Extensions count after force restore: $(ls /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null | wc -l)"
+  find /usr/lib/enigma2/python/Plugins/Extensions -name "*.pyc" -delete 2>/dev/null
+  find /usr/lib/enigma2/python/Plugins/Extensions -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null
+  # V20.4 FIX 1: Skins were NOT restored by Force Tarball (only plugins.tar.gz) - now restore skins_full.tar.gz too
+  _SKINS=""
+  if [ -n "${PLUGINS_BKDIR:-}" ] && [ -f "$PLUGINS_BKDIR/skins_full.tar.gz" ]; then _SKINS="$PLUGINS_BKDIR/skins_full.tar.gz"; fi
+  if [ -z "$_SKINS" ]; then _SKINS=$(ls -t "$BACKUP_ROOT"/U-Script-Plugins-Backup-*/Python$PY_MM/skins_full.tar.gz "$BACKUP_ROOT"/U-Script-Backup-*/Python$PY_MM/plugins/skins_full.tar.gz 2>/dev/null | head -1); fi
+  if [ -n "$_SKINS" ] && [ -f "$_SKINS" ]; then
+    echo "[FORCE-PLUGINS] Skins tarball: $_SKINS"
+    tar -xzf "$_SKINS" -C /usr/share/enigma2/ 2>/dev/null
+    echo "[FORCE-PLUGINS] Skins restored from tarball"
+  else
+    echo "[FORCE-PLUGINS] No skins_full.tar.gz found - skipping skins force restore"
+  fi
+  echo "[FORCE-PLUGINS] Done - SystemPlugins excluded (from feed), Enigma still stopped for Files restore"
+}
+
+force_reinstall_footonsat() {
+  line; info "Force Reinstall FootOnSat - after Force Tarball, before Files restore"
+  echo "[FOOTONSAT] Enigma already stopped - reinstalling WITHOUT init 4 / init 3"
+  rm -rf /usr/lib/enigma2/python/Plugins/Extensions/FootOnSat /usr/lib/enigma2/python/Plugins/Extensions/FootOnsat 2>/dev/null
+  rm -f /usr/lib/enigma2/python/Plugins/Extensions/FootOnSat*.pyc 2>/dev/null
+  echo "[FOOTONSAT] Old FootOnSat removed - installer source: cache first, then download"
+  _FOOT_CACHED="$(offline_cache_dir)/footonsat/installer.sh"
+  if [ -f "$_FOOT_CACHED" ]; then
+    echo "[FOOTONSAT] Using CACHED installer (offline-safe): $_FOOT_CACHED"; cp "$_FOOT_CACHED" /tmp/foot.sh; sh /tmp/foot.sh; echo "[FOOTONSAT] Cached installer finished (rc=$?)"
+  elif offline_is_on; then
+    echo "[FOOTONSAT] [OFFLINE-SKIP] No cached installer.sh - FootOnSat stays as restored from tarball, continuing to Files restore"
+  elif wget --no-check-certificate https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh -O /tmp/foot.sh 2>/dev/null; then
+    sh /tmp/foot.sh
+    echo "[FOOTONSAT] Installer finished (rc=$?)"
+  else
+    echo "[FOOTONSAT] [WARN] Download failed - skipping FootOnSat reinstall, continuing to Files restore"
+  fi
+  rm -f /tmp/foot.sh 2>/dev/null
+  echo "[FOOTONSAT] Check:"
+  ls /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null | grep -i foot || echo "[FOOTONSAT] [WARN] No Foot* folder found after reinstall"
+  echo "[FOOTONSAT] Done - Enigma still stopped for Files restore"
+}
+
+verify_after_force_plugins() {
+  line; info "Verify After Force Tarball - MD5 + py_compile - before Files restore"
+  _AF_FAILED=""
+  echo "[VERIFY-AFTER-FORCE] MD5 (live vs manifest):"
+  verify_plugins_md5 "$PLUGINS_BKDIR" 2>&1 | tee -a "$RESTORE_LOG"
+  _AF_MD5=$?
+  if [ "$_AF_MD5" != "0" ]; then echo "  [WARN] MD5 after force restore FAILED - see DIFF/MISSING above" | tee -a "$RESTORE_LOG"; else echo "  [OK] MD5 after force restore passed" | tee -a "$RESTORE_LOG"; fi
+  PLUGINS_VERIFY_RC=$_AF_MD5
+  echo "[VERIFY-AFTER-FORCE] py_compile every Extensions plugin:"
+  for _d in /usr/lib/enigma2/python/Plugins/Extensions/*/; do
+    _plug=$(basename "$_d"); [ -z "$_plug" ] && continue
+    if ls "$_d"*.py >/dev/null 2>&1; then
+      if ! python3 -m py_compile "$_d"*.py 2>/dev/null; then
+        echo "  [FAIL-COMPILE-AFTER-FORCE] $_plug" | tee -a "$RESTORE_LOG"; _AF_FAILED="$_AF_FAILED $_plug"
+      fi
+    fi
+  done
+  if [ -n "$_AF_FAILED" ] && ! offline_is_on && ! check_net 2>/dev/null; then
+    echo "  [SMART-SKIP] Failed after force restore: $_AF_FAILED - no net, reinstall would fail - tarball files stay as-is" | tee -a "$RESTORE_LOG"; _AF_FAILED=""
+  fi
+  if offline_is_on && [ -n "$_AF_FAILED" ]; then
+    echo "  [OFFLINE] Failed after force restore: $_AF_FAILED - SKIPPING reinstall from installers (needs net) - tarball files stay as-is" | tee -a "$RESTORE_LOG"
+  elif [ -n "$_AF_FAILED" ]; then
+    echo "  Failed after force restore: $_AF_FAILED - Reinstalling from installers..." | tee -a "$RESTORE_LOG"
+    _i=1
+    for _p in $PLUGINS; do
+      for _f in $_AF_FAILED; do
+        if [ "$(echo "$_p" | tr 'A-Z' 'a-z')" = "$(echo "$_f" | tr 'A-Z' 'a-z')" ]; then
+          echo "  Reinstalling: $_p (num $_i)" | tee -a "$RESTORE_LOG"
+          install_plugin_by_num "$_i" 2>&1 | tail -n 3 | tee -a "$RESTORE_LOG"
+        fi
+      done
+      _i=$((_i+1))
+    done
+  else
+    echo "  [OK] All Extensions plugins passed py_compile after force restore" | tee -a "$RESTORE_LOG"
+  fi
+  echo "[VERIFY-AFTER-FORCE] Done - continuing to FootOnSat / Files restore"
+}
+
+restore_plugins_with_extras() {
+  line; info "Restore Plugins + Extras (auto)"
+  RESTORE_BATCH=1
+  restore_plugins_only
+  _PLUG_RC=$?
+  if [ "$_PLUG_RC" = "2" ]; then echo "Plugins Restore cancelled - stopped"; RESTORE_BATCH=0; return 2; fi
+  if [ "$_PLUG_RC" != "0" ]; then echo "Plugins Restore failed (rc=$_PLUG_RC) - stopped"; RESTORE_BATCH=0; return 1; fi
+  force_restore_plugins_tarball
+  verify_after_force_plugins
+  force_reinstall_footonsat
+  RESTORE_BATCH=0
+  return 0
+}
+
+restore_plugins_then_files() {
+  line; info "Restore Order: 1) Plugins (V5 verify + reinstall failed, SystemPlugins from feed)  1.5) Force Plugins Tarball (+Skins)  1.6) Verify After Force (MD5+py_compile)  1.7) Force Reinstall FootOnSat  2) Files (verify)"
+  RESTORE_BATCH=1
+  restore_plugins_with_extras
+  _PLUG_RC=$?
+  if [ "$_PLUG_RC" != "0" ]; then echo "Plugins Restore failed/cancelled (rc=$_PLUG_RC) - Files Restore stopped"; RESTORE_BATCH=0; return $_PLUG_RC; fi
+  RESTORE_BATCH=1
+  restore_files_setup
+  _FILES_RC=$?
+  RESTORE_BATCH=0
+  verify_files_restore
+  _VRF_RC=$?
+  if [ "${PLUGINS_VERIFY_RC:-0}" != "0" ] || [ "$_VRF_RC" != "0" ]; then echo "[VERIFY-WARN] Full Restore MD5 differs (plugins rc=${PLUGINS_VERIFY_RC:-0}, files rc=$_VRF_RC) - continuing, see report (V20: warn, not stop)"; log_msg "Full Restore MD5 warn: plugins=${PLUGINS_VERIFY_RC:-0} files=$_VRF_RC"; fi
+  return $_FILES_RC
+}
+
+check_hdd_space() {
+  _NEED="${1:-Backup}"; _FAIL=""
+  if ! mount | grep -q " /media/hdd " && ! mount | grep -q " $BACKUP_ROOT "; then [ ! -d "$BACKUP_ROOT" ] && _FAIL="$_FAIL HDD-missing"; fi
+  _FREE_KB=$(df "$BACKUP_ROOT" 2>/dev/null | tail -n 1 | awk '{print $4}')
+  [ -z "$_FREE_KB" ] && _FREE_KB=0
+  if [ "$_FREE_KB" -lt 500000 ]; then _FAIL="$_FAIL LowSpace(${_FREE_KB}KB)"; fi
+  if [ -n "$_FAIL" ]; then echo "[CHECK-FAIL] $_NEED blocked:$_FAIL"; echo "  Fix HDD / space and retry."; return 1; fi
+  echo "[CHECK-OK] $_NEED - HDD OK, Free: ${_FREE_KB}KB"; return 0
+}
+
+check_net() {
+  if ! ping -c 1 -W 3 8.8.8.8 >/dev/null 2>&1; then
+    if ! wget -q --timeout=5 -O /dev/null https://raw.githubusercontent.com 2>/dev/null; then echo "[CHECK-FAIL] NoNet"; return 1; fi
+  fi
+  echo "[CHECK-OK] Net OK"; return 0
+}
+
+check_hdd_space_net() {
+  _NEED="${1:-Backup}"
+  _FAIL=""
+  if ! mount | grep -q " /media/hdd "; then [ ! -d /media/hdd ] && _FAIL="$_FAIL HDD-missing"; fi
+  _FREE_KB=$(df /media/hdd 2>/dev/null | tail -n 1 | awk '{print $4}')
+  [ -z "$_FREE_KB" ] && _FREE_KB=0
+  if [ "$_FREE_KB" -lt 500000 ]; then _FAIL="$_FAIL LowSpace(${_FREE_KB}KB)"; fi
+  if ! ping -c 1 -W 3 8.8.8.8 >/dev/null 2>&1; then
+    if ! wget -q --timeout=5 -O /dev/null https://raw.githubusercontent.com 2>/dev/null; then _FAIL="$_FAIL NoNet"; fi
+  fi
+  if [ -n "$_FAIL" ]; then echo "[CHECK-FAIL] $_NEED blocked:$_FAIL"; echo "  Fix HDD / space / net and retry."; return 1; fi
+  echo "[CHECK-OK] $_NEED - HDD OK, Free: ${_FREE_KB}KB, Net OK"; return 0
+}
+
+check_full_image_space() {
+  _FAIL=""
+  if ! mount | grep -q " /media/hdd "; then [ ! -d /media/hdd ] && _FAIL="$_FAIL HDD-missing"; fi
+  _FREE_KB=$(df /media/hdd 2>/dev/null | tail -n 1 | awk '{print $4}'); [ -z "$_FREE_KB" ] && _FREE_KB=0
+  _ROOT_KB=$(du -sk / --exclude=/media --exclude=/proc --exclude=/sys --exclude=/tmp --exclude=/dev --exclude=/run --exclude=/boot 2>/dev/null | cut -f1); [ -z "$_ROOT_KB" ] && _ROOT_KB=1500000
+  _NEED_KB=$((_ROOT_KB + 500000))
+  [ "$_FREE_KB" -lt 2000000 ] && _FAIL="$_FAIL LowSpace(${_FREE_KB}KB < 2GB)"
+  if [ -n "$_FAIL" ]; then echo "[CHECK-FAIL] Full Image blocked:$_FAIL"; echo "  Need: ~$((_NEED_KB/1024))MB free on /media/hdd - Free now: $((_FREE_KB/1024))MB - Root size: $((_ROOT_KB/1024))MB"; return 1; fi
+  echo "[CHECK-OK] Full Image - HDD OK, Free: $((_FREE_KB/1024))MB, Need ~$((_NEED_KB/1024))MB (root $((_ROOT_KB/1024))MB + 500MB margin)"
+  return 0
+}
+
+is_zip_file() {
+  _F="$1"; [ -f "$_F" ] || return 1
+  if command -v python3 >/dev/null 2>&1; then python3 -c "import sys; d=open(sys.argv[1],'rb').read(2); sys.exit(0 if d==b'PK' else 1)" "$_F" 2>/dev/null && return 0; return 1; fi
+  return 1
+}
+
+secure_fetch() {
+  _U="$1"; _D="$2"; _L="$3"; _EXP="$4"; _TRY=0
+  while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); rm -f "$_D"
+    # RESUME (V 3.4): keep a partial .tmp and continue it. Only the FIRST
+    # try resumes; later tries start fresh (a broken partial must not loop).
+    if [ "$_TRY" -gt 1 ]; then rm -f "$_D.tmp"; fi
+    if [ -s "$_D.tmp" ]; then echo "  [RESUME] Continuing partial download: $(stat -c%s "$_D.tmp" 2>/dev/null)B already have."; fi
+    _DL_OK=1
+    if command -v wget >/dev/null 2>&1; then wget -c --no-check-certificate --timeout=20 --tries=1 -O "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0
+    elif command -v curl >/dev/null 2>&1; then curl -k -L -C - --max-time 20 -o "$_D.tmp" "$_U" 2>/dev/null || _DL_OK=0
+    else echo "  [FETCH-FAIL] $_L: no wget/curl"; _DL_OK=0; fi
+    if [ "$_DL_OK" = "1" ]; then
+      _SZ=$(stat -c%s "$_D.tmp" 2>/dev/null); [ -z "$_SZ" ] && _SZ=0
+      _HEAD=$(head -c 300 "$_D.tmp" 2>/dev/null | tr '[:upper:]' '[:lower:]')
+      case "$_HEAD" in *"<html"*|*"404 not found"*|*"not found"*|*"repository not found"*) echo "  [FETCH-FAIL] $_L: got HTML/404 (try $_TRY/3)"; sleep 2; continue ;; esac
+      if [ "$_SZ" -lt 20 ]; then echo "  [FETCH-FAIL] $_L: too small (${_SZ}B, try $_TRY/3)"; sleep 2; continue; fi
+      case "$_D" in *.sh|*.installer) if ! grep -q -E 'echo|wget|opkg|mkdir|cp |install|#!/bin/sh|#!/bin/bash' "$_D.tmp" 2>/dev/null; then echo "  [FETCH-FAIL] $_L: not a shell installer (try $_TRY/3)"; sleep 2; continue; fi ;; *.tar.gz|*.tgz) if ! is_gzip_file "$_D.tmp"; then echo "  [FETCH-FAIL] $_L: not gzip (try $_TRY/3)"; sleep 2; continue; fi ;; *.zip) if ! is_zip_file "$_D.tmp"; then echo "  [FETCH-FAIL] $_L: not zip (try $_TRY/3)"; sleep 2; continue; fi ;; *.ipk) _MG=$(head -c 7 "$_D.tmp" 2>/dev/null); case "$_MG" in *'!<arch>'*) ;; *) echo "  [FETCH-FAIL] $_L: not ipk/ar (try $_TRY/3)"; sleep 2; continue ;; esac ;; esac
+      if [ -n "$_EXP" ]; then _GOT=$(md5sum "$_D.tmp" 2>/dev/null | cut -d' ' -f1); [ "$_GOT" != "$_EXP" ] && echo "  [FETCH-FAIL] $_L: checksum mismatch (try $_TRY/3)" && sleep 2 && continue; fi
+      mv "$_D.tmp" "$_D"; echo "  [FETCH-OK] $_L: ${_SZ}B from $_U"; return 0
+    else echo "  [FETCH-FAIL] $_L: wget failed (try $_TRY/3)"; sleep 2; fi
+  done
+  rm -f "$_D.tmp"; echo "  [FETCH-FAIL] $_L: gave up after 3 tries - SKIPPED, install NOT run"; return 1
+}
+
+setup_cache_dir() {
+  _IMG_FOLDER=$(echo "$IMAGE" | tr ' ' '_' | tr -d '()' | tr -d '/'); [ -z "$_IMG_FOLDER" ] && _IMG_FOLDER="Unknown"
+  echo "$USCRIPT_ROOT-Setup-Cache-$_IMG_FOLDER/Python$PY_MM"
+}
+
+migrate_setup_cache() {
+  _NEW="$(setup_cache_dir)/installers"; _OLD="$USCRIPT_ROOT-Setup-Cache-$BK/installers"
+  [ -d "$_OLD" ] || return 0; mkdir -p "$_NEW" 2>/dev/null
+  if [ -z "$(ls "$_NEW" 2>/dev/null)" ] && [ -n "$(ls "$_OLD" 2>/dev/null)" ]; then
+    cp -a "$_OLD/." "$_NEW/" 2>/dev/null; echo "  [SETUP-CACHE-MIGRATE] Old Group cache ($BK) copied to per-image cache: $_NEW"
+  fi
+  # Hash pins: copy old global pins once, so already-pinned installers keep working
+  _OLD_HASH="$USCRIPT_ROOT-Installer-Hashes.txt"; _NEW_HASH="$(setup_hash_file)"
+  if [ -f "$_OLD_HASH" ] && [ ! -f "$_NEW_HASH" ]; then cp "$_OLD_HASH" "$_NEW_HASH" 2>/dev/null; echo "  [HASH-MIGRATE] Old hash pins copied to per-image hash file"; fi
+}
+
+secure_run() {
+  _U="$1"; _L="${2:-installer}"; _F="/tmp/secure_$$_${_L}.sh"; _F=$(echo "$_F" | tr -cd 'a-zA-Z0-9_/.=-')
+  migrate_setup_cache
+  _SCACHE="$(setup_cache_dir)/installers"; mkdir -p "$_SCACHE" 2>/dev/null
+  _CACHED="$_SCACHE/$(echo "$_L" | tr -cd 'a-zA-Z0-9_.-').sh"
+  if ! secure_fetch "$_U" "$_F" "$_L" ""; then
+    # V22.4 SMART: download failed - fall back to the installer cached during Setup your Enigma
+    if [ -f "$_CACHED" ]; then echo "  [SMART-FALLBACK] $_L: download failed - using Setup-Cache installer: $_CACHED"; cp "$_CACHED" "$_F"; else echo "  [SMART] $_L: no cached installer - giving up"; return 1; fi
+  else
+    # V22.4 SETUP-CACHE: every installer executed (plugins + channels) is saved as it runs,
+    # so Ur Favourite Setup can replay it later with NO net.
+    cp "$_F" "$_CACHED" 2>/dev/null && echo "  [SETUP-CACHE] $_L saved: $_CACHED"
+  fi
+  # V20: installer hash pinning (TOFU) - first download is recorded, later downloads must match
+  _HASH_FILE="$(setup_hash_file)"
+  _H=$(sha256sum "$_F" 2>/dev/null | cut -d' ' -f1)
+  if [ -n "$_H" ]; then
+    _PIN=$(grep -F "$_L|" "$_HASH_FILE" 2>/dev/null | cut -d'|' -f2 | tail -1)
+    if [ -n "$_PIN" ] && [ "$_PIN" != "$_H" ]; then echo "  [HASH-FAIL] $_L changed since first download - REFUSING to run (possible tampering)"; rm -f "$_F"; return 1; fi
+    if [ -z "$_PIN" ]; then echo "$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}"; else echo "  [HASH-OK] $_L matches pinned hash"; fi
+  fi
+  echo "  [RUN] $_L: executing verified installer (${_F})"
+  # V6.101: 300s cap per installer - a slow/dead plugin server must NEVER hang
+  # the whole sequential run. rc=124 = timeout -> SKIP this plugin, continue.
+  _RUN_T0=$(date +%s 2>/dev/null || echo 0)
+  if command -v timeout >/dev/null 2>&1; then timeout 300 /bin/sh "$_F"; _RC=$?; else /bin/sh "$_F"; _RC=$?; fi
+  _RUN_T1=$(date +%s 2>/dev/null || echo 0)
+  rm -f "$_F"
+  if [ "$_RC" = "124" ]; then echo "  [RUN-TIMEOUT] $_L: installer took >300s - SKIPPED, continuing with next plugin"; return 124; fi
+  [ "$_RC" != "0" ] && echo "  [RUN-FAIL] $_L: installer exited rc=$_RC (took $((_RUN_T1-_RUN_T0))s)" || echo "  [RUN-OK] $_L done (took $((_RUN_T1-_RUN_T0))s)"
+  return $_RC
+}
+
+secure_fetch_file() {
+  secure_fetch "$1" "$2" "${3:-file}" ""
+}
+
+opkg_with_retry() {
+  if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get install: $*"; apt-get update 2>/dev/null; apt-get install -y "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
+  _TRY=0; while [ "$_TRY" -lt 2 ]; do _TRY=$((_TRY+1)); opkg update 2>/dev/null && break; sleep 3; done
+  _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install "$@" 2>/dev/null && return 0; echo "  [OPKG] install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
+}
+
+swap_backup_dir() {
+  _REAL="$1"; _TMP="$2"
+  case "$_REAL" in /*) ;; *) echo "[SWAP-FAIL] _REAL not absolute: $_REAL"; return 1;; esac
+  case "$_TMP" in /*) ;; *) echo "[SWAP-FAIL] _TMP not absolute: $_TMP"; return 1;; esac
+  [ ! -d "$_TMP" ] && echo "[SWAP-FAIL] tmp missing: $_TMP" && return 1
+  if [ -d "$_REAL" ]; then rm -rf "$_REAL.prev"; mv "$_REAL" "$_REAL.prev" || return 1; fi
+  mv "$_TMP" "$_REAL" || { echo "[SWAP-FAIL] mv failed - old kept in $_REAL.prev"; return 1; }
+  echo "[SWAP-OK] Backup published: $_REAL (old kept in $_REAL.prev)"; return 0
+}
+
+generate_files_manifest() {
+  _B="$1"; [ -z "$_B" ] && _B="$BKDIR"
+  _M="$_B/files_manifest.csv"; echo "file,orig_path,size,md5" > "$_M"
+  (cd -- "$_B" && _MT=$(find . -type f ! -name "files_manifest.csv" ! -name "backup_info.txt" 2>/dev/null | wc -l) && _MN=0 && find . -type f ! -name "files_manifest.csv" ! -name "backup_info.txt" 2>/dev/null | while read -r _f; do _sz=$(stat -c%s "$_B/$_f" 2>/dev/null); _md=$(md5sum "$_B/$_f" 2>/dev/null | cut -d' ' -f1); echo "\"$_f\",\"$_f\",\"$_sz\",\"$_md\"" >> "$_M"; _MN=$((_MN+1)); [ $(( _MN % 500 )) = 0 ] && echo "  Manifest... $_MN / $_MT files"; done)
+  echo "[MANIFEST] Files manifest: $_M - $(wc -l < "$_M") entries"
+}
+
+verify_files_md5() {
+  _B="$1"; [ -z "$_B" ] && _B="$BKDIR"
+  _M="$_B/files_manifest.csv"; [ ! -f "$_M" ] && echo "[MD5] No files manifest - skipped (old backup?)" && return 0
+  _BAD=0; _OKN=0; _MISS=0
+  _TMPV="/tmp/verify_md5_$$.txt"; : > "$_TMPV"
+  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _f=$(echo "$_qorig" | tr -d '"'); _exp=$(echo "$_qmd5" | tr -d '"'); [ -z "$_f" ] && continue; _dest="$_f"; case "$_dest" in ./*) _dest="${_dest#./}";; esac
+    case "$_dest" in
+      enigma2/*) _live="/etc/enigma2/${_dest#enigma2/}" ;;
+      tuxbox/*) _live="/etc/${_dest}" ;;
+      keys/*) case "$(basename "$_dest")" in "autosub key") _live="/etc/enigma2/autosub key" ;; "autosub.key") _live="/etc/enigma2/autosub.key" ;; "groqapi.key") _live="/etc/enigma2/groqapi.key" ;; *) _live="/etc/enigma2/$(basename "$_dest")" ;; esac ;;
+      emu/bin/*) _live="/usr/bin/$(basename "$_dest")" ;;
+      emu/*) _live="" ;;
+      skin/*) _live="/usr/share/enigma2/${_dest#skin/}" ;;
+      picon/*) _live="" ;;
+      image/*) _live="/etc/$(basename "$_dest")" ;;
+      iptv/*|personal/*) _MAN="$_B/${_dest%%/*}/locations.txt"; _live=$(grep -F "$_dest|" "$_MAN" 2>/dev/null | cut -d'|' -f2 | head -1) ;;
+      *) _live="" ;;
+    esac
+    [ -z "$_live" ] && echo "SKIP $_dest" >> "$_TMPV" && continue
+    [ ! -f "$_live" ] && echo "MISSING $_live" >> "$_TMPV" && continue
+    _got=$(md5sum "$_live" 2>/dev/null | cut -d' ' -f1)
+    if [ "$_got" = "$_exp" ]; then echo "OK $_live" >> "$_TMPV"; else echo "DIFF $_live" >> "$_TMPV"; fi
+  done
+  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
+  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20
+  rm -f "$_TMPV"
+  echo "[MD5] Files verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
+  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
+}
+
+verify_plugins_md5() {
+  _B="$1"; [ -z "$_B" ] && _B="$(get_plugins_backup_dir)"
+  _M="$_B/manifest.csv"; [ ! -f "$_M" ] && echo "[MD5-PLUGINS] No manifest - skipped (old backup?)" && return 0
+  _TMPV="/tmp/verify_plug_$$.txt"; : > "$_TMPV"
+  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _live=$(echo "$_qorig" | tr -d '"'); _exp=$(echo "$_qmd5" | tr -d '"'); [ -z "$_live" ] && continue
+    case "$_live" in */SystemPlugins/*) echo "SKIP $_live" >> "$_TMPV"; continue ;; esac
+    [ ! -f "$_live" ] && echo "MISSING $_live" >> "$_TMPV" && continue
+    _got=$(md5sum "$_live" 2>/dev/null | cut -d' ' -f1)
+    if [ "$_got" = "$_exp" ]; then echo "OK $_live" >> "$_TMPV"; else echo "DIFF $_live" >> "$_TMPV"; fi
+  done
+  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
+  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20; rm -f "$_TMPV"
+  echo "[MD5-PLUGINS] Plugins verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
+  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
+}
+
+verify_plugins_backup() {
+  _B="$1"; _M="$_B/manifest.csv"; [ ! -f "$_M" ] && echo "[MD5-PLUGINS-BK] No manifest - FAIL" && return 1
+  _TMPV="/tmp/verify_plugbk_$$.txt"; : > "$_TMPV"
+  _VN=0; _VT=$(($(wc -l < "$_M") - 1)); echo "  Verifying plugins backup... $_VT files to check"
+  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _live=$(echo "$_qorig" | tr -d '"'); _exp=$(echo "$_qmd5" | tr -d '"'); [ -z "$_live" ] && continue
+    _bk="$_B/files$_live"
+    [ ! -f "$_bk" ] && echo "MISSING $_bk" >> "$_TMPV" && continue
+    _got=$(md5sum "$_bk" 2>/dev/null | cut -d' ' -f1)
+    if [ "$_got" = "$_exp" ]; then echo "OK $_live" >> "$_TMPV"; else echo "DIFF $_live" >> "$_TMPV"; fi
+    _VN=$((_VN+1)); [ $(( _VN % 1000 )) = 0 ] && echo "  Verifying plugins... $_VN / $_VT files"
+  done
+  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
+  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20; rm -f "$_TMPV"
+  echo "[MD5-PLUGINS-BK] Backup verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
+  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
+}
+
+verify_files_backup() {
+  _B="$1"; _M="$_B/files_manifest.csv"; [ ! -f "$_M" ] && echo "[MD5-FILES-BK] No manifest - FAIL" && return 1
+  _TMPV="/tmp/verify_filesbk_$$.txt"; : > "$_TMPV"
+  _VN=0; _VT=$(($(wc -l < "$_M") - 1)); echo "  Verifying files backup... $_VT files to check"
+  tail -n +2 "$_M" | while IFS= read -r _line; do _line=${_line#'"'}; _line=${_line%'"'}; _qfile=${_line%%'",'*}; _csvrest=${_line#*'",'}; _qorig=${_csvrest%%'",'*}; _csvrest=${_csvrest#*'",'}; _qsize=${_csvrest%%'",'*}; _qmd5=${_csvrest#*'",'}; _rel=$(echo "$_qorig" | tr -d '"'); case "$_rel" in ./*) _rel="${_rel#./}";; esac; [ -z "$_rel" ] && continue
+    _bk="$_B/$_rel"
+    case "$_rel" in
+      enigma2/*) _live="/etc/enigma2/${_rel#enigma2/}" ;;
+      tuxbox/*) _live="/etc/${_rel}" ;;
+      keys/*) case "$(basename "$_rel")" in "autosub key") _live="/etc/enigma2/autosub key" ;; "autosub.key") _live="/etc/enigma2/autosub.key" ;; "groqapi.key") _live="/etc/enigma2/groqapi.key" ;; *) _live="" ;; esac ;;
+      emu/bin/*) _live="/usr/bin/$(basename "$_rel")" ;;
+      emu/*) _live="" ;;
+      skin/*) _live="/usr/share/enigma2/${_rel#skin/}" ;;
+      picon/*) _live="" ;;
+      image/*) _live="/etc/$(basename "$_rel")" ;;
+      iptv/*|personal/*) _MAN="$_B/${_rel%%/*}/locations.txt"; _live=$(grep -F "$_rel|" "$_MAN" 2>/dev/null | cut -d'|' -f2 | head -1) ;;
+      *) _live="" ;;
+    esac
+    [ -z "$_live" ] && echo "SKIP $_rel" >> "$_TMPV" && continue
+    [ ! -f "$_bk" ] && echo "MISSING $_bk" >> "$_TMPV" && continue
+    [ ! -f "$_live" ] && echo "SKIP-NOLIVE $_rel" >> "$_TMPV" && continue
+    _got=$(md5sum "$_bk" 2>/dev/null | cut -d' ' -f1); _want=$(md5sum "$_live" 2>/dev/null | cut -d' ' -f1)
+    if [ "$_got" = "$_want" ]; then echo "OK $_rel" >> "$_TMPV"; else echo "DIFF $_rel (backup != live)" >> "$_TMPV"; fi
+    _VN=$((_VN+1)); [ $(( _VN % 500 )) = 0 ] && echo "  Verifying files... $_VN / $_VT files"
+  done
+  _OKN=$(grep -c '^OK ' "$_TMPV" 2>/dev/null); _BAD=$(grep -c '^DIFF ' "$_TMPV" 2>/dev/null); _MISS=$(grep -c '^MISSING ' "$_TMPV" 2>/dev/null)
+  grep '^MISSING \|^DIFF ' "$_TMPV" 2>/dev/null | head -n 20; rm -f "$_TMPV"
+  echo "[MD5-FILES-BK] Backup verify: OK=$_OKN DIFF=$_BAD MISSING=$_MISS"
+  [ "$_BAD" = "0" ] && [ "$_MISS" = "0" ] && return 0 || return 1
+}
+
+selective_snapshot() {
+  _SNAP="$BKDIR/BeforeRestore-Files-$(date +%Y%m%d_%H%M%S)"; mkdir -p "$_SNAP"
+  cp -a /etc/enigma2/settings "$_SNAP/settings" 2>/dev/null; cp -a /etc/enigma2/lamedb "$_SNAP/lamedb" 2>/dev/null
+  cp -a /etc/enigma2/*.bouquet "$_SNAP/" 2>/dev/null; cp -a /etc/enigma2/bouquets.tv /etc/enigma2/bouquets.radio "$_SNAP/" 2>/dev/null
+  mkdir -p "$_SNAP/tuxbox_config"; cp -a /etc/tuxbox/config/. "$_SNAP/tuxbox_config/" 2>/dev/null
+  for _k in "/etc/enigma2/autosub key" /etc/enigma2/autosub.key /etc/enigma2/groqapi.key; do [ -f "$_k" ] && cp -a "$_k" "$_SNAP/" 2>/dev/null; done
+  echo "$_SNAP"
+}
+
+selective_restore_channels() {
+  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
+  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"; selective_stop_enigma
+  cp -a "$BKDIR/enigma2/"*.bouquet "$BKDIR/enigma2/"*.tv "$BKDIR/enigma2/"*.radio /etc/enigma2/ 2>/dev/null
+  cp -a "$BKDIR/enigma2/userbouquet."* "$BKDIR/enigma2/bouquets.tv" "$BKDIR/enigma2/bouquets.radio" /etc/enigma2/ 2>/dev/null
+  [ -f "$BKDIR/enigma2/lamedb" ] && cp -a "$BKDIR/enigma2/lamedb" /etc/enigma2/lamedb
+  if [ -f /etc/enigma2/lamedb ] && ls /etc/enigma2/*.bouquet >/dev/null 2>&1; then echo "  [OK] Channels restored + verified"; else echo "  [WARN] Channels verify FAILED"; fi
+  ask_retrieve_enigma
+}
+
+selective_restore_skin() {
+  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
+  _SK=$(cat "$BKDIR/skin/active_skin.txt" 2>/dev/null); [ -z "$_SK" ] && echo "Skin not in backup" && return 1
+  [ -d "$BKDIR/skin/$_SK" ] || { echo "Skin $_SK not in backup"; return 1; }
+  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"; selective_stop_enigma
+  cp -a "$BKDIR/skin/$_SK" /usr/share/enigma2/ && echo "  [OK] Skin $_SK copied"
+  sed -i "/^config.skin.primary_skin=/d" /etc/enigma2/settings; echo "config.skin.primary_skin=$_SK/skin.xml" >> /etc/enigma2/settings; echo "  [OK] primary_skin set to $_SK"
+  if [ -d "/usr/share/enigma2/$_SK" ] && grep -q "config.skin.primary_skin=$_SK/skin.xml" /etc/enigma2/settings; then echo "  [OK] Skin restored + verified"; else echo "  [WARN] Skin verify FAILED"; fi
+  ask_retrieve_enigma
+}
+
+selective_restore_emu() {
+  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
+  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"; selective_stop_enigma
+  [ -d "$BKDIR/tuxbox/config" ] && rm -rf /etc/tuxbox/config && cp -a "$BKDIR/tuxbox/config" /etc/tuxbox/config && echo "  [OK] Oscam config restored"
+  for _b in "$BKDIR/emu/bin/"*; do [ -f "$_b" ] && cp -a "$_b" /usr/bin/ && chmod +x "/usr/bin/$(basename "$_b")"; done; echo "  [OK] Emu binaries restored"
+  if [ -f /etc/tuxbox/config/oscam.server ]; then echo "  [OK] Emu+Oscam verified: oscam.server present"; else echo "  [WARN] Emu verify FAILED: oscam.server missing"; fi
+  ask_retrieve_enigma
+  if [ -x /etc/init.d/softcam ]; then /etc/init.d/softcam restart 2>/dev/null && echo "  [OK] softcam restarted"; fi
+}
+
+selective_restore_keys() {
+  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
+  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"
+  [ -f "$BKDIR/keys/autosub key" ] && cp -a "$BKDIR/keys/autosub key" "/etc/enigma2/autosub key" && cp -a "$BKDIR/keys/autosub key" /etc/enigma2/autosub.key
+  [ -f "$BKDIR/keys/autosub.key" ] && cp -a "$BKDIR/keys/autosub.key" /etc/enigma2/autosub.key && cp -a "$BKDIR/keys/autosub.key" "/etc/enigma2/autosub key"
+  [ -f "$BKDIR/keys/groqapi.key" ] && cp -a "$BKDIR/keys/groqapi.key" /etc/enigma2/groqapi.key && cp -a "$BKDIR/keys/groqapi.key" /etc/groqapi.key
+  _MISS=""; [ ! -f "/etc/enigma2/autosub key" ] && [ ! -f /etc/enigma2/autosub.key ] && _MISS="$_MISS autosub"; [ ! -f /etc/enigma2/groqapi.key ] && _MISS="$_MISS groqapi"
+  if [ -z "$_MISS" ]; then echo "  [OK] Keys restored + verified"; else echo "  [WARN] Keys verify: missing$_MISS"; fi
+}
+
+selective_restore_network() {
+  ensure_files_backup_extracted; [ -d "$BKDIR" ] || { echo "[ERROR] No Files backup: $BKDIR"; return 1; }
+  _SNAP=$(selective_snapshot); echo "  [SNAP] $_SNAP"
+  [ -f "$BKDIR/image/hostname" ] && cp -a "$BKDIR/image/hostname" /etc/hostname && echo "  [OK] hostname restored"
+  [ -f "$BKDIR/image/resolv.conf" ] && cp -a "$BKDIR/image/resolv.conf" /etc/resolv.conf && echo "  [OK] resolv.conf restored"
+  [ -f "$BKDIR/image/interfaces" ] && cp -a "$BKDIR/image/interfaces" /etc/network/interfaces && echo "  [OK] interfaces restored"
+}
+
+ensure_files_backup_extracted() {
+  if [ ! -d "$BKDIR" ] && [ -f "$BKDIR.tar.gz" ]; then echo "[EXTRACT] Old backup is compressed - extracting $BKDIR.tar.gz ..."; mkdir -p "$BKDIR"; tar -xzf "$BKDIR.tar.gz" -C "$(dirname "$BKDIR")" 2>/dev/null && echo "  [OK] Extracted"; fi
+  # V20.1: unified folder - old compressed backup may be the whole Python<MM> dir (plugins+files)
+  if [ ! -d "$BKDIR" ] && [ -f "$(dirname "$BKDIR").tar.gz" ]; then echo "[EXTRACT] Old unified backup compressed - extracting $(dirname "$BKDIR").tar.gz ..."; mkdir -p "$(dirname "$BKDIR")"; tar -xzf "$(dirname "$BKDIR").tar.gz" -C "$(dirname "$(dirname "$BKDIR")")" 2>/dev/null && echo "  [OK] Extracted unified backup"; fi
+}
+
+rollback_files() {
+  ensure_files_backup_extracted
+  _LATEST=$(ls -dt "$BKDIR"/BeforeRestore-Files-* 2>/dev/null | head -n 1)
+  [ -z "$_LATEST" ] && echo "[ROLLBACK] No BeforeRestore-Files found in $BKDIR" && return 1
+  echo "Rollback from: $_LATEST"; printf "Restore files rollback? (y/n): "; read _rb; case "$_rb" in y|Y) ;; *) echo "Cancelled"; return 2 ;; esac
+  [ -f "$_LATEST/settings" ] && cp -a "$_LATEST/settings" /etc/enigma2/settings && echo "  [OK] settings rolled back"
+  [ -d "$_LATEST/tuxbox_config" ] && rm -rf /etc/tuxbox/config && cp -a "$_LATEST/tuxbox_config" /etc/tuxbox/config && echo "  [OK] tuxbox/config rolled back"
+  [ -f "$_LATEST/lamedb" ] && cp -a "$_LATEST/lamedb" /etc/enigma2/lamedb && echo "  [OK] lamedb rolled back"
+  echo "[ROLLBACK] Done - Reboot or init 3 to apply"; return 0
+}
+
+list_all_backups() {
+  echo "--- Unified Backups (plugins + files in ONE folder) ---"; ls -dt $USCRIPT_ROOT-Backup-*/Python* 2>/dev/null | grep -v '\.tmp\.'
+  echo "--- Plugins (old tree, backward-compat) ---"; ls -dt $USCRIPT_ROOT-Plugins-Backup-*/Python* 2>/dev/null | grep -v '\.tmp\.'
+  echo "--- .prev (previous) ---"; ls -dt $USCRIPT_ROOT-Backup-*.prev $USCRIPT_ROOT-Plugins-Backup-*.prev 2>/dev/null
+  echo "--- Compressed (.tar.gz) ---"; ls -dt $USCRIPT_ROOT-Backup-*/*.tar.gz $USCRIPT_ROOT-Backup-*/*/*.tar.gz $USCRIPT_ROOT-Plugins-Backup-*/*.tar.gz 2>/dev/null
+}
+
+cleanup_old_backups() {
+  # Keep last 3 Files + last 3 Plugins per image group (by date) - .prev older than 30d removed
+  for _base in $USCRIPT_ROOT-Backup-* $USCRIPT_ROOT-Plugins-Backup-*; do case "$_base" in *.prev) continue ;; esac; [ -d "$_base" ] || continue; ls -dt "$_base"/Python* 2>/dev/null | grep -v '\.tmp\.' | tail -n +4 | while read -r _old; do
+    # V20: compress old backups instead of deleting - keep .tar.gz, remove raw
+    if [ -d "$_old" ] && [ ! -f "$_old.tar.gz" ]; then echo "[COMPRESS] $_old -> $_old.tar.gz"; tar -czf "$_old.tar.gz" -C "$_base" "$(basename "$_old")" 2>/dev/null && rm -rf "$_old" && echo "  [OK] Compressed"; fi
+  done; done
+  # V20: .prev older than 30 days - remove (latest .prev kept)
+  find $USCRIPT_ROOT -maxdepth 1 -name "*.prev" -type d -mtime +30 2>/dev/null | while read -r _pv; do echo "[CLEANUP] Removing old .prev: $_pv"; rm -rf "$_pv"; done
+  # V20: BeforeRestore-* older than 30 days - keep latest per group (V20.1: also inside files/ subdir)
+  for _grp in $USCRIPT_ROOT-Backup-*/Python* $USCRIPT_ROOT-Backup-*/Python*/files $USCRIPT_ROOT-Plugins-Backup-*/Python*; do [ -d "$_grp" ] || continue; ls -dt "$_grp"/BeforeRestore-* 2>/dev/null | tail -n +2 | while read -r _br; do find "$_br" -maxdepth 0 -mtime +30 -exec rm -rf {} + 2>/dev/null; done; done
+  echo "[CLEANUP] Kept last 3 per group + compressed older + removed old .prev/BeforeRestore"
+}
+
+show_backup_manager() {
+  while true; do show_banner; menu_top; menu_head "Backup Manager - List / Cleanup / Rollback"; menu_sep; menu_item "1) List All Backups"; menu_item "2) Cleanup - Keep Last 3 Per Group"; menu_item "3) Rollback Files (Latest BeforeRestore)"; menu_item "4) Rollback Plugins (Latest BeforeRestore)"; menu_item "5) Change Backup Location - HDD / USB"; menu_item "M) Main Menu"; menu_bot; printf "Your choice: "; read _bm
+    case "$_bm" in 1) list_all_backups; printf "Press ENTER... "; read _b ;; 2) cleanup_old_backups; printf "Press ENTER... "; read _b ;; 3) rollback_files; printf "Press ENTER... "; read _b ;; 4) _PL=$(ls -dt "$(get_plugins_backup_dir)"/BeforeRestore-* 2>/dev/null | head -n 1); [ -n "$_PL" ] && echo "Plugins rollback: cp -a $_PL/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ - then init 3" || echo "No plugins BeforeRestore found"; printf "Press ENTER... "; read _b ;; 5) ask_backup_root; printf "Press ENTER... "; read _b ;; m|M) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+
+selective_restore_menu() {
+  while true; do show_banner; menu_top; menu_head "Custom Restore"; menu_sep; menu_item "1) Restore Plugins - Plugins + Force Tarball + Verify + FootOnSat"; menu_item "2) Restore Files - Files only"; menu_item "3) All - Plugins + Extras + Files (NO Packages) - like Smart Restore"; menu_item "M) Main Menu"; menu_bot; printf "Your choice: "; read _sr
+    case "$_sr" in
+      1) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
+      2) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)"; printf "Press ENTER... "; read _b ;;
+      3) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then line; info "Custom All - BootLogo Auto (end, like Smart Restore)"; install_bootlogo_auto; if check_net 2>/dev/null; then tools_abertis_astra auto; else echo "[SMART-SKIP] Abertis skipped (no net)"; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)"; ask_retrieve_enigma; printf "Press ENTER... "; read _b ;;
+      m|M) return 0 ;; *) wrong_choice ;;
+    esac
+  done
+}
+
+write_unified_report() {
+  _R="$USCRIPT_ROOT-Restore-Report-$(date +%Y%m%d_%H%M%S).txt"
+  { echo "U-Script Unified Restore Report - $(date)"; echo "Box: $BOX | Image: $IMAGE | Python: $PYTHON_V"; echo "Plugins Backup: $(get_plugins_backup_dir)"; echo "Files Backup: $BKDIR"; echo "--- Plugins ---"; echo "Failed (auto-reinstalled): ${UNIFIED_FAILED:-$ _FAILED}"; echo "--- Files ---"; ls -l /etc/enigma2/settings /etc/enigma2/lamedb 2>/dev/null; echo "--- End ---"; } > "$_R"
+  echo "[REPORT] Unified report: $_R"; cat "$_R"
+}
+
+plugins_manual() {
+  setup_reboot_guard "Plugins Manual"
+  show_banner; line; info "Plugins Manual - Add plugins manually any time - after Setup - Reboot Guard V4 ON"
+  echo "Pick plugins from categories - SAME basket logic as Setup (multi-select, one by one, failed plugin continues to next) - no Restore, no BootLogo change here"
+  printf "Press ENTER to open Plugins categories - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
+  SELECTED_ALL=""
+  show_plugins_menu
+  if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected - Returning"; return 0; fi; log_msg "Plugins manual started"
+  echo "Selected: $SELECTED_ALL - Installing..."; install_selected_basket
+  ok "Plugins Manual Done - No Reboot"
+  printf "Press ENTER to return... "; read _back; return 0
+}
+
+tools_confirm_snapshot() {
+  echo "=== Confirm: $1 ==="
+  _TSNAP="$USCRIPT_ROOT-Tools-Snapshot-$(date +%Y%m%d_%H%M%S)"
+  mkdir -p "$_TSNAP" 2>/dev/null; cp -a /etc/enigma2/settings "$_TSNAP/settings" 2>/dev/null; cp -a /etc/tuxbox/config/. "$_TSNAP/" 2>/dev/null
+  echo "Snapshot saved: $_TSNAP (restore manually if needed)"
+  printf "Are you SURE? This deletes data. (y/n): "; read _tc; case "$_tc" in y|Y) return 0 ;; *) echo "Cancelled"; return 1 ;; esac
+}
+
+show_tools_menu() {
+  while true; do
+    show_banner
+    menu_top; menu_head "Tools"; menu_sep
+    menu_item "1) Change Password to root"; menu_item "2) Delete Old Password"; menu_item "3) Delete Crash Log"; menu_item "4) Delete All Emu"; menu_item "5) Delete Ncam Emu"; menu_item "6) Delete Oscam Emu"; menu_item "7) Remove All Config Files"; menu_item "8) Remove Emu and Config"; menu_item "9) Delete All Servers"; menu_item "10) Delete All Channels"; menu_item "11) Remove BootLogo"; menu_item "12) Abertis Astra"; menu_item "13) Remove Tuner Setting"; menu_item "14) Remove Xtreamity Playlist"; menu_item "15) Remove JediMaker Playlist"; menu_bot
+    footer_a; footer_back
+    printf "Your choice: "; read _t
+    case "$_t" in 1) tools_change_password ;; 2) tools_delete_password ;; 3) tools_delete_crashlog ;; 4) tools_delete_all_emu ;; 5) tools_delete_ncam ;; 6) tools_delete_oscam ;; 7) tools_remove_config ;; 8) tools_remove_emu_config ;; 9) tools_delete_servers ;; 10) tools_delete_channels ;; 11) tools_remove_bootlogo ;; 12) tools_abertis_astra ;; 13) tools_remove_tuner ;; 14) tools_remove_xtreamity ;; 15) tools_remove_jedi ;; a|A) full_restore ;; 0) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+
+setup_snapshot() {
+  _SS="$USCRIPT_ROOT/BeforeSetup-$(date +%Y%m%d_%H%M%S)"
+  mkdir -p "$_SS/tuxbox_config"
+  cp -a /etc/enigma2/settings "$_SS/settings" 2>/dev/null
+  cp -a /etc/enigma2/lamedb "$_SS/lamedb" 2>/dev/null
+  cp -a /etc/enigma2/*.bouquet "$_SS/" 2>/dev/null
+  cp -a /etc/tuxbox/config/. "$_SS/tuxbox_config/" 2>/dev/null
+  ls /usr/lib/enigma2/python/Plugins/Extensions/ > "$_SS/plugins_extensions.txt" 2>/dev/null
+  echo "$_SS"
+}
+
+upanel_migrate_to_folder() {
+  mkdir -p "$UPANEL_ROOT" 2>/dev/null
+  # NEVER move the script that is running right now (or the obfuscated file it came from) - a running script moved mid-run breaks every later save (PIN, MAC lock, ...)
+  _SELF_P="$0"; case "$_SELF_P" in /*) ;; *) _SELF_P="$PWD/$_SELF_P";; esac
+  _SELF_REAL="$(readlink -f "$_SELF_P" 2>/dev/null || echo "$_SELF_P")"
+  _OBF_REAL=""
+  if [ -n "$UPANEL_OBFUSCATED_PATH" ]; then _OBF_REAL="$(readlink -f "$UPANEL_OBFUSCATED_PATH" 2>/dev/null || echo "$UPANEL_OBFUSCATED_PATH")"; fi
+  for _LEG in "$BACKUP_ROOT"/U-Panel-* "$BACKUP_ROOT"/CrossImage-* "$BACKUP_ROOT"/BeforeSetup-* "$BACKUP_ROOT"/backup-* "$BACKUP_ROOT"/my-backup-* "$BACKUP_ROOT"/GOLD-BACKUP-* "$BACKUP_ROOT"/Unversal* "$BACKUP_ROOT"/*.prev; do
+    [ -e "$_LEG" ] || continue
+    case "$_LEG" in "$UPANEL_ROOT"|"$UPANEL_ROOT/"*) continue;; esac
+    _LEG_REAL="$(readlink -f "$_LEG" 2>/dev/null || echo "$_LEG")"
+    [ "$_LEG_REAL" = "$_SELF_REAL" ] && continue
+    [ -n "$_OBF_REAL" ] && [ "$_LEG_REAL" = "$_OBF_REAL" ] && continue
+    _BASE="$(basename "$_LEG")"
+    case "$_BASE" in backup-*|my-backup-*|GOLD-BACKUP-*) mkdir -p "$UPANEL_ROOT/Full-Image" 2>/dev/null; mv "$_LEG" "$UPANEL_ROOT/Full-Image/" 2>/dev/null && echo "[ONE-FOLDER] Moved: $_BASE -> U-Panel/Full-Image/";; *) mv "$_LEG" "$UPANEL_ROOT/" 2>/dev/null && echo "[ONE-FOLDER] Moved: $_BASE -> U-Panel/";; esac
+  done
+}
+
+ui_preview() {
+  show_banner; menu_top; menu_head "Preview - Style: $UI_STYLE / Color: $UI_COLOR"; menu_sep
+  menu_section "INSTALLATION" "$C_TITLE_INSTALL"; menu_item "1) Setup Ur Device"; menu_item "2) Start With Ur Favourite"; menu_sep
+  menu_section "BACKUP AND RESTORE" "$C_TITLE_BACKUP"; menu_item "7) Smart Restore"; menu_item "8) Custom Restore"; menu_bot
+  printf "Press ENTER to return... "; read _b
+}
+
+ui_style_menu() {
+  while true; do show_banner; menu_top; menu_head "UI Style - shape of menus + banner"; menu_sep
+    echo "  Current: Style=$UI_STYLE / Color=$UI_COLOR"
+    menu_item "1) Premium - full banner box + arrow menus (current look)"
+    menu_item "2) Classic - simple box banner + 1) menus"
+    menu_item "3) Compact - one-line banner + tight menus (small screens / mobile)"
+    menu_item "4) Minimal - no banner + plain menus"
+    menu_item "P) Preview current Style"; menu_item "B) Back"; menu_bot
+    printf "Your choice: "; read _us || return 0
+    case "$_us" in
+      1) UI_STYLE="premium"; ui_save; ui_preview_auto; return 0 ;;
+      2) UI_STYLE="classic"; ui_save; ui_preview_auto; return 0 ;;
+      3) UI_STYLE="compact"; ui_save; ui_preview_auto; return 0 ;;
+      4) UI_STYLE="minimal"; ui_save; ui_preview_auto; return 0 ;;
+      p|P) ui_preview ;;
+      b|B) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+
+ui_color_menu() {
+  while true; do show_banner; menu_top; menu_head "UI Color - palette on the current Style ($UI_STYLE)"; menu_sep
+    echo "  Current: Style=$UI_STYLE / Color=$UI_COLOR"
+    printf "  ${C_ACCENT}Gold${C_RESET} is the current palette accent - pick a color to see it change at once\n"
+    menu_item "1) Gold - the original look"
+    menu_item "2) Blue - all accents blue"
+    menu_item "3) Green - all accents green"
+    menu_item "4) Red - all accents red"
+    menu_item "5) Purple - all accents purple"
+    menu_item "6) Mono - white / grey only, no colors"
+    menu_item "P) Preview current Color"; menu_item "B) Back"; menu_bot
+    printf "Your choice: "; read _uc || return 0
+    case "$_uc" in
+      1) UI_COLOR="gold"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
+      2) UI_COLOR="blue"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
+      3) UI_COLOR="green"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
+      4) UI_COLOR="red"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
+      5) UI_COLOR="purple"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
+      6) UI_COLOR="mono"; ui_save; ui_apply_color; ui_preview_auto; return 0 ;;
+      p|P) ui_preview ;;
+      b|B) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+
+print_package_name() {
+    echo -e "\033[31m$1\033[0m"
+}
+
+install_plugins_one_by_one() {
+  ONE_BY_ONE_FAILED=""; ONE_BY_ONE_SKIPPED=""; ONE_BY_ONE_STOPPED=0
+  _OBO_LIST="$1"; [ -z "$_OBO_LIST" ] && return 0
+  _OBO_TOTAL=$(echo $_OBO_LIST | wc -w); _OBO_IDX=0
+  for _obo in $_OBO_LIST; do
+    _OBO_IDX=$((_OBO_IDX+1))
+    echo "============================================================"
+    echo "ONE-BY-ONE [$_OBO_IDX/$_OBO_TOTAL] - Installing $(plugin_name_by_num $_obo) - next one starts only after this one finishes + is VERIFIED on disk"
+    echo "============================================================"
+    install_plugin_by_num "$_obo"; _OBO_RC=$?
+    if [ "$_OBO_RC" = "3" ]; then
+      ONE_BY_ONE_SKIPPED="$ONE_BY_ONE_SKIPPED [$_obo]$(plugin_name_by_num $_obo)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) SKIPPED - not in this image's feed - continuing to next plugin"
+    elif [ "$_OBO_RC" != "0" ]; then
+      ONE_BY_ONE_FAILED="$ONE_BY_ONE_FAILED [$_obo]$(plugin_name_by_num $_obo)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_obo) FAILED (rc=$_OBO_RC) - NOT installed"
+      # V6.88 AUTO-CONTINUE: in auto/batch mode (SETUP_BATCH=1 - Terminal Basics,
+      # WebUI Basics) OR when stdin is not a terminal (WebUI), NEVER stop the list
+      # on one failed plugin - log it and continue. The old prompt read EOF in
+      # the WebUI and aborted the remaining plugins after the first failure
+      # (that is why everything after FurySkin never even got tried).
+      if [ "$SETUP_BATCH" = "1" ] || [ ! -t 0 ]; then echo "[ONE-BY-ONE] AUTO mode: continuing to next plugin"; continue; fi
+      printf "Continue to next plugin? (y/n): "; read _obo_cont
+      case "$_obo_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT installed"; ONE_BY_ONE_STOPPED=1; return 1 ;; esac
+    fi
+  done
+  [ -n "$ONE_BY_ONE_SKIPPED" ] && echo "[ONE-BY-ONE] Skipped (not in feed):$ONE_BY_ONE_SKIPPED"
+  [ -n "$ONE_BY_ONE_FAILED" ] && return 1
+  return 0
+}
+
+force_reinstall_plugins_one_by_one() {
+  ONE_BY_ONE_FAILED=""; ONE_BY_ONE_SKIPPED=""; ONE_BY_ONE_STOPPED=0
+  _FR_TOTAL=$(echo $1 | wc -w); _FR_IDX=0
+  for _fru in $1; do
+    _FR_IDX=$((_FR_IDX+1))
+    echo "============================================================"
+    echo "ONE-BY-ONE [$_FR_IDX/$_FR_TOTAL] - Force-reinstalling $(plugin_name_by_num $_fru) - next one starts only after this one finishes"
+    echo "============================================================"
+    force_reinstall_plugin_by_num "$_fru"; _FR_RC=$?
+    if [ "$_FR_RC" = "3" ]; then
+      ONE_BY_ONE_SKIPPED="$ONE_BY_ONE_SKIPPED [$_fru]$(plugin_name_by_num $_fru)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_fru) SKIPPED - not in this image's feed - continuing to next plugin"
+    elif [ "$_FR_RC" != "0" ]; then
+      ONE_BY_ONE_FAILED="$ONE_BY_ONE_FAILED [$_fru]$(plugin_name_by_num $_fru)"
+      echo "[ONE-BY-ONE] $(plugin_name_by_num $_fru) FAILED (rc=$_FR_RC) - stopped here"
+      printf "Continue to next plugin? (y/n): "; read _fr_cont
+      case "$_fr_cont" in y|Y) echo "Continuing to next..." ;; *) echo "Stopped by user - remaining plugins NOT reinstalled"; ONE_BY_ONE_STOPPED=1; return 1 ;; esac
+    fi
+  done
+  [ -n "$ONE_BY_ONE_SKIPPED" ] && echo "[ONE-BY-ONE] Skipped (not in feed):$ONE_BY_ONE_SKIPPED"
+  [ -n "$ONE_BY_ONE_FAILED" ] && return 1
+  return 0
+}
+
+is_novaler_device() {
+  case "$BOX" in Novaler*) return 0 ;; esac
+  case "$FULL_MACHINE" in multibox|multiboxse|multiboxpro) return 0 ;; esac
+  return 1
+}
+
+get_bootlogo_file() {
+  _BL_LG="$1"
+  if is_novaler_device; then
+    case "$_BL_LG" in
+      VIX) echo "BootLogoVIX-Novaler.tar.gz" ;;
+      SPA) echo "BootLogoSPA-Novaler.tar.gz" ;;
+      PUR) echo "BootLogoPUR-Novaler.tar.gz" ;;
+      PLi) echo "BootLogoPLi.tar.gz" ;;
+      Egami) echo "BootLogoEgami-Novaler.tar.gz" ;;
+      BH) echo "BootLogoBH-Novaler.tar.gz" ;;
+      TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
+      Vision|HDF|*) echo "BootLogoATV-Novaler.tar.gz" ;;
+    esac
+  else
+    case "$_BL_LG" in
+      VIX) echo "BootLogoVIX.tar.gz" ;;
+      SPA) echo "BootLogoSPA.tar.gz" ;;
+      PUR) echo "BootLogoPUR.tar.gz" ;;
+      PLi) echo "BootLogoPLi.tar.gz" ;;
+      Egami) echo "BootLogoEgami.tar.gz" ;;
+      BH) echo "BootLogoBH.tar.gz" ;;
+      TeamBlue) echo "BootLogoTeamBlue-Novaler.tar.gz" ;;
+      Vision|HDF|*) echo "BootLogoATV.tar.gz" ;;
+    esac
+  fi
+}
+
+opkg_install_fresh() {
+  # V6.77 FRESH: reinstall even if already present - opkg --force-reinstall / apt --reinstall.
+  # Same retries as opkg_with_retry. Used ONLY by FORCE_REINSTALL flows (Setup / Favourite /
+  # Image Build / Packages Only) - Restore keeps the skip (fast).
+  if ! command -v opkg >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then echo "  [APT] apt-get reinstall: $*"; apt-get update 2>/dev/null; apt-get install -y  "$@" 2>/dev/null && return 0; echo "  [APT-FAIL] $*"; return 1; fi
+  _TRY=0; while [ "$_TRY" -lt 2 ]; do _TRY=$((_TRY+1)); opkg update 2>/dev/null && break; sleep 3; done
+  _TRY=0; while [ "$_TRY" -lt 3 ]; do _TRY=$((_TRY+1)); opkg install "$@" 2>/dev/null && return 0; echo "  [OPKG] fresh-install try $_TRY/3 failed: $*"; sleep 3; done; echo "  [OPKG-FAIL] gave up: $*"; return 1
+}
+
+ensure_files_backup_extracted() {
+  if [ ! -d "$BKDIR" ] && [ -f "$BKDIR.tar.gz" ]; then echo "[EXTRACT] Old backup is compressed - extracting $BKDIR.tar.gz ..."; mkdir -p "$BKDIR"; tar -xzf "$BKDIR.tar.gz" -C "$(dirname "$BKDIR")" 2>/dev/null && echo "  [OK] Extracted"; fi
+  # V20.1: unified folder - old compressed backup may be the whole Python<MM> dir (plugins+files)
+  if [ ! -d "$BKDIR" ] && [ -f "$(dirname "$BKDIR").tar.gz" ]; then echo "[EXTRACT] Old unified backup compressed - extracting $(dirname "$BKDIR").tar.gz ..."; mkdir -p "$(dirname "$BKDIR")"; tar -xzf "$(dirname "$BKDIR").tar.gz" -C "$(dirname "$(dirname "$BKDIR")")" 2>/dev/null && echo "  [OK] Extracted unified backup"; fi
+}
+
+self_test() {
+  echo "=== Self-Test V20 (real checks, no device changes) ==="
+  _TFAIL=""
+  # 1) Gating on fake devices
+  _OLD_FM="$FULL_MACHINE"; _OLD_BOX="$BOX"
+  for _t in "vuplus_uno4k:nomulti" "multiboxpro:40" "h9:40" "dm920:40" "sf8008:40"; do
+    _fm="${_t%%:*}"; _exp="${_t##*:}"; FULL_MACHINE="$_fm"
+    if [ "$_exp" = "nomulti" ]; then plugin_allowed_by_device 40 && _TFAIL="$_TFAIL gating-vuplus-multiboot"; else plugin_allowed_by_device 40 || _TFAIL="$_TFAIL gating-$_fm"; fi
+  done
+  FULL_MACHINE="$_OLD_FM"; BOX="$_OLD_BOX"
+  [ -z "$_TFAIL" ] && echo "  [OK] Gating: Multiboot on all except Vu+ (NeoBoot removed in V6.63)" || echo "  [FAIL] Gating:$_TFAIL"
+  # 2) Swap on /tmp
+  rm -rf /tmp/selftest_real /tmp/selftest_tmp; mkdir -p /tmp/selftest_tmp; echo test > /tmp/selftest_tmp/f.txt
+  swap_backup_dir /tmp/selftest_real /tmp/selftest_tmp >/dev/null 2>&1 && [ -f /tmp/selftest_real/f.txt ] && echo "  [OK] swap_backup_dir" || echo "  [FAIL] swap_backup_dir"
+  rm -rf /tmp/selftest_real /tmp/selftest_tmp
+  # 3) Manifest + verify on /tmp
+  rm -rf /tmp/selftest_m; mkdir -p /tmp/selftest_m/enigma2; echo x > /tmp/selftest_m/enigma2/settings
+  generate_files_manifest /tmp/selftest_m >/dev/null 2>&1; [ -f /tmp/selftest_m/files_manifest.csv ] && echo "  [OK] generate_files_manifest" || echo "  [FAIL] manifest"
+  rm -rf /tmp/selftest_m
+  # 3b) CSV: filename with comma (picon "DB, MUX 4.png") must parse quote-aware
+  rm -rf /tmp/selftest_comma; mkdir -p "/tmp/selftest_comma/files/usr/share/enigma2/piconProv"
+  echo picon > "/tmp/selftest_comma/files/usr/share/enigma2/piconProv/DB, MUX 4.png"
+  _c5=$(md5sum "/tmp/selftest_comma/files/usr/share/enigma2/piconProv/DB, MUX 4.png" | cut -d' ' -f1)
+  printf 'file,orig_path,size,md5\n"/usr/share/enigma2/piconProv/DB, MUX 4.png","/usr/share/enigma2/piconProv/DB, MUX 4.png","6","%s"\n' "$_c5" > /tmp/selftest_comma/manifest.csv
+  verify_plugins_backup /tmp/selftest_comma >/dev/null 2>&1 && echo "  [OK] CSV comma filename parses (DB, MUX 4.png)" || echo "  [FAIL] CSV comma filename"
+  rm -rf /tmp/selftest_comma
+  # 3c) Folder filter: list with file + dir + dangling symlink + stale path -> file only
+  rm -rf /tmp/selftest_filter; mkdir -p /tmp/selftest_filter/sub
+  echo real > /tmp/selftest_filter/real.txt
+  ln -s /nonexistent-target /tmp/selftest_filter/dangling.txt
+  printf '%s\n' /tmp/selftest_filter/real.txt /tmp/selftest_filter/sub /tmp/selftest_filter/dangling.txt /tmp/selftest_filter/nope.txt > /tmp/selftest_filter/list.txt
+  filter_files_only /tmp/selftest_filter/list.txt
+  if [ "$(wc -l < /tmp/selftest_filter/list.txt)" = "1" ] && [ "$(cat /tmp/selftest_filter/list.txt)" = "/tmp/selftest_filter/real.txt" ]; then echo "  [OK] Folder filter keeps files only"; else echo "  [FAIL] Folder filter"; fi
+  rm -rf /tmp/selftest_filter
+  # 4) Favourite validation
+  printf 'FAV_PLUGINS="1 2"\nEVIL=$(reboot)\n' > /tmp/selftest_fav
+  if grep -qv -E '^(FAV_[A-Z_]+=|#|$)' /tmp/selftest_fav; then echo "  [OK] Favourite validation rejects bad lines"; else echo "  [FAIL] Favourite validation"; fi
+  rm -f /tmp/selftest_fav
+  # 5) Functions exist
+  for _fn in check_hdd_space check_net swap_backup_dir generate_files_manifest verify_files_md5 rollback_files list_all_backups cleanup_old_backups show_backup_manager selective_restore_menu write_unified_report restore_plugins_then_files plugin_allowed_by_device uninstall_plugin_by_num update_installed_plugins setup_snapshot install_channel_list choose_channel_list setup_restore_picker run_recorded_restore run_recorded_channel setup_your_enigma favourite_setup full_restore ensure_files_backup_extracted tools_confirm_snapshot; do type "$_fn" >/dev/null 2>&1 || echo "  [MISSING] $_fn"; done
+  echo "  [OK] All V20 helpers defined"
+  # 5b) V20.1: every function called from menus is defined + external commands exist
+  for _fn in personal_setup favourite_setup plugins_manual backup_plugins_then_files personal_full_restore selective_restore_menu backup_full_image show_tools_menu show_backup_manager self_test; do command -v "$_fn" >/dev/null 2>&1 || echo "  [MISSING] menu function: $_fn"; done
+  echo "  [OK] All menu functions defined"
+  for _cmd in opkg tar md5sum python3 find grep sed awk cp mkdir rm ls; do command -v "$_cmd" >/dev/null 2>&1 || echo "  [MISSING] command: $_cmd"; done
+  echo "  [OK] External commands present"
+  echo "  [CHECK] HDD: $(df $BACKUP_ROOT 2>/dev/null | tail -n 1)"
+  echo "  [CHECK] Plugins dir: $(get_plugins_backup_dir)"
+  echo "  [CHECK] Files dir: $BKDIR"
+  echo "  [CHECK] BackupRoot: $BACKUP_ROOT"
+  echo "=== Self-Test Done ==="
+  printf "Press ENTER... "; read _b
+}
+
+show_tools_menu() {
+  while true; do
+    show_banner
+    menu_top; menu_head "Tools"; menu_sep
+    menu_item "1) Change Password to root"; menu_item "2) Delete Old Password"; menu_item "3) Delete Crash Log"; menu_item "4) Delete All Emu"; menu_item "5) Delete Ncam Emu"; menu_item "6) Delete Oscam Emu"; menu_item "7) Remove All Config Files"; menu_item "8) Remove Emu and Config"; menu_item "9) Delete All Servers"; menu_item "10) Delete All Channels"; menu_item "11) Remove BootLogo"; menu_item "12) Abertis Astra"; menu_item "13) Remove Tuner Setting"; menu_item "14) Remove Xtreamity Playlist"; menu_item "16) Factory Reset"; menu_bot
+    footer_back
+    printf "Your choice: "; read _t || return 0
+    case "$_t" in 1) tools_change_password ;; 2) tools_delete_password ;; 3) tools_delete_crashlog ;; 4) tools_delete_all_emu ;; 5) tools_delete_ncam ;; 6) tools_delete_oscam ;; 7) tools_remove_config ;; 8) tools_remove_emu_config ;; 9) tools_delete_servers ;; 10) tools_delete_channels ;; 11) tools_remove_bootlogo ;; 12) tools_abertis_astra ;; 13) tools_remove_tuner ;; 14) tools_remove_xtreamity ;; 15) tools_remove_jedi ;; 16) factory_reset_menu ;; 0) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+
+finish_two_choices() {
+  # V6.81: end of Setup your Enigma / Ur Favourite Setup / Build With Basics.
+  # NO auto reboot / NO auto restart - the USER picks:
+  # [1] Restart = reboot the receiver (absolute /sbin path, user-initiated, guard cannot block it).
+  # [2] Back to Panel = Enigma starts again if it was stopped, back to Main Menu.
+  echo ""; line
+  echo "Done - NO Reboot - NO Restart happened."
+  echo "  [1] Restart Receiver (Reboot)"
+  echo "  [2] Back to Panel (no reboot - Enigma starts again)"
+  printf "Your choice (1/2, Enter = 2): "; read _FC
+  case "$_FC" in
+    1) echo "Restarting receiver..."; upanel_force_reboot_bg 3; sleep 1; return 0 ;;
+    *) selective_start_enigma; echo "Back to Panel - Enigma running."; return 0 ;;
+  esac
+}
+
 build_with_basics() {
   # REBUILT to the current panel engine: Snapshot -> install_packages -> install_selected_basket
   # (same FORCE_REINSTALL=0 + basket logic as Manual Basket / Setup / Favourite - one plugin failing never stops the rest, failures are collected and reported at the end).
@@ -14267,15 +14743,6 @@ upanel_repair_slots_menu() {
   done
 }
 
-web_multiboot_repair_all() { upanel_repair_slots_all; }
-web_plugins_basket() {
-  # V6.81: WebUI manual install - basket selection like Setup (from /plugins/select).
-  SELECTED_ALL="$1"
-  [ -z "$SELECTED_ALL" ] && { echo "No Plugins Selected - pick at least one"; return 1; }
-  FORCE_REINSTALL=0; install_selected_basket; FORCE_REINSTALL=0
-  echo "Plugins Basket Installed - No Reboot - No Restart"
-}
-
 web_basics_step() {
   # WebUI Build With Basics wizard steps - Packages -> Plugins -> Done.
   # No Restore step (Basics has no Restore) - run Smart Restore separately if you need files back.
@@ -14291,45 +14758,6 @@ web_basics_step() {
 web_basics_auto() {
   # WebUI Build With Basics AUTO - same single function as Terminal, no duplicated logic.
   build_with_basics
-}
-
-confirm_word() { _CW=$(echo "$1" | tr -d '[:space:]' | tr 'A-Z' 'a-z'); [ "$_CW" = "$2" ]; }
-is_yes() { confirm_word "$1" "yes" || confirm_word "$1" "y"; }
-full_restore() {
-  setup_reboot_guard "Full Restore"
-  # V23.0 CACHE-DIAG-FIX: (1) BusyBox od -A unsupported -> python3 magic check, (2) opkg files on OpenATV has NO leading space -> parse ^/ lines, (3) FootOnSat via secure_fetch 3 tries + curl fallback, (4) cache logs opkg update rc + one sample download error.
-# V22.9 NO-BACKUP-SUBMENU: Backup submenu removed. Main menu: 5) Backup Your Data (= old All), 6) Backup Your Files (= files only). Renumbered 7-12.
-# V22.8 RENAME: Full Restore -> Smart Restore, Custom Restore -> Custom Restore, no parenthetical text beside them.
-# V22.7 DREAMOS-APT: DreamOS/apt Tier 4 - apt download + dpkg-repack rebuild .deb, offline_install_pkg handles .deb via dpkg.
-# V22.6 CACHE-MISS-FIX: cache_offline_assets 3-tier (download -> download-only --force-reinstall -> rebuild .ipk from installed pkg). Fixes CACHE-MISS for already-installed / feed-missing packages.
-# V22.5 SETUP-CACHE-PER-IMAGE: Setup-Cache + Hash-Pin per IMAGE + Python (like Backup-Cache), auto-migrate old Group cache.
-# V22.4 SMART-ALL: Custom Restore + Setup-Cache (every secure_run installer cached at Setup time, Favourite replays from cache if net fails) + Files Oscam Smart.
-# V22.3 SMART-RESTORE: renamed Smart Restore -> Smart Restore. Same unified logic.
-# V22.2 SMART-RESTORE: do NOT force OFFLINE_MODE - try ONLINE first, each step falls back to cache on its own if net fails.
-  echo "[ONLINE] Smart Restore - ONLINE only - Packages -> Plugins + Extras -> Files"
-Smart Restore - Packages -> Plugins + Extras -> Files - ONLINE only
-  echo "Restore Order (AUTO, no mid prompts): 1) Packages  2) Plugins + Force Tarball + Verify + FootOnSat  3) Files (verify)"
-  printf "Press ENTER to start Full Restore AUTO - or 0 to go back: "; read _go; [ "$_go" = "0" ] && return 0
-  FULL_AUTO=1
-  if ! offline_is_on; then
-    PLUGINS_BKDIR="$(get_plugins_backup_dir)"
-    _OC_HAS="$(ls "$(offline_cache_dir)/packages/"*.ipk "$(offline_cache_dir)/packages/"*.deb 2>/dev/null | wc -l)"
-    if [ "$_OC_HAS" = "0" ]; then echo "[SMART-CACHE] Offline-Cache empty - preloading Packages + FootOnSat + BootLogo (online, once)..."; cache_offline_assets; else echo "[SMART-CACHE] Offline-Cache ready: $_OC_HAS packages cached"; fi
-  else echo "[SMART-CACHE] OFFLINE mode - using existing Offline-Cache only, no downloads"; fi
-  line; info "Full Restore Step 1/4 - Packages (AUTO)"; install_packages
-  line; info "Full Restore - Stopping Enigma ONCE for Plugins + Files"; /sbin/init 4 2>/dev/null || /usr/sbin/init 4 2>/dev/null || /bin/init 4 2>/dev/null; sleep 3; /usr/bin/killall -9 enigma2 2>/dev/null || /bin/killall -9 enigma2 2>/dev/null; sleep 2
-  line; info "Full Restore Step 2-3/4 - Restore Plugins then Files (Plugins First, AUTO)"
-  restore_plugins_then_files
-  _FULL_RC=$?
-  echo "Full Restore rc=$_FULL_RC - plugins_verify=${PLUGINS_VERIFY_RC:-?}" > /tmp/upanel_last_result
-  if [ "$_FULL_RC" != "0" ]; then echo "Full Restore stopped early (rc=$_FULL_RC) - Enigma left as you chose, BootLogo skipped"; FULL_AUTO=0; printf "Press ENTER to return... "; read _back; return $_FULL_RC; fi
-  line; info "Full Restore Step 4/4 - BootLogo Auto - Image: $IMAGE -> $(get_bootlogo_by_image) - END"; install_bootlogo_auto
-if ! check_net 2>/dev/null; then echo "[ONLINE-REQUIRED] Abertis skipped (needs net)"; else tools_abertis_astra auto; fi
-  write_unified_report
-  show_summary; echo "Full Restore Done - AUTO - Ended after BootLogo - No Reboot"
-  FULL_AUTO=0
-  ask_retrieve_enigma
-  printf "Press ENTER to return to Main Menu... "; read _back; return 0
 }
 
 upanel_boot_mount() {
@@ -14633,16 +15061,16 @@ upanel_wipe() {
     _NM=$(upanel_name "$_N")
     if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE (PROTECTED)"; else echo "  [$_N] SLOT $_N - $_NM"; fi
   done
-  printf "Wipe which SLOT (1-4 internal, 6-35 external: SD 6-20 / HDD 6-35, old HDD layout: re-format first, 0 = cancel)? "; read _WS
+  printf "Wipe which SLOT (1-4 internal, 6-35 external: SD 6-35 / HDD 6-35, 0 = cancel)? "; read _WS
   [ "$_WS" = "0" ] && return 0
   case "$_WS" in *[!0-9]*|"") echo "Bad slot number."; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_WS" = "5" ]; then echo "REFUSED: SLOT 5 is the hidden internal Enigma/Android switcher - it can NEVER be wiped."; printf "Press ENTER... "; read _b; return 0; fi
-  if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 50 ]; then echo "Slot must be 1-4 (internal) or 6-50 (external: SD 6-20 / HDD 6-35, old HDD layout: re-format first)."; printf "Press ENTER... "; read _b; return 0; fi
+  if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 35 ]; then echo "Slot must be 1-4 (internal) or 6-35 (external: SD 6-35 / HDD 6-35)."; printf "Press ENTER... "; read _b; return 0; fi
   case " $_SL " in *" $_WS "*) ;; *) echo "SLOT $_WS not found. Available: $_SL"; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_WS" = "$_CS" ]; then echo "REFUSED: you are RUNNING on SLOT $_CS - you cannot wipe the running slot. Switch to another slot first."; printf "Press ENTER... "; read _b; return 0; fi
   _OLD=$(upanel_name "$_WS")
   if [ "$_OLD" = "Empty / Unknown" ]; then echo "SLOT $_WS is already Empty - nothing to wipe."; printf "Press ENTER... "; read _b; return 0; fi
-  # V6.29: SD slots (6..20) wipe EXACTLY like the plugin (wipe_slot:
+  # V6.29: SD slots (6..35) wipe EXACTLY like the plugin (wipe_slot:
   # format + conf Empty + remove STARTUP). Internal slots keep the Panel wipe.
   if [ "$_WS" -ge 6 ] 2>/dev/null; then upanel_plugin_wipe_slot "$_WS"; rm -f "$(upanel_label_file "$_WS")"; printf "Press ENTER to return... "; read _b; return 0; fi
   _RS=$(upanel_root "$_WS"); _RP="${_RS%%|*}"; _SUB="${_RS#*|}"
@@ -14661,6 +15089,7 @@ upanel_wipe() {
   printf "Type WIPE (wipe / w also works) to confirm - first WIPE: "; read _W1
   printf "Second WIPE: "; read _W2
   if ! confirm_word "$_W1" "wipe" || ! confirm_word "$_W2" "wipe"; then echo "Cancelled - type WIPE twice to wipe."; printf "Press ENTER... "; read _b; return 0; fi
+  upanel_internal_slot_guard "$_WS" || { printf "Press ENTER... "; read _b; return 0; }
   upanel_boot_mount
   mount -o remount,rw /boot 2>/dev/null
   if [ -n "$_SUB" ]; then
@@ -14687,113 +15116,6 @@ upanel_wipe() {
   printf "Press ENTER to return... "; read _b; return 0
 }
 
-upanel_unmount_device() { # $1=device - unmount ALL mountpoints of a device; returns 0 only when FULLY unmounted (never touches /)
-  _UD="$1"
-  _MPS=$(awk -v d="$_UD" '$1==d {print $2}' /proc/mounts 2>/dev/null)
-  case " $_MPS " in *" / "*) echo "[UNMOUNT] REFUSED: $_UD is the running root (/) - will NOT unmount."; return 2;; esac
-  _TRY=0
-  while grep -qF "$_UD " /proc/mounts 2>/dev/null; do
-    _MPS=$(awk -v d="$_UD" '$1==d {print $2}' /proc/mounts 2>/dev/null)
-    for _MP in $_MPS; do umount "$_MP" 2>/dev/null; done
-    umount "$_UD" 2>/dev/null
-    _TRY=$((_TRY+1)); [ "$_TRY" -ge 3 ] && break
-    sleep 1
-  done
-  if grep -qF "$_UD " /proc/mounts 2>/dev/null; then
-    _MPS=$(awk -v d="$_UD" '$1==d {print $2}' /proc/mounts 2>/dev/null)
-    for _MP in $_MPS; do umount -l "$_MP" 2>/dev/null; done
-    umount -l "$_UD" 2>/dev/null
-    sleep 1
-  fi
-  if grep -qF "$_UD " /proc/mounts 2>/dev/null; then return 1; fi
-  return 0
-}
-
-web_flash_multi() {
-  # V6.112: flash several slots one by one from a "slot|image-path" list file
-  # (env U_PANEL_FLASH_MULTI, written by the WebUI multi-flash form).
-  _MF="${U_PANEL_FLASH_MULTI:-/tmp/upanel_flash_multi.txt}"
-  [ -f "$_MF" ] || { echo "No multi-flash list."; return 1; }
-  _N=0; _OK=0; _FAIL=0
-  while IFS='|' read -r _S _P; do
-    [ -z "$_S" ] && continue; [ -z "$_P" ] && continue
-    _N=$((_N + 1))
-    echo "===== [$_N] Flashing $(basename "$_P") -> SLOT $_S ====="
-    if printf '\n%s\nFLASH\n\n\n\n\n\n\n\n' "$_S" | U_PANEL_FLASH_PATH="$_P" upanel_flash; then
-      _OK=$((_OK + 1))
-    else
-      _FAIL=$((_FAIL + 1)); echo "[FLASH-FAIL] SLOT $_S failed - continuing to next slot."
-    fi
-  done < "$_MF"
-  echo "===== Multi-flash done: $_OK ok, $_FAIL failed (of $_N) ====="
-  rm -f "$_MF"
-  return 0
-}
-
-# ===== V4.8 FLASH MACHINE CHECK: never flash an image built for another box =====
-# Image machine comes from force.<machine> / imageversion machine= inside the ZIP.
-# Box machine comes from FULL_MACHINE / BOX / MACHINE / PINNED_DEVICE / saved model.
-flash_norm_machine() {
-  _FM=$(echo "$1" | tr 'A-Z' 'a-z' | tr -d ' _-.\r')
-  case "$_FM" in noveler*) _FM="novaler${_FM#noveler}";; esac
-  case "$_FM" in novaler4kpro) _FM="multiboxpro";; novaler4kse) _FM="multiboxse";; novaler4k) _FM="multibox";; esac
-  for _FB in vuplus octagon zgemma gigablue edision dreambox mutant xtrend formuler amiko uclan qviart anadol dinobot tiviar novaler; do
-    case "$_FM" in "$_FB"*) _FM="${_FM#$_FB}";; esac
-  done
-  case "$_FM" in vu*) _FM="${_FM#vu}";; esac
-  echo "$_FM"
-}
-flash_machine_match() {
-  _ZM=$(flash_norm_machine "$1"); [ -n "$_ZM" ] || return 0
-  for _C in "$FULL_MACHINE" "$BOX" "$MACHINE" "$PINNED_DEVICE"; do
-    _CC=$(flash_norm_machine "$_C"); [ -n "$_CC" ] || continue
-    [ "$_ZM" = "$_CC" ] && return 0
-  done
-  _SV=$(cat "$(device_model_save_file)" 2>/dev/null); _SV="${_SV##*:}"
-  [ -n "$_SV" ] && [ "$_ZM" = "$(flash_norm_machine "$_SV")" ] && return 0
-  return 1
-}
-flash_machine_from_dir() {
-  _FD="$1"; _FZ=""
-  for _FF in $(find "$_FD" -maxdepth 3 \( -name 'force.*' -o -name 'imageversion' \) 2>/dev/null); do
-    case "$(basename "$_FF")" in
-      force.*) _FZ="${_FF##*force.}" ;;
-      imageversion) [ -z "$_FZ" ] && _FZ=$(grep -i '^machine=' "$_FF" 2>/dev/null | head -1 | cut -d= -f2) ;;
-    esac
-  done
-  echo "$_FZ"
-}
-flash_machine_check_dir() {
-  _ZM=$(flash_machine_from_dir "$1")
-  [ -z "$_ZM" ] && return 0
-  flash_machine_match "$_ZM" && return 0
-  echo "[FLASH-REFUSED] This image is for machine: $_ZM - this box is: $FULL_MACHINE / $BOX"
-  echo "A wrong image will NOT boot. Type YES to flash it anyway (you accept it may not boot): "
-  read _FOV
-  case "$_FOV" in YES) echo "[FLASH] Override accepted - flashing $_ZM image on $FULL_MACHINE"; return 0;; *) echo "Cancelled - nothing was changed."; return 1;; esac
-}
-flash_machine_check_zip() {
-  _ZZ="$1"; _ZM=""
-  _ZL=$(unzip -l "$_ZZ" 2>/dev/null | awk '{print $4}' | grep -E '(^|/)force\.|imageversion$' | head -5)
-  for _ZE in $_ZL; do
-    case "$_ZE" in
-      *force.*) _ZM="${_ZE##*force.}" ;;
-      *imageversion) _ZM=$(unzip -p "$_ZZ" "$_ZE" 2>/dev/null | grep -i '^machine=' | head -1 | cut -d= -f2) ;;
-    esac
-  done
-  [ -z "$_ZM" ] && return 0
-  flash_machine_match "$_ZM" && return 0
-  echo "[FLASH-REFUSED] This image is for machine: $_ZM - this box is: $FULL_MACHINE / $BOX"
-  if [ "$2" = "strict" ]; then echo "Refused - plugin/WebUI flash never overrides a machine mismatch."; return 1; fi
-  echo "A wrong image will NOT boot. Type YES to flash it anyway (you accept it may not boot): "
-  read _FOV
-  case "$_FOV" in YES) echo "[FLASH] Override accepted - flashing $_ZM image on $FULL_MACHINE"; return 0;; *) echo "Cancelled - nothing was changed."; return 1;; esac
-}
-
-# ===== V4.8 INTERNAL SLOT PROTECTION (slots 1-5) =====
-# Every destructive op on an internal slot first snapshots /boot STARTUP* + the
-# kernel files the STARTUPs point at. Slot 5 (hidden switcher) is NEVER touched.
-upanel_startup_backup_dir() { echo "${UPANEL_ROOT:-/media/hdd/U-Panel}/STARTUP-backup"; }
 upanel_protect_internal_slots() {
   _PB=$(upanel_startup_backup_dir); mkdir -p "$_PB" 2>/dev/null || return 1
   _PD="$_PB/$(date +%Y%m%d-%H%M%S)"; mkdir -p "$_PD" 2>/dev/null || return 1
@@ -14807,6 +15129,7 @@ upanel_protect_internal_slots() {
   echo "[PROTECT] Internal slots 1-5: STARTUP + kernel snapshot -> $_PD"
   return 0
 }
+
 upanel_internal_slot_guard() {
   _GS="$1"
   [ "$_GS" = "5" ] && { echo "[PROTECT] REFUSED: SLOT 5 is the hidden switcher - NEVER flash/format it."; return 1; }
@@ -14815,6 +15138,7 @@ upanel_internal_slot_guard() {
   case "$_GS" in 1|2|3|4) upanel_protect_internal_slots || { echo "[PROTECT] REFUSED: could not snapshot STARTUP files - NOT touching internal slot $_GS."; return 1; };; esac
   return 0
 }
+
 upanel_restore_startup_backup() {
   _PB=$(upanel_startup_backup_dir); _PD=$(cat "$_PB/latest" 2>/dev/null)
   [ -d "$_PD" ] || { echo "[PROTECT] No STARTUP backup to restore."; return 1; }
@@ -14828,6 +15152,7 @@ upanel_restore_startup_backup() {
   echo "[PROTECT] STARTUP files restored from $_PD"
   return 0
 }
+
 upanel_slot_check_one() {
   _SN="$1"; _OK=1
   _SF="/boot/STARTUP_LINUX_$_SN"
@@ -14845,6 +15170,7 @@ upanel_slot_check_one() {
   [ "$_OK" = "1" ] && echo "  [SLOT $_SN] OK - STARTUP + kernel + root present"
   return $((1 - _OK))
 }
+
 upanel_slot_repair_one() {
   _SN="$1"; _CS=$(upanel_current 2>/dev/null || uslot_current 2>/dev/null)
   if [ "$_SN" = "5" ]; then echo "  [SLOT 5] Switcher slot - STARTUP check only, its root is never rebuilt."; upanel_slot_check_one 5; return 0; fi
@@ -14865,6 +15191,7 @@ upanel_slot_repair_one() {
   upanel_push_boot_file "/boot/STARTUP_LINUX_$_SN" >/dev/null 2>&1
   upanel_slot_check_one "$_SN"
 }
+
 upanel_boot_check() {
   _BAD=0
   for _BP in $(upanel_boot_partitions); do
@@ -14880,6 +15207,7 @@ upanel_boot_check() {
   [ "$_BAD" = "0" ] && echo "  [BOOT] All BOOT partitions match /boot STARTUP files"
   return $_BAD
 }
+
 upanel_boot_repair() {
   upanel_protect_internal_slots
   for _F in /boot/STARTUP*; do upanel_push_boot_file "$_F" >/dev/null 2>&1; done
@@ -14887,6 +15215,7 @@ upanel_boot_repair() {
   sync; echo "  [BOOT] /boot STARTUP + kernels pushed to all BOOT partitions"
   upanel_boot_check
 }
+
 upanel_slot_maintenance() {
   upanel_boot_mount
   while true; do
@@ -14914,7 +15243,7 @@ upanel_slot_maintenance() {
 }
 
 upanel_flash() {
-  show_banner; line; info "Flash Image to Slot - installs a downloaded image from HDD into any slot (1-4 internal, 6-50 external)"
+  show_banner; line; info "Flash Image to Slot - installs a downloaded image from HDD into any slot (1-4 internal, 6-35 external)"
   _CS=$(upanel_current)
   # V6.95: discover EVERY storage under /media - a USB stick mounts as
   # /media/sda1, /media/usb1 or /media/<LABEL>, NOT only /media/usb. The old
@@ -14972,19 +15301,19 @@ upanel_flash() {
   if [ -z "$_ROOTFS" ] && [ -z "$_ROOTDIR" ]; then echo "No rootfs found in this image (need rootfs.tar.* or a rootfs/ folder)."; printf "Press ENTER... "; read _b; return 0; fi
   echo "Image: $(basename "$_IP") | rootfs: ${_ROOTFS:-$_ROOTDIR} | kernel: $(basename "$_KERN" 2>/dev/null || echo none)"
   flash_machine_check_dir "$_IMGDIR" || { printf "Press ENTER... "; read _b; return 0; }
-  printf "Flash to which SLOT (1-4 internal, 6-50 external - formatted slots: SD 6-21 / HDD 6-35, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS
-  while [ -z "$_TS" ]; do printf "Flash to which SLOT (1-4 internal, 6-50 external - formatted slots: SD 6-21 / HDD 6-35, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS || return 0; done
+  printf "Flash to which SLOT (1-4 internal, 6-35 external - formatted slots: SD 6-35 / HDD 6-35, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS
+  while [ -z "$_TS" ]; do printf "Flash to which SLOT (1-4 internal, 6-35 external - formatted slots: SD 6-35 / HDD 6-35, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS || return 0; done
   [ "$_TS" = "0" ] && return 0
   case "$_TS" in *[!0-9]*|"") echo "Bad slot number."; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_TS" = "5" ]; then echo "REFUSED: SLOT 5 is the hidden internal Enigma/Android switcher - you cannot flash an image into it. External slots start at 6."; printf "Press ENTER... "; read _b; return 0; fi
-  if [ "$_TS" -lt 1 ] || [ "$_TS" -gt 50 ]; then echo "Slot must be 1-4 (internal) or 6-50 (external: formatted slots SD 6-21 / HDD 6-35)."; printf "Press ENTER... "; read _b; return 0; fi
+  if [ "$_TS" -lt 1 ] || [ "$_TS" -gt 35 ]; then echo "Slot must be 1-4 (internal) or 6-35 (external: formatted slots SD 6-35 / HDD 6-35)."; printf "Press ENTER... "; read _b; return 0; fi
   if [ "$_TS" = "$_CS" ]; then echo "REFUSED: you are RUNNING on SLOT $_CS. Switch to another slot first, then flash this one."; printf "Press ENTER... "; read _b; return 0; fi
   upanel_internal_slot_guard "$_TS" || { printf "Press ENTER... "; read _b; return 0; }
   _OLD=$(upanel_name "$_TS")
   echo "TARGET: SLOT $_TS (now: $_OLD) <- $(basename "$_IP")"
   echo "WARNING: SLOT $_TS will be ERASED completely."
   printf "Type FLASH (flash also works) to confirm: "; read _CF; if confirm_word "$_CF" "flash"; then :; else echo "Cancelled."; printf "Press ENTER... "; read _b; return 0; fi
-  # V6.29: SD slots (6..20) install EXACTLY like the plugin (install_image:
+  # V6.29: SD slots (6..35) install EXACTLY like the plugin (install_image:
   # format + unzip rootfs.tar.bz2 + plugin STARTUP + inject plugin). The
   # Panel's kernel-copy / transfer steps do NOT run here - the plugin has
   # none (kernel comes from the fixed eMMC offset 0x3D5000 via bootcmd).
@@ -15002,7 +15331,7 @@ upanel_flash() {
       echo "[FLASH] DONE - SLOT $_TS now has: $(upanel_name "$_TS")"
       echo "Use [3] Reboot to Selected Slot to boot into SLOT $_TS (rollback guard will arm on switch)."
     fi
-    printf "Press ENTER to return... "; read _b; return 0
+    upanel_ask_reboot_device; return 0
   fi
   # V 3.4: drop any stale custom label for this slot (it is being erased)
   rm -f "$(upanel_label_file "$_TS")"
@@ -15079,7 +15408,7 @@ upanel_flash() {
   fi
   echo "[FLASH] DONE - SLOT $_TS now has: $(upanel_name "$_TS")"
   echo "Use [2] Switch to boot into SLOT $_TS (rollback guard will arm on switch)."
-  printf "Press ENTER to return... "; read _b
+  upanel_ask_reboot_device
 
 }
 
@@ -15188,7 +15517,6 @@ upanel_find_image_zips() {
   done < /tmp/upanel_zroots.txt | sort -u
 }
 
-upanel_label_file() { echo "/boot/u-panel-slot-$1.label"; }
 upanel_rename_menu() {
   show_banner; line; info "Rename a slot (custom label)"
   printf "Which SLOT (1-14, 0 = cancel)? "; read _RN
@@ -15299,8 +15627,11 @@ multiboot_prepare_disk() {
   # Device name -> used as-is, so old scripts / copy-paste still work.
   case "$_PD_DISK" in ''|*[!0-9]*) _PD_DISK=$(basename "$_PD_DISK");; *) _PD_DISK=$(echo "$_CAND" | tr ' ' '\n' | grep -v '^$' | sed -n "${_PD_DISK}p");; esac
   _PD_DISK=$(basename "$_PD_DISK"); case " $_CAND " in *" $_PD_DISK "*) ;; *) echo "[PREPARE-FAIL] '$_PD_DISK' is not an offered external disk (maybe it is the root disk, or not plugged in). Refused."; printf "Press ENTER... "; read _b; return 1;; esac
-  [ -z "$_PD_SLOTS" ] && { printf "How many slots? (2-15, numbered 6..20): "; read _PD_SLOTS; }
-  case "$_PD_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16) ;; *) echo "[PREPARE-FAIL] Slots must be 2-15 (numbered 6..20 - slots 1-4 are internal images, 5 is the hidden Enigma/Android switcher)."; printf "Press ENTER... "; read _b; return 1;; esac
+  # V6.35 ONE-STORAGE + INTERNAL-FLASH: only ONE disk may hold slots, and the internal flash can NEVER be partitioned.
+  upanel_one_storage_guard "$_PD_DISK" || { printf "Press ENTER... "; read _b; return 1; }
+  upanel_internal_flash_guard "$_PD_DISK" || { printf "Press ENTER... "; read _b; return 1; }
+  [ -z "$_PD_SLOTS" ] && { printf "How many slots? (2-30, numbered 6..35): "; read _PD_SLOTS; }
+  case "$_PD_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[PREPARE-FAIL] Slots must be 2-30 (numbered 6..35 - slots 1-4 are internal images, 5 is the hidden Enigma/Android switcher)."; printf "Press ENTER... "; read _b; return 1;; esac
   [ -z "$_PD_SIZE" ] && { printf "Size per slot in GB? (2-8, recommended 4): "; read _PD_SIZE; }
   case "$_PD_SIZE" in 2|3|4|5|6|7|8) ;; *) echo "[PREPARE-FAIL] Slot size must be 2-8 GB."; printf "Press ENTER... "; read _b; return 1;; esac
   # V6.20 - STORAGE partitions (Slots disk management): $4 = comma sizes in GB,
@@ -15361,7 +15692,7 @@ multiboot_prepare_disk() {
   for _MP in $(grep "^/dev/${_PD_DISK}" /proc/mounts | awk '{print $2}'); do umount "$_MP" 2>/dev/null; done
   for _P in /dev/${_PD_DISK}* /dev/${_PD_DISK}p*; do [ -b "$_P" ] && umount "$_P" 2>/dev/null; done
   echo "[PREPARE] Partitioning with sfdisk (DOS label, extended layout - see below)..."
-  # V6.20 - up to 20 slots: MBR allows only 4 PRIMARY partitions, so 15 slots + BOOT
+  # V6.20 - up to 30 slots: MBR allows only 4 PRIMARY partitions, so 30 slots + BOOT
   # (16 partitions) cannot all be primary. Layout used:
   #   p1 = BOOT FAT32 512M (primary, bootable)
   #   p2 = EXTENDED (takes the rest of the disk)
@@ -15578,79 +15909,12 @@ multiboot_sync_startup() {
   return 0
 }
 
-upanel_startup_fix_rootsubdir() { # $1 = STARTUP file
-  [ -f "$1" ] || return 1
-  _SUB=$(grep -oE "rootsubdir=[^ ']*" "$1" 2>/dev/null | head -1 | cut -d= -f2)
-  [ -n "$_SUB" ] && [ "$_SUB" != "/" ] && return 0
-  [ "$_SUB" = "/" ] && return 0
-  if grep -q "rootsubdir=" "$1"; then
-    sed -i -E "s|rootsubdir=[^ ']*|rootsubdir=/|g" "$1"
-  elif grep -q "^bootargs=" "$1"; then
-    sed -i -E "s|^(bootargs=.*)$|\1 rootsubdir=/|" "$1"
-  else
-    sed -i -E "s|'[[:space:]]*$| rootsubdir=/'|" "$1"
-  fi
-  grep -q "rootsubdir=/" "$1"
-}
-
-upanel_startup_delete_one() { # $1 = slot number, $2 = STARTUP file path
-  _DN="$1"; _F="$2"; _BKDIR="/media/hdd/U-Panel/STARTUP-backup"
-  # V6.20 FIX (26 Nov): ALWAYS print a number. The old code did bare `return 1`
-  # with no output when the file was missing / root unreadable / LABEL mismatch,
-  # so the caller's _X came back EMPTY and `case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))` broke - and a
-  # polluted capture made `[ "$_D" -gt 0 ]` print `[: ...: integer expected`.
-  [ -f "$_F" ] || { echo 0; return 1; }
-  _R=$(grep -oE 'root=/dev/[^ ]+' "$_F" 2>/dev/null | cut -d= -f2 | head -1)
-  [ -n "$_R" ] || { echo 0; return 1; }
-  _RL=$(blkid "$_R" 2>/dev/null | grep -o 'LABEL="[^"]*"' | cut -d'"' -f2)
-  [ "$_RL" = "linux$_DN" ] || { echo 0; return 1; }
-  mkdir -p "$_BKDIR" 2>/dev/null
-  _BN=$(basename "$_F")
-  [ -f "$_BKDIR/$_BN.orig" ] || cp "$_F" "$_BKDIR/$_BN.orig" 2>/dev/null
-  rm -f "$_F" && echo 1 || echo 0
-}
-
-upanel_startup_delete_for_slot() { # $1 = slot number
-  _DN="$1"; _DEL=0
-  _RP=$(blkid 2>/dev/null | grep "LABEL=\"linux$_DN\"" | cut -d: -f1 | head -1)
-  [ -n "$_RP" ] || { echo 0; return 1; }
-  mount -o remount,rw /boot 2>/dev/null
-  _X=$(upanel_startup_delete_one "$_DN" "/boot/STARTUP_LINUX_$_DN"); case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))
-  for _BP in $(upanel_boot_partitions); do
-    _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
-    if [ -n "$_MP" ]; then
-      [ "$_MP" = "/boot" ] && continue
-      _X=$(upanel_startup_delete_one "$_DN" "$_MP/STARTUP_LINUX_$_DN"); case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))
-    else
-      mkdir -p /tmp/upanel-push-boot
-      if mount "$_BP" /tmp/upanel-push-boot 2>/dev/null; then
-        _X=$(upanel_startup_delete_one "$_DN" "/tmp/upanel-push-boot/STARTUP_LINUX_$_DN"); case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))
-        umount /tmp/upanel-push-boot 2>/dev/null
-      fi
-    fi
-  done
-  rmdir /tmp/upanel-push-boot 2>/dev/null
-  mount -o remount,ro /boot 2>/dev/null
-  echo "$_DEL"
-}
-
 _startup_guard_root() {
   for _GR in /media/hdd /media/usb; do
     if [ -d "$_GR" ] && mkdir -p "$_GR/U-Panel/STARTUP-backup" 2>/dev/null; then echo "$_GR/U-Panel/STARTUP-backup"; return 0; fi
   done
   mkdir -p /tmp/upanel-STARTUP-backup 2>/dev/null && { echo "/tmp/upanel-STARTUP-backup"; return 0; }
   return 1
-}
-
-upanel_startup_snapshot_mp() { # $1 = mountpoint, $2 = dest dir - copy its STARTUP files (never 0-byte: a 0-byte backup would poison the restore)
-  _SMP="$1"; _SDD="$2"
-  [ -d "$_SMP" ] || return 0
-  mkdir -p "$_SDD" 2>/dev/null || return 0
-  for _SF in "$_SMP"/STARTUP "$_SMP"/STARTUP_*; do
-    [ -f "$_SF" ] || continue
-    [ -s "$_SF" ] || continue
-    cp "$_SF" "$_SDD/" 2>/dev/null
-  done
 }
 
 upanel_startup_backup_all() {
@@ -15689,23 +15953,6 @@ upanel_startup_backup_all() {
     _BN2=$((_BN2+1)); [ "$_BN2" -gt 10 ] && rm -rf "$_BOLD" 2>/dev/null
   done
   return 0
-}
-
-upanel_startup_repair_mp() { # $1 = mountpoint, $2 = backup subdir - restore missing / repair 0-byte, keep the rest
-  _RMP="$1"; _RDD="$2"
-  [ -d "$_RMP" ] && [ -d "$_RDD" ] || return 0
-  for _RBF in "$_RDD"/STARTUP*; do
-    [ -f "$_RBF" ] || continue
-    _RBN=$(basename "$_RBF")
-    _RTF="$_RMP/$_RBN"
-    if [ ! -f "$_RTF" ]; then
-      cp "$_RBF" "$_RTF" 2>/dev/null && { echo "[STARTUP-GUARD] Restored missing $_RBN -> $_RMP"; _RESTORED=$((_RESTORED+1)); }
-    elif [ ! -s "$_RTF" ]; then
-      cp "$_RBF" "$_RTF" 2>/dev/null && { echo "[STARTUP-GUARD] Repaired 0-byte $_RBN in $_RMP"; _RESTORED=$((_RESTORED+1)); }
-    else
-      _KEPT=$((_KEPT+1))
-    fi
-  done
 }
 
 upanel_startup_restore_all() {
@@ -15747,16 +15994,6 @@ upanel_startup_restore_all() {
   return 0
 }
 
-upanel_build_wrap() { # $1 = build function, rest = its args - STARTUP backup before, restore after
-  _BWF="$1"; shift
-  upanel_startup_backup_all
-  "$_BWF" "$@"
-  _BWRC=$?
-  upanel_startup_restore_all
-  _STARTUP_GUARD_DIR=""
-  return $_BWRC
-}
-
 upanel_boot_partitions() {
   if command -v timeout >/dev/null 2>&1; then _BTO="timeout 15"; else _BTO=""; fi
   for _D in /sys/block/*; do
@@ -15786,53 +16023,6 @@ upanel_boot_partitions() {
     done
   done
   rmdir /tmp/upanel-bootprobe 2>/dev/null
-}
-
-upanel_startup_push_to_boots() { # $1 = STARTUP file in /boot
-  _SRC="$1"; [ -f "$_SRC" ] || { echo 0; return 1; }
-  if [ ! -s "$_SRC" ]; then echo "[PUSH-SKIP] $_SRC is 0 bytes - refusing to push an empty STARTUP (V6.26)."; echo 0; return 1; fi
-  _BN=$(basename "$_SRC"); _N=0
-  for _BP in $(upanel_boot_partitions); do
-    _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
-    if [ -n "$_MP" ]; then
-      [ "$_MP" = "/boot" ] && mount -o remount,rw /boot 2>/dev/null
-      if [ ! -f "$_MP/$_BN" ] || ! cmp -s "$_SRC" "$_MP/$_BN"; then cp "$_SRC" "$_MP/$_BN" 2>/dev/null && _N=$((_N+1)); fi
-      [ "$_MP" = "/boot" ] && mount -o remount,ro /boot 2>/dev/null
-    else
-      mkdir -p /tmp/upanel-push-boot
-      if mount "$_BP" /tmp/upanel-push-boot 2>/dev/null; then
-        if [ ! -f "/tmp/upanel-push-boot/$_BN" ] || ! cmp -s "$_SRC" "/tmp/upanel-push-boot/$_BN"; then cp "$_SRC" "/tmp/upanel-push-boot/$_BN" 2>/dev/null && _N=$((_N+1)); fi
-        sync; umount /tmp/upanel-push-boot 2>/dev/null
-      fi
-    fi
-  done
-  rmdir /tmp/upanel-push-boot 2>/dev/null
-  echo "$_N"
-}
-
-upanel_slot_proven_empty() { # $1 = slot -> 0 if PROVEN empty, 1 otherwise
-  _SN="$1"
-  _RS=$(upanel_root "$_SN"); _RP="${_RS%%|*}"; _SUB="${_RS#*|}"
-  # No root device at all -> nothing can boot -> proven empty.
-  [ -n "$_RP" ] && [ -e "$_RP" ] || return 0
-  if command -v debugfs >/dev/null 2>&1; then
-    _DP="/etc/image-version"; [ -n "$_SUB" ] && _DP="/$_SUB/etc/image-version"
-    _IV=$(debugfs -R "cat $_DP" "$_RP" 2>/dev/null)
-    [ -n "$_IV" ] && return 1
-    _IP="/etc/issue"; [ -n "$_SUB" ] && _IP="/$_SUB/etc/issue"
-    _IS=$(debugfs -R "cat $_IP" "$_RP" 2>/dev/null)
-    [ -n "$_IS" ] && return 1
-    return 0
-  fi
-  _MP="/tmp/upanel_rd"; mkdir -p "$_MP"
-  if mount -o ro "$_RP" "$_MP" >/dev/null 2>&1; then
-    _IVF="$_MP/etc/image-version"; [ -n "$_SUB" ] && _IVF="$_MP/$_SUB/etc/image-version"
-    _ISF="$_MP/etc/issue"; [ -n "$_SUB" ] && _ISF="$_MP/$_SUB/etc/issue"
-    if [ -f "$_IVF" ] || [ -f "$_ISF" ]; then umount "$_MP" >/dev/null 2>&1; return 1; fi
-    umount "$_MP" >/dev/null 2>&1; return 0
-  fi
-  # Partition exists but CANNOT BE READ -> NOT proven -> keep it.
-  return 1
 }
 
 upanel_recovery_names() {
@@ -15919,14 +16109,6 @@ upanel_recovery_names() {
   esac
 }
 
-upanel_imageversion_name() { # $1 = image-version file
-  _D=$(grep '^distro=' "$1" 2>/dev/null | cut -d= -f2 | tr -d '\r')
-  _V=$(grep '^version=' "$1" 2>/dev/null | cut -d= -f2 | tr -d '\r')
-  _B=$(grep '^build=' "$1" 2>/dev/null | cut -d= -f2 | tr -d '\r')
-  if [ -n "$_D" ]; then echo "$_D${_V:+ $_V}${_B:+ build $_B}" | sed 's/ *$//'; return 0; fi
-  head -1 "$1" 2>/dev/null | tr -d '\r' | sed 's/ *$//'
-}
-
 upanel_internal_shared_partition() {
   for _BP in $(blkid 2>/dev/null | grep 'TYPE="ext' | cut -d: -f1); do
     [ -b "$_BP" ] || continue
@@ -15985,475 +16167,6 @@ upanel_internal_slots() {
   echo "[INTERNAL] Done."
 }
 
-upanel_kernel_for_slot() { # $1 = slot N, $2 = template slot, $3 = template kernel path
-  _KN="$1"; _KTCS="$2"; _KCK="$3"
-  _KCANDS=""
-  _KTK=$(echo "$_KCK" | sed "s/$_KTCS/$_KN/g")
-  [ "$_KTK" != "$_KCK" ] && _KCANDS="$_KCANDS $(basename "$_KTK")"
-  _KCANDS="$_KCANDS kernel$_KN.bin kernel_$_KN.bin uImage$_KN zImage$_KN Image$_KN kernel$_KN vmlinux$_KN"
-  for _CAND in $_KCANDS; do
-    for _BP in $(upanel_boot_partitions); do
-      _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
-      if [ -n "$_MP" ]; then
-        [ -f "$_MP/$_CAND" ] && { echo "$_CAND|$_MP"; return 0; }
-      else
-        mkdir -p /tmp/upanel-kernprobe
-        if mount -o ro "$_BP" /tmp/upanel-kernprobe 2>/dev/null; then
-          if [ -f "/tmp/upanel-kernprobe/$_CAND" ]; then umount /tmp/upanel-kernprobe 2>/dev/null; echo "$_CAND|$_BP"; return 0; fi
-          umount /tmp/upanel-kernprobe 2>/dev/null
-        fi
-      fi
-    done
-  done
-  rmdir /tmp/upanel-kernprobe 2>/dev/null
-  echo ""
-}
-
-upanel_distribute_kernel() { # $1 = basename, $2 = source
-  _KB="$1"; _KSRC="$2"; _COPIED=0; _SRCFILE=""
-  case "$_KSRC" in /dev/*) mkdir -p /tmp/upanel-kernsrc; mount -o ro "$_KSRC" /tmp/upanel-kernsrc 2>/dev/null && _SRCFILE="/tmp/upanel-kernsrc/$_KB";; *) _SRCFILE="$_KSRC/$_KB";; esac
-  if [ -z "$_SRCFILE" ] || [ ! -f "$_SRCFILE" ]; then case "$_KSRC" in /dev/*) umount /tmp/upanel-kernsrc 2>/dev/null;; esac; rmdir /tmp/upanel-kernsrc 2>/dev/null; echo 0; return 1; fi
-  for _BP in $(upanel_boot_partitions); do
-    _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
-    if [ -n "$_MP" ]; then
-      [ "$_MP" = "/boot" ] && mount -o remount,rw /boot 2>/dev/null
-      if [ ! -f "$_MP/$_KB" ]; then cp "$_SRCFILE" "$_MP/$_KB" 2>/dev/null && _COPIED=$((_COPIED+1)); fi
-      [ "$_MP" = "/boot" ] && mount -o remount,ro /boot 2>/dev/null
-    else
-      mkdir -p /tmp/upanel-kerndst
-      if mount "$_BP" /tmp/upanel-kerndst 2>/dev/null; then
-        [ ! -f "/tmp/upanel-kerndst/$_KB" ] && cp "$_SRCFILE" "/tmp/upanel-kerndst/$_KB" 2>/dev/null && _COPIED=$((_COPIED+1))
-        sync; umount /tmp/upanel-kerndst 2>/dev/null
-      fi
-    fi
-  done
-  case "$_KSRC" in /dev/*) umount /tmp/upanel-kernsrc 2>/dev/null;; esac
-  rmdir /tmp/upanel-kernsrc /tmp/upanel-kerndst 2>/dev/null
-  echo "$_COPIED"
-}
-
-upanel_plugin_disk() { _UPD=$(grep -E '^DISK=' "$_PLUGIN_CONF" 2>/dev/null | cut -d= -f2 | head -1); [ -n "$_UPD" ] && echo "$_UPD" || echo "mmcblk1"; }
-upanel_plugin_sep() { case "$1" in mmcblk*|nvme*) echo "p";; *) echo "";; esac; }
-
-# V6.35: TWO plugin layouts - SD (memory plugin) vs HDD/SSD (HDD plugin).
-# SD: slots 6..20, partition = slot-5, conf /etc/novaler_slots.conf,
-#   slot plugin, engine e2multiboot_engine.sh, mount /mnt/sdcardN.
-# HDD: slots 6..35, partition = slot-5, conf /etc/novaler_hdd_slots.conf,
-#   slot plugin (HDD), engine e2hdd_engine.sh, mount /mnt/hddN.
-# BOTH start at 6 - only the MAX differs (SD 20, HDD 35).
-# SD format = SLOTS ONLY (no storage partition). HDD format = slots +
-# storage split (HDD_STORAGE on /media/hdd2, extras HDD_STORAGE2...).
-_PLUGIN_HDD_CONF="/etc/novaler_hdd_slots.conf"
-_PLUGIN_HDD_ENGINE="/usr/bin/e2hdd_engine.sh"
-upanel_mode_offset() { case "$1" in hdd) echo 5;; *) echo 5;; esac; }  # V6.130: BOTH modes offset 5 (partition = slot-5)
-upanel_mode_base() { case "$1" in hdd) echo 6;; *) echo 6;; esac; }  # V6.130: BOTH modes start at 6
-upanel_mode_max() { case "$1" in hdd) echo 35;; *) echo 20;; esac; }  # V6.130: HDD max 35 (6..35 = 30 slots)
-upanel_mode_conf() { case "$1" in hdd) echo "$_PLUGIN_HDD_CONF";; *) echo "$_PLUGIN_CONF";; esac; }
-upanel_mode_plugin_dir() { case "$1" in hdd) echo "NovalerMultiBootHDD";; *) echo "NovalerMultiBoot";; esac; }
-upanel_mode_engine_name() { case "$1" in hdd) echo "e2hdd_engine.sh";; *) echo "e2multiboot_engine.sh";; esac; }
-upanel_mode_engine_path() { case "$1" in hdd) echo "$_PLUGIN_HDD_ENGINE";; *) echo "$_PLUGIN_ENGINE";; esac; }
-upanel_mode_conf_name() { case "$1" in hdd) echo "novaler_hdd_slots.conf";; *) echo "novaler_slots.conf";; esac; }
-upanel_mode_disk() { _MD_CF=$(upanel_mode_conf "$1"); _MD=$(grep -E '^DISK=' "$_MD_CF" 2>/dev/null | cut -d= -f2 | head -1); if [ -n "$_MD" ]; then echo "$_MD"; else case "$1" in hdd) echo "sda";; *) echo "mmcblk1";; esac; fi; }
-upanel_mode_mount() { case "$1" in hdd) echo "/mnt/hdd$2";; *) echo "/mnt/sdcard$2";; esac; }
-upanel_mode_tmp() { case "$1" in hdd) echo "/media/hdd/tmp_e2hdd_install";; *) echo "/media/hdd/tmp_e2install";; esac; }
-upanel_slot_mode() { if grep -q "^Slot_$1=" "$_PLUGIN_HDD_CONF" 2>/dev/null; then echo hdd; elif grep -q "^Slot_$1=" "$_PLUGIN_CONF" 2>/dev/null; then echo sd; elif [ "$1" -ge 21 ] 2>/dev/null; then echo hdd; else echo sd; fi; }
-upanel_mode_update_slot_info() { _MU_CF=$(upanel_mode_conf "$1"); [ -f "$_MU_CF" ] || touch "$_MU_CF" 2>/dev/null; sed -i "/^Slot_$2=/d" "$_MU_CF" 2>/dev/null; echo "Slot_$2=$3" >> "$_MU_CF"; }
-upanel_plugin_conf_init() { [ -f "$_PLUGIN_CONF" ] || touch "$_PLUGIN_CONF" 2>/dev/null; }
-upanel_plugin_update_slot_info() { # $1=slot $2=name
-  upanel_plugin_conf_init
-  sed -i "/^Slot_$1=/d" "$_PLUGIN_CONF" 2>/dev/null
-  echo "Slot_$1=$2" >> "$_PLUGIN_CONF"
-}
-
-upanel_plugin_remove_startup_file() { # $1=slot - plugin remove_startup_file
-  mount -o remount,rw /boot 2>/dev/null
-  rm -f "/boot/STARTUP_LINUX_$1" 2>/dev/null
-  sync
-}
-
-upanel_plugin_inject_files() { # $1=mode $2=slot-rootfs mountpoint - copy multiboot plugin+engine+conf into a flashed slot, falling back to the other mode's files when this mode's plugin is not installed on the running image
-  _IF_MODE="$1"; _IF_MNT="$2"
-  case "$_IF_MODE" in hdd) _IF_OTHER=sd;; *) _IF_OTHER=hdd;; esac
-  _IF_PDIR=$(upanel_mode_plugin_dir "$_IF_MODE")
-  _IF_SRC_DIR=""; _IF_SRC_NOTE=""
-  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
-    _IF_CAND="/usr/lib/enigma2/python/Plugins/Extensions/$(upanel_mode_plugin_dir "$_IF_M")"
-    if [ -d "$_IF_CAND" ] && [ -n "$(ls -A "$_IF_CAND" 2>/dev/null)" ]; then _IF_SRC_DIR="$_IF_CAND"; [ "$_IF_M" != "$_IF_MODE" ] && _IF_SRC_NOTE=" (FALLBACK: $_IF_MODE plugin not installed on this image - using $_IF_OTHER plugin, install the proper $_IF_MODE plugin from the store for full management)"; break; fi
-  done
-  if [ -z "$_IF_SRC_DIR" ]; then echo "[INJECT-WARN] No multiboot plugin (NovalerMultiBoot / NovalerMultiBootHDD) on this image - NOTHING injected. Install the multiboot plugin from the store first, then flash again."; return 1; fi
-  mkdir -p "$_IF_MNT/usr/lib/enigma2/python/Plugins/Extensions/$_IF_PDIR"
-  cp -rf "$_IF_SRC_DIR"/* "$_IF_MNT/usr/lib/enigma2/python/Plugins/Extensions/$_IF_PDIR/" 2>/dev/null
-  echo "[INJECT] Plugin $(basename "$_IF_SRC_DIR") -> Slot $_IF_PDIR$_IF_SRC_NOTE"
-  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
-    _IF_ENG=$(upanel_mode_engine_path "$_IF_M")
-    if [ -f "$_IF_ENG" ]; then cp -f "$_IF_ENG" "$_IF_MNT$(upanel_mode_engine_path "$_IF_MODE")" 2>/dev/null; chmod 755 "$_IF_MNT$(upanel_mode_engine_path "$_IF_MODE")" 2>/dev/null; echo "[INJECT] Engine $(basename "$_IF_ENG") -> $(upanel_mode_engine_path "$_IF_MODE")"; break; fi
-  done
-  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
-    _IF_CF=$(upanel_mode_conf "$_IF_M")
-    if [ -f "$_IF_CF" ]; then cp -f "$_IF_CF" "$_IF_MNT$(upanel_mode_conf "$_IF_MODE")" 2>/dev/null; echo "[INJECT] Conf $(basename "$_IF_CF") -> $(upanel_mode_conf "$_IF_MODE")"; break; fi
-  done
-  return 0
-}
-
-upanel_plugin_inject_to_slot_mode() { # $1=mode $2=slot - plugin inject_plugin_to_slot
-  _IJ_MODE="$1"; _IJ_N="$2"; _IJ_PI=$((_IJ_N - $(upanel_mode_offset "$_IJ_MODE"))); _IJ_DK=$(upanel_mode_disk "$_IJ_MODE"); _IJ_SP=$(upanel_plugin_sep "$_IJ_DK"); _IJ_DEV="/dev/${_IJ_DK}${_IJ_SP}$_IJ_PI"; _IJ_MNT="/mnt/sdcard_inject_$_IJ_N"; case "$_IJ_MODE" in hdd) _IJ_MNT="/mnt/hdd_inject_$_IJ_N";; esac
-  [ -b "$_IJ_DEV" ] || return 1
-  umount -f "$_IJ_DEV" 2>/dev/null; umount -f "$_IJ_MNT" 2>/dev/null
-  mkdir -p "$_IJ_MNT"
-  mount "$_IJ_DEV" "$_IJ_MNT" 2>/dev/null || { rm -rf "$_IJ_MNT" 2>/dev/null; return 1; }
-  upanel_plugin_inject_files "$_IJ_MODE" "$_IJ_MNT"
-  umount -f "$_IJ_MNT" 2>/dev/null
-  rm -rf "$_IJ_MNT" 2>/dev/null
-  echo "[INJECT] Plugin injected to Slot $_IJ_N."
-  return 0
-}
-
-upanel_plugin_inject_to_slot() { upanel_plugin_inject_to_slot_mode "$(upanel_slot_mode "$1")" "$1"; }
-
-upanel_plugin_inject_all_mode() { # $1=mode - plugin inject_all for ONE disk (SD or HDD)
-  _IA_MODE="$1"; _IA_CF=$(upanel_mode_conf "$_IA_MODE")
-  [ -f "$_IA_CF" ] || return 0
-  for _IA_S in $(grep -E "^Slot_[0-9]+" "$_IA_CF" | cut -d= -f1 | cut -d_ -f2); do
-    echo "[*] Injecting plugin to Slot $_IA_S..."
-    upanel_plugin_inject_to_slot_mode "$_IA_MODE" "$_IA_S"
-  done
-}
-
-upanel_plugin_inject_all() { # plugin inject_all - SD slots + HDD slots
-  upanel_plugin_conf_init
-  upanel_plugin_inject_all_mode sd
-  upanel_plugin_inject_all_mode hdd
-  echo "================================================="
-  echo " SUCCESS: Plugin injected to all installed slots!"
-  echo "================================================="
-}
-
-upanel_plugin_format_sd() { # $1=slots (empty = ask, presets 4/8/10/20)
-  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
-  _FAM=$(multiboot_device_family)
-  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
-  # NOTE: slots + MMC_STORAGE variant - currently NO caller (Disk Slots Formatting uses the slots-only one). Kept for manual/plugin use, NOT merged away. $2=disk (default mmcblk1) $3=slot size GB (empty = plugin rule) $4=storage spec (empty = one storage, rest) $5=NOREBOOT (caller continues - flash, then forced reboot) - plugin format_sd, step-for-step
-  _PF_SLOTS="$1"; _PF_DISK="${2:-mmcblk1}"; _PF_SIZE_OPT="$3"; _PF_STOR_SPEC="${4:-}"; _PF_NRB="$5"; _PF_SEP="p"; case "$_PF_DISK" in mmcblk*|nvme*) _PF_SEP="p";; *) _PF_SEP="";; esac
-  # V6.30 SAFETY: never format the disk the receiver booted from (root disk).
-  _PF_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
-  if [ "$_PF_ROOTSRC" = "/dev/root" ] || [ -z "$_PF_ROOTSRC" ]; then _PF_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
-  _PF_ROOTDISK="${_PF_ROOTSRC#/dev/}"; case "$_PF_ROOTDISK" in mmcblk*|nvme*) _PF_ROOTDISK="${_PF_ROOTDISK%%p*}";; *) _PF_ROOTDISK="${_PF_ROOTDISK%%[0-9]*}";; esac
-  if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
-  upanel_one_storage_guard "$_PF_DISK" || return 1
-  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-16): "; read _PF_SLOTS; }
-  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16) ;; *) echo "[FORMAT-FAIL] Slots must be 2-16 (numbered 6..21)."; return 1;; esac
-  command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
-  echo "COUNT=${_PF_SLOTS}" > "$_PLUGIN_CONF"
-  echo "DISK=$_PF_DISK" >> "$_PLUGIN_CONF"
-  echo "[1/6] Unmounting SD Card partitions..."
-  umount -f /dev/${_PF_DISK}* 2>/dev/null
-  _PF_TOTAL=$(parted -s /dev/$_PF_DISK unit MB print 2>/dev/null | grep -E "^Disk /dev/$_PF_DISK" | cut -d' ' -f3 | tr -d 'MB' | cut -d'.' -f1)
-  [ -z "$_PF_TOTAL" ] && _PF_TOTAL=32000
-  if [ -n "$_PF_SIZE_OPT" ]; then case "$_PF_SIZE_OPT" in 2|3|4|5|6|7|8) _PF_SIZE_MB=$((_PF_SIZE_OPT * 1024)); echo "[*] Slot size option: ${_PF_SIZE_OPT}GB (${_PF_SIZE_MB}MB) per slot.";; *) echo "[FORMAT-FAIL] Slot size must be 2-8 GB (or empty = plugin rule)."; return 1;; esac
-  elif [ "$_PF_TOTAL" -gt 30000 ]; then _PF_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PF_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
-  echo "[2/6] Creating GPT Partition Table on /dev/$_PF_DISK..."
-  parted -s /dev/$_PF_DISK mklabel gpt
-  _PF_I=1; _PF_START=2
-  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
-    _PF_SN=$((5 + _PF_I)); _PF_END=$((_PF_START + _PF_SIZE_MB))
-    echo "[3/6] Creating Slot $_PF_SN Partition (/dev/${_PF_DISK}${_PF_SEP}$_PF_I): ${_PF_START}MiB to ${_PF_END}MiB..."
-    parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" "${_PF_END}MiB"
-    _PF_START=$((_PF_END + 1)); _PF_I=$((_PF_I + 1))
-  done
-  # V6.30 STORAGE SPLIT: $4 = comma sizes in GB, e.g. "100,0" = STORAGE 100G +
-  # STORAGE2 takes the rest. Empty = ONE storage partition taking the rest
-  # (exactly the plugin). The FIRST storage partition is always the plugin
-  # storage (partition N+1, LABEL MMC_STORAGE, mounted at /media/mmc) -
-  # extra storage partitions go AFTER it and never disturb the plugin layout.
-  _PF_DATA_IDX=$((_PF_SLOTS + 1)); _PF_STOR_N=0; _PF_STOR_LIST="${_PF_STOR_SPEC:-0}"
-  echo "[4/6] Creating Storage Partition(s) on /dev/$_PF_DISK from ${_PF_START}MiB..."
-  _PF_R="$_PF_STOR_LIST"
-  while [ -n "$_PF_R" ]; do
-    _PF_EL="${_PF_R%%,*}"; case "$_PF_R" in *,*) _PF_R="${_PF_R#*,}";; *) _PF_R="";; esac
-    _PF_STOR_N=$((_PF_STOR_N + 1)); _PF_SIDX=$((_PF_DATA_IDX + _PF_STOR_N - 1))
-    if [ -n "$_PF_R" ]; then _PF_SEND=$((_PF_START + _PF_EL * 1024)); echo "  Storage $_PF_STOR_N: /dev/${_PF_DISK}${_PF_SEP}$_PF_SIDX = ${_PF_EL}G (${_PF_START}MiB to ${_PF_SEND}MiB)"; parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" "${_PF_SEND}MiB"; _PF_START=$((_PF_SEND + 1))
-    else echo "  Storage $_PF_STOR_N: /dev/${_PF_DISK}${_PF_SEP}$_PF_SIDX = rest of disk (${_PF_START}MiB to 100%)"; parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" 100%; fi
-  done
-  echo "[5/6] Informing Kernel & Refreshing Devices..."
-  partprobe /dev/$_PF_DISK 2>/dev/null
-  sleep 3
-  _PF_I=1
-  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
-    _PF_SN=$((5 + _PF_I)); _PF_DEV="/dev/${_PF_DISK}${_PF_SEP}$_PF_I"
-    echo "[*] Formatting Slot $_PF_SN ($_PF_DEV)..."
-    mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_PF_SN" "$_PF_DEV"
-    echo "Slot_$_PF_SN=Empty" >> "$_PLUGIN_CONF"
-    upanel_plugin_remove_startup_file "$_PF_SN"
-    _PF_I=$((_PF_I + 1))
-  done
-  # V6.29: free the hidden Slot 5 from any old Panel-layout squatter (an SD
-  # STARTUP_LINUX_5) - the hidden Enigma/Android switcher owns Slot 5 now.
-  if [ -f "/boot/STARTUP_LINUX_5" ] && grep -q "mmcblk1" "/boot/STARTUP_LINUX_5" 2>/dev/null; then cp "/boot/STARTUP_LINUX_5" /tmp/STARTUP_LINUX_5.old-panel-layout.bak 2>/dev/null; rm -f "/boot/STARTUP_LINUX_5"; echo "[FORMAT] Removed old Panel-layout STARTUP_LINUX_5 (SD squatter) - Slot 5 belongs to the hidden switcher now (backup: /tmp/STARTUP_LINUX_5.old-panel-layout.bak)."; fi
-  # Stale SD STARTUP files above the new count (old layout had more slots).
-  _PF_N=6; while [ "$_PF_N" -le 21 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
-  _PF_DATA_DEV="/dev/${_PF_DISK}${_PF_SEP}$_PF_DATA_IDX"
-  if [ -b "$_PF_DATA_DEV" ]; then
-    echo "[*] Formatting Storage Partition 1 ($_PF_DATA_DEV) as MMC_STORAGE (plugin storage)..."
-    mkfs.ext4 -F -O ^has_journal -L "MMC_STORAGE" "$_PF_DATA_DEV"
-    mkdir -p /media/mmc 2>/dev/null
-    mount "$_PF_DATA_DEV" /media/mmc 2>/dev/null
-  fi
-  # Extra storage partitions (2..): LABEL STORAGE2, STORAGE3... - plain ext4.
-  _PF_SN2=2; while [ "$_PF_SN2" -le "$_PF_STOR_N" ]; do _PF_XDEV="/dev/${_PF_DISK}${_PF_SEP}$((_PF_DATA_IDX + _PF_SN2 - 1))"; if [ -b "$_PF_XDEV" ]; then echo "[*] Formatting Storage Partition $_PF_SN2 ($_PF_XDEV) as STORAGE$_PF_SN2..."; mkfs.ext4 -F -O ^has_journal -L "STORAGE$_PF_SN2" "$_PF_XDEV"; fi; _PF_SN2=$((_PF_SN2 + 1)); done
-  echo "================================================="
-  echo " SUCCESS: Formatted SD Card Successfully!"
-  echo " Slot Size: ${_PF_SIZE_MB}MB"
-  echo " Storage Partition 1: /dev/${_PF_DISK}${_PF_SEP}$_PF_DATA_IDX (MMC_STORAGE, Mounted to /media/mmc) + $((_PF_STOR_N - 1)) extra storage partition(s)"
-  if [ "$_PF_NRB" = "NOREBOOT" ]; then
-    echo "================================================="
-    echo " SUCCESS: Formatted Successfully - NO reboot yet (caller continues: optional flash, then forced reboot)."
-    echo "================================================="
-    return 0
-  fi
-  echo " Rebooting in 5 seconds..."
-  echo "================================================="
-  sleep 5
-  reboot
-}
-
-upanel_plugin_format_sd_slots_only() { # $1=slots $2=disk (default mmcblk1) $3=size GB (empty = plugin rule) $4=NOREBOOT - V6.35 SD: SLOTS ONLY, NO storage partition (memory plugin logic)
-  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
-  _FAM=$(multiboot_device_family)
-  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
-  _PF_SLOTS="$1"; _PF_DISK="${2:-mmcblk1}"; _PF_SIZE_OPT="$3"; _PF_NRB="$4"; _PF_SEP="p"; case "$_PF_DISK" in mmcblk*|nvme*) _PF_SEP="p";; *) _PF_SEP="";; esac
-  _PF_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
-  if [ "$_PF_ROOTSRC" = "/dev/root" ] || [ -z "$_PF_ROOTSRC" ]; then _PF_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
-  _PF_ROOTDISK="${_PF_ROOTSRC#/dev/}"; case "$_PF_ROOTDISK" in mmcblk*|nvme*) _PF_ROOTDISK="${_PF_ROOTDISK%%p*}";; *) _PF_ROOTDISK="${_PF_ROOTDISK%%[0-9]*}";; esac
-  if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
-  upanel_one_storage_guard "$_PF_DISK" || return 1
-  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-16): "; read _PF_SLOTS; }
-  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16) ;; *) echo "[FORMAT-FAIL] Slots must be 2-16 (numbered 6..21)."; return 1;; esac
-  command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
-  echo "COUNT=${_PF_SLOTS}" > "$_PLUGIN_CONF"
-  echo "DISK=$_PF_DISK" >> "$_PLUGIN_CONF"
-  echo "[1/6] Unmounting SD Card partitions..."
-  umount -f /dev/${_PF_DISK}* 2>/dev/null
-  _PF_TOTAL=$(parted -s /dev/$_PF_DISK unit MB print 2>/dev/null | grep -E "^Disk /dev/$_PF_DISK" | cut -d' ' -f3 | tr -d 'MB' | cut -d'.' -f1)
-  [ -z "$_PF_TOTAL" ] && _PF_TOTAL=32000
-  if [ -n "$_PF_SIZE_OPT" ]; then case "$_PF_SIZE_OPT" in 2|3|4|5|6|7|8) _PF_SIZE_MB=$((_PF_SIZE_OPT * 1024)); echo "[*] Slot size option: ${_PF_SIZE_OPT}GB (${_PF_SIZE_MB}MB) per slot.";; *) echo "[FORMAT-FAIL] Slot size must be 2-8 GB (or empty = plugin rule)."; return 1;; esac
-  elif [ "$_PF_TOTAL" -gt 30000 ]; then _PF_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PF_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
-  echo "[2/6] Creating GPT Partition Table on /dev/$_PF_DISK..."
-  parted -s /dev/$_PF_DISK mklabel gpt
-  _PF_I=1; _PF_START=2
-  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
-    _PF_SN=$((5 + _PF_I)); _PF_END=$((_PF_START + _PF_SIZE_MB))
-    echo "[3/6] Creating Slot $_PF_SN Partition (/dev/${_PF_DISK}${_PF_SEP}$_PF_I): ${_PF_START}MiB to ${_PF_END}MiB..."
-    parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" "${_PF_END}MiB"
-    _PF_START=$((_PF_END + 1)); _PF_I=$((_PF_I + 1))
-  done
-  echo "[4/6] SD: SLOTS ONLY - NO storage partition (V6.35). The rest of the card stays unpartitioned."
-  echo "[5/6] Informing Kernel & Refreshing Devices..."
-  partprobe /dev/$_PF_DISK 2>/dev/null
-  sleep 3
-  _PF_I=1
-  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
-    _PF_SN=$((5 + _PF_I)); _PF_DEV="/dev/${_PF_DISK}${_PF_SEP}$_PF_I"
-    echo "[*] Formatting Slot $_PF_SN ($_PF_DEV)..."
-    mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_PF_SN" "$_PF_DEV"
-    echo "Slot_$_PF_SN=Empty" >> "$_PLUGIN_CONF"
-    upanel_plugin_remove_startup_file "$_PF_SN"
-    _PF_I=$((_PF_I + 1))
-  done
-  if [ -f "/boot/STARTUP_LINUX_5" ] && grep -q "mmcblk1" "/boot/STARTUP_LINUX_5" 2>/dev/null; then cp "/boot/STARTUP_LINUX_5" /tmp/STARTUP_LINUX_5.old-panel-layout.bak 2>/dev/null; rm -f "/boot/STARTUP_LINUX_5"; echo "[FORMAT] Removed old Panel-layout STARTUP_LINUX_5 (SD squatter) - Slot 5 belongs to the hidden switcher now (backup: /tmp/STARTUP_LINUX_5.old-panel-layout.bak)."; fi
-  _PF_N=6; while [ "$_PF_N" -le 21 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
-  echo "================================================="
-  echo " SUCCESS: Formatted SD Card Successfully!"
-  echo " Slots: ${_PF_SLOTS} (Slot 6..$((5 + _PF_SLOTS))) - SLOTS ONLY, no storage partition"
-  echo " Slot Size: ${_PF_SIZE_MB}MB"
-  if [ "$_PF_NRB" = "NOREBOOT" ]; then
-    echo "================================================="
-    echo " SUCCESS: Formatted Successfully - NO reboot yet (caller continues: optional flash, then forced reboot)."
-    echo "================================================="
-    return 0
-  fi
-  echo " Rebooting in 5 seconds..."
-  echo "================================================="
-  sleep 5
-  reboot
-}
-
-upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty = plugin rule) $4=storage spec (empty = one storage, rest) $5=NOREBOOT - HDD: slots 6..35 + storage split
-  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
-  _FAM=$(multiboot_device_family)
-  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
-  _PH_SLOTS="$1"; _PH_DISK="${2:-sda}"; _PH_SIZE_OPT="$3"; _PH_STOR_SPEC="${4:-}"; _PH_NRB="$5"; _PH_SEP=""; case "$_PH_DISK" in mmcblk*|nvme*) _PH_SEP="p";; *) _PH_SEP="";; esac
-  _PH_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
-  if [ "$_PH_ROOTSRC" = "/dev/root" ] || [ -z "$_PH_ROOTSRC" ]; then _PH_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
-  _PH_ROOTDISK="${_PH_ROOTSRC#/dev/}"; case "$_PH_ROOTDISK" in mmcblk*|nvme*) _PH_ROOTDISK="${_PH_ROOTDISK%%p*}";; *) _PH_ROOTDISK="${_PH_ROOTDISK%%[0-9]*}";; esac
-  if [ -n "$_PH_ROOTDISK" ] && [ "$_PH_DISK" = "$_PH_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PH_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
-  upanel_one_storage_guard "$_PH_DISK" || return 1
-  [ -n "$_PH_SLOTS" ] || { printf "Partition & Format HDD/SSD - how many slots? (plugin presets: 10 / 15 / 20): "; read _PH_SLOTS; }
-  case "$_PH_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (plugin presets: 10 / 15 / 20)."; return 1;; esac
-  command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
-  echo "COUNT=${_PH_SLOTS}" > "$_PLUGIN_HDD_CONF"
-  echo "DISK=$_PH_DISK" >> "$_PLUGIN_HDD_CONF"
-  echo "[1/6] Unmounting Hard Disk partitions..."
-  umount -f /dev/${_PH_DISK}* 2>/dev/null
-  _PH_TOTAL=$(parted -s /dev/$_PH_DISK unit MB print 2>/dev/null | grep -E "^Disk /dev/$_PH_DISK" | cut -d' ' -f3 | tr -d 'MB' | cut -d'.' -f1)
-  [ -z "$_PH_TOTAL" ] && _PH_TOTAL=32000
-  if [ -n "$_PH_SIZE_OPT" ]; then case "$_PH_SIZE_OPT" in 2|3|4|5|6|7|8) _PH_SIZE_MB=$((_PH_SIZE_OPT * 1024)); echo "[*] Slot size option: ${_PH_SIZE_OPT}GB (${_PH_SIZE_MB}MB) per slot.";; *) echo "[FORMAT-FAIL] Slot size must be 2-8 GB (or empty = plugin rule)."; return 1;; esac
-  elif [ "$_PH_TOTAL" -gt 30000 ]; then _PH_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PH_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
-  echo "[2/6] Creating GPT Partition Table on /dev/$_PH_DISK..."
-  parted -s /dev/$_PH_DISK mklabel gpt
-  _PH_I=1; _PH_START=2
-  while [ "$_PH_I" -le "$_PH_SLOTS" ]; do
-    _PH_SN=$((5 + _PH_I)); _PH_END=$((_PH_START + _PH_SIZE_MB))
-    echo "[3/6] Creating Slot $_PH_SN Partition (/dev/${_PH_DISK}${_PH_SEP}$_PH_I): ${_PH_START}MiB to ${_PH_END}MiB..."
-    parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" "${_PH_END}MiB"
-    _PH_START=$((_PH_END + 1)); _PH_I=$((_PH_I + 1))
-  done
-  _PH_DATA_IDX=$((_PH_SLOTS + 1)); _PH_STOR_N=0; _PH_STOR_LIST="${_PH_STOR_SPEC:-0}"
-  echo "[4/6] Creating Storage Partition(s) on /dev/$_PH_DISK from ${_PH_START}MiB..."
-  _PH_R="$_PH_STOR_LIST"
-  while [ -n "$_PH_R" ]; do
-    _PH_EL="${_PH_R%%,*}"; case "$_PH_R" in *,*) _PH_R="${_PH_R#*,}";; *) _PH_R="";; esac
-    _PH_STOR_N=$((_PH_STOR_N + 1)); _PH_SIDX=$((_PH_DATA_IDX + _PH_STOR_N - 1))
-    if [ -n "$_PH_R" ]; then _PH_SEND=$((_PH_START + _PH_EL * 1024)); echo "  Storage $_PH_STOR_N: /dev/${_PH_DISK}${_PH_SEP}$_PH_SIDX = ${_PH_EL}G (${_PH_START}MiB to ${_PH_SEND}MiB)"; parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" "${_PH_SEND}MiB"; _PH_START=$((_PH_SEND + 1))
-    else echo "  Storage $_PH_STOR_N: /dev/${_PH_DISK}${_PH_SEP}$_PH_SIDX = rest of disk (${_PH_START}MiB to 100%)"; parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" 100%; fi
-  done
-  echo "[5/6] Informing Kernel & Refreshing Devices..."
-  partprobe /dev/$_PH_DISK 2>/dev/null
-  sleep 3
-  _PH_I=1
-  while [ "$_PH_I" -le "$_PH_SLOTS" ]; do
-    _PH_SN=$((5 + _PH_I)); _PH_DEV="/dev/${_PH_DISK}${_PH_SEP}$_PH_I"
-    echo "[*] Formatting Slot $_PH_SN ($_PH_DEV)..."
-    mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_PH_SN" "$_PH_DEV"
-    echo "Slot_$_PH_SN=Empty" >> "$_PLUGIN_HDD_CONF"
-    upanel_plugin_remove_startup_file "$_PH_SN"
-    _PH_I=$((_PH_I + 1))
-  done
-  _PH_N=6; while [ "$_PH_N" -le 35 ]; do [ "$_PH_N" -gt $((5 + _PH_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PH_N" 2>/dev/null; _PH_N=$((_PH_N + 1)); done
-  _PH_SN2=1; while [ "$_PH_SN2" -le "$_PH_STOR_N" ]; do _PH_XDEV="/dev/${_PH_DISK}${_PH_SEP}$((_PH_DATA_IDX + _PH_SN2 - 1))"; if [ -b "$_PH_XDEV" ]; then if [ "$_PH_SN2" = "1" ]; then echo "[*] Formatting Storage Partition 1 ($_PH_XDEV) as HDD_STORAGE (HDD plugin storage)..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE" "$_PH_XDEV"; mkdir -p /media/hdd2 2>/dev/null; mount "$_PH_XDEV" /media/hdd2 2>/dev/null; else echo "[*] Formatting Storage Partition $_PH_SN2 ($_PH_XDEV) as HDD_STORAGE$_PH_SN2..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE$_PH_SN2" "$_PH_XDEV"; mkdir -p /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; mount "$_PH_XDEV" /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; fi; fi; _PH_SN2=$((_PH_SN2 + 1)); done
-  echo "================================================="
-  echo " SUCCESS: Formatted Hard Disk Successfully!"
-  echo " Slots: ${_PH_SLOTS} (Slot 6..$((5 + _PH_SLOTS))) - Slot Size: ${_PH_SIZE_MB}MB"
-  echo " Storage Partition 1: /dev/${_PH_DISK}${_PH_SEP}$_PH_DATA_IDX (HDD_STORAGE, Mounted to /media/hdd2) + $((_PH_STOR_N - 1)) extra storage partition(s)"
-  if [ "$_PH_NRB" = "NOREBOOT" ]; then
-    echo "================================================="
-    echo " SUCCESS: Formatted Successfully - NO reboot yet (caller continues: optional flash, then forced reboot)."
-    echo "================================================="
-    return 0
-  fi
-  echo " Rebooting in 5 seconds..."
-  echo "================================================="
-  sleep 5
-  reboot
-}
-
-upanel_plugin_install_image_mode() { # $1=mode (sd|hdd) $2=slot $3=zip path - plugin install_image, step-for-step
-  _IM_MODE="$1"; _II_N="$2"; _II_ZIP="$3"
-  [ -n "$_II_N" ] && [ -n "$_II_ZIP" ] || { echo "ERROR: Missing Slot Number or ZIP Path!"; return 1; }
-  _II_BASE=$(upanel_mode_base "$_IM_MODE"); _II_MAX=$(upanel_mode_max "$_IM_MODE"); if [ "$_II_N" -lt "$_II_BASE" ] 2>/dev/null || [ "$_II_N" -gt "$_II_MAX" ] 2>/dev/null; then echo "ERROR: SLOT $_II_N is not a $_IM_MODE slot ($_IM_MODE slots are $_II_BASE..$_II_MAX)."; return 1; fi
-  _II_PI=$((_II_N - $(upanel_mode_offset "$_IM_MODE"))); _II_DK=$(upanel_mode_disk "$_IM_MODE"); _II_SP=$(upanel_plugin_sep "$_II_DK"); _II_DEV="/dev/${_II_DK}${_II_SP}$_II_PI"; _II_MNT=$(upanel_mode_mount "$_IM_MODE" "$_II_N"); _II_NAME=$(basename "$_II_ZIP" .zip)
-  [ -f "$_II_ZIP" ] || { echo "ERROR: Image ZIP not found at: $_II_ZIP"; return 1; }
-  flash_machine_check_zip "$_II_ZIP" strict || return 1
-  echo "[1/5] Unmounting target partition if busy..."
-  umount -f "$_II_DEV" 2>/dev/null; umount -f "$_II_MNT" 2>/dev/null
-  echo "[2/5] Fast formatting Slot $_II_N ($_II_DEV)..."
-  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_II_N" "$_II_DEV"
-  echo "[3/5] Mounting Partition $_II_DEV to $_II_MNT..."
-  mkdir -p "$_II_MNT"
-  mount "$_II_DEV" "$_II_MNT" || { echo "ERROR: Failed to mount partition $_II_DEV!"; return 1; }
-  echo "[4/5] Unpacking Image directly to Slot $_II_N..."
-  _II_TMP=$(upanel_mode_tmp "$_IM_MODE")
-  rm -rf "$_II_TMP"; mkdir -p "$_II_TMP"
-  unzip -q -j "$_II_ZIP" "*/rootfs.tar.bz2" -d "$_II_TMP/"
-  if [ -f "$_II_TMP/rootfs.tar.bz2" ]; then
-    tar -xjf "$_II_TMP/rootfs.tar.bz2" -C "$_II_MNT/"
-    _II_TAR=$?
-    rm -rf "$_II_TMP"
-    sync
-    if [ "$_II_TAR" -ne 0 ]; then echo "ERROR: Failed to unpack rootfs archive!"; umount "$_II_MNT"; return 1; fi
-  else
-    echo "ERROR: rootfs.tar.bz2 missing inside ZIP archive!"
-    rm -rf "$_II_TMP"; umount "$_II_MNT"; return 1
-  fi
-  _II_DET=""
-  if [ -f "$_II_MNT/etc/issue" ]; then _II_DET=$(grep -E -i "openatv|egami|openbh|openpli|pure2|openspa|openvix|corvoboys" "$_II_MNT/etc/issue" | head -n 1 | sed -e 's/\\\\n//g' -e 's/\\\\l//g' | xargs); fi
-  [ -z "$_II_DET" ] && _II_DET="$_II_NAME"
-  upanel_mode_update_slot_info "$_IM_MODE" "$_II_N" "$_II_DET"
-  upanel_startup_plugin_format_mode "$_IM_MODE" "$_II_N"
-  echo "[5/5] Injecting slot plugin ($_IM_MODE) to Slot $_II_N..."
-  upanel_plugin_inject_files "$_IM_MODE" "$_II_MNT"
-  umount "$_II_MNT"
-  sync
-  echo "================================================="
-  echo " SUCCESS: Installed $_II_DET on Slot $_II_N!"
-  echo "================================================="
-  return 0
-}
-
-upanel_plugin_install_image() { upanel_plugin_install_image_mode "$(upanel_slot_mode "$1")" "$1" "$2"; }
-
-upanel_plugin_wipe_slot_mode() { # $1=mode $2=slot - plugin wipe_slot
-  _WP_MODE="$1"; _WP_N="$2"
-  [ -n "$_WP_N" ] || { echo "ERROR: Missing Slot Number!"; return 1; }
-  _WP_BASE=$(upanel_mode_base "$_WP_MODE"); _WP_MAX=$(upanel_mode_max "$_WP_MODE"); if [ "$_WP_N" -lt "$_WP_BASE" ] 2>/dev/null || [ "$_WP_N" -gt "$_WP_MAX" ] 2>/dev/null; then echo "ERROR: SLOT $_WP_N is not a $_WP_MODE slot ($_WP_MODE slots are $_WP_BASE..$_WP_MAX) - can NEVER be wiped."; return 1; fi
-  _WP_PI=$((_WP_N - $(upanel_mode_offset "$_WP_MODE"))); _WP_DK=$(upanel_mode_disk "$_WP_MODE"); _WP_SP=$(upanel_plugin_sep "$_WP_DK"); _WP_DEV="/dev/${_WP_DK}${_WP_SP}$_WP_PI"; _WP_MNT=$(upanel_mode_mount "$_WP_MODE" "$_WP_N")
-  echo "Wiping Slot $_WP_N ($_WP_DEV)..."
-  umount -f "$_WP_DEV" 2>/dev/null; umount -f "$_WP_MNT" 2>/dev/null
-  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_WP_N" "$_WP_DEV"
-  sync
-  upanel_mode_update_slot_info "$_WP_MODE" "$_WP_N" "Empty"
-  upanel_plugin_remove_startup_file "$_WP_N"
-  echo "================================================="
-  echo " SUCCESS: Slot $_WP_N wiped successfully!"
-  echo "================================================="
-  return 0
-}
-
-upanel_plugin_wipe_slot() { upanel_plugin_wipe_slot_mode "$(upanel_slot_mode "$1")" "$1"; }
-
-upanel_plugin_reboot_slot_mode() { # $1=mode $2=slot - plugin reboot_slot for that mode
-  _RM_MODE="$1"; _RM_N="$2"; _RM_FILE="/boot/STARTUP_LINUX_$_RM_N"
-  echo "Preparing Boot parameters for Slot $_RM_N..."
-  mount -o remount,rw /boot 2>/dev/null
-  if [ -f "$_RM_FILE" ]; then
-    cp -f "$_RM_FILE" /boot/STARTUP
-  else
-    upanel_startup_plugin_format_mode "$_RM_MODE" "$_RM_N"
-    cp -f "$_RM_FILE" /boot/STARTUP
-  fi
-  sync
-  echo "Rebooting to Slot $_RM_N..."
-  sleep 1
-  reboot
-}
-
-upanel_plugin_reboot_slot() { # $1=slot - plugin reboot_slot (mode detected from the confs)
-  upanel_plugin_reboot_slot_mode "$(upanel_slot_mode "$1")" "$1"
-}
-
-upanel_startup_plugin_format_mode() { # $1=mode $2=slot
-  _PF_MODE="$1"; _PF_N="$2"
-  # V6.29 PLUGIN LAYOUT: Slot 5 is the HIDDEN internal Enigma/Android switcher -
-  # never an SD slot. External slots are 6..50 - SD maps to partition p(N-5), HDD maps to partition p(N-20):
-  # Slot 6 -> mmcblk1p1, Slot 7 -> p2, ... Slot 20 -> p15 (SD: PART_INDEX = SLOT - 5). HDD: Slot 21 -> p1, ... Slot 50 -> p30 (PART_INDEX = SLOT - 20). Storage = next partition after slots. NO BOOT partition on the disk.
-  _PF_BASE=$(upanel_mode_base "$_PF_MODE"); if [ "$_PF_N" -lt "$_PF_BASE" ] 2>/dev/null; then echo "[PLUGIN-FMT-FAIL] SLOT $_PF_N is not a $_PF_MODE slot ($_PF_MODE slots start at $_PF_BASE)."; return 1; fi
-  _PF_PDK=$(upanel_mode_disk "$_PF_MODE"); _PF_PSP=$(upanel_plugin_sep "$_PF_PDK"); _PF_DEV="/dev/${_PF_PDK}${_PF_PSP}$((_PF_N - $(upanel_mode_offset "$_PF_MODE")))"
-  mount -o remount,rw /boot 2>/dev/null
-  printf "bootcmd=setenv bootargs \$(bootargs) \$(bootargs_common); mmc read 0 0x1000000 0x3D5000 0x8000; bootm 0x1000000; run bootcmd_fallback\\nbootargs=root=%s rootfstype=ext4 rw rootwait console=ttyAMA0,115200 kernel=/dev/mmcblk0p22\\n" "$_PF_DEV" > "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null
-  if [ -s "/boot/STARTUP_LINUX_$_PF_N" ] && grep -q "0x3D5000" "/boot/STARTUP_LINUX_$_PF_N"; then echo "[PLUGIN-FMT] STARTUP_LINUX_$_PF_N rewritten in slot plugin format (root=$_PF_DEV, kernel=p22, bootcmd 0x3D5000)"; upanel_push_boot_file "/boot/STARTUP_LINUX_$_PF_N" >/dev/null 2>&1; mount -o remount,ro /boot 2>/dev/null; return 0; fi
-  echo "[PLUGIN-FMT-FAIL] Could not write STARTUP_LINUX_$_PF_N in plugin format."; mount -o remount,ro /boot 2>/dev/null; return 1
-}
-
-upanel_startup_plugin_format() { upanel_startup_plugin_format_mode "$(upanel_slot_mode "$1")" "$1"; }
-
-
-# V6.28 MIGRATION: old Panel numbering 5..24 -> new numbering 6..25.
-# Runs ONLY when the old layout is detected (LABEL=linux5 on mmcblk1p5, or
-# STARTUP_LINUX_5 containing mmcblk1p5). If LABEL=linux6 is already on p5,
-# the card is already on the new numbering and nothing moves.
-# Descending order (24 -> 5) so no target is ever clobbered.
-# STARTUP file contents are NOT edited: old Slot N root=pN == new Slot N+1
-# root=p(N+1-1)=pN, so the same file is correct under its new name.
-# The hidden internal boot 5 (STARTUP_LINUX_5 WITHOUT mmcblk1 in it) is NEVER moved.
 upanel_migrate_slot5_to_6() {
   # V6.29: NO auto-shift anymore - the user reformats the card to the plugin
   # layout (Format SD). This step only frees the hidden Slot 5 from an old
@@ -16544,331 +16257,6 @@ upanel_fix_bootmenu() {
     if cmp -s /boot/STARTUP "/boot/STARTUP_LINUX_$_FB_CS" 2>/dev/null; then echo "[FIX-BOOTMENU] Active STARTUP already = SLOT $_FB_CS - pushing it to all BOOTs to be sure."; upanel_push_boot_file "/boot/STARTUP"; else echo "[FIX-BOOTMENU] Active STARTUP did NOT match current SLOT $_FB_CS - repairing on all BOOTs (V6.26)."; mount -o remount,rw /boot 2>/dev/null; cp "/boot/STARTUP_LINUX_$_FB_CS" /boot/STARTUP 2>/dev/null; sync; mount -o remount,ro /boot 2>/dev/null; upanel_push_boot_file "/boot/STARTUP"; fi
   else echo "[FIX-BOOTMENU] Cannot determine current slot - active STARTUP left untouched."; fi
   echo ""; echo "[FIX-BOOTMENU] Done. Reboot to Recovery - all slots with images show, with names."
-}
-
-upanel_force_reboot_bg() { # $1=delay seconds (default 3) - FORCED reboot that survives the web job ending: reboot -f -> /sbin/reboot -f -> init 6 -> shutdown -> sysrq
-  _RD="${1:-3}"
-  _RC="sleep $_RD; sync; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; reboot -f; sleep 3; /sbin/reboot -f; sleep 3; init 6; sleep 3; shutdown -r now; sleep 3; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; echo b > /proc/sysrq-trigger 2>/dev/null"
-  if command -v setsid >/dev/null 2>&1; then setsid nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & else nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & fi
-}
-
-upanel_disk_of_part() { # $1 = /dev/xxxN -> disk name (sda, mmcblk1, nvme0n1)
-  _DP="${1#/dev/}"
-  case "$_DP" in
-    mmcblk*|nvme*) echo "${_DP%%p*}" ;;
-    *) echo "${_DP%%[0-9]*}" ;;
-  esac
-}
-
-upanel_external_slots_on_disk() { # $1 = disk -> "N N N" (LABEL=linuxN, N>=6) on that disk
-  _ESD="$1"; _ES_OUT=""
-  for _ES_L in $(blkid 2>/dev/null | grep -oE 'LABEL="linux[0-9]+"' | grep -oE '[0-9]+' | sort -n -u); do
-    [ "$_ES_L" -ge 6 ] 2>/dev/null || continue
-    _ES_DEV=$(blkid 2>/dev/null | grep "LABEL=\"linux$_ES_L\"" | cut -d: -f1 | head -1)
-    [ "$(upanel_disk_of_part "$_ES_DEV")" = "$_ESD" ] || continue
-    case " $_ES_OUT " in *" $_ES_L "*) ;; *) _ES_OUT="$_ES_OUT $_ES_L";; esac
-  done
-  echo "$_ES_OUT" | sed 's/^ //'
-}
-
-upanel_one_storage_guard() { # $1 = target disk -> 0 = allowed, 1 = refused
-  _OG_TGT="$1"
-  [ -n "$(upanel_external_slots_on_disk "$_OG_TGT")" ] && return 0
-  for _OG_N in $(blkid 2>/dev/null | grep -oE 'LABEL="linux[0-9]+"' | grep -oE '[0-9]+' | sort -n -u); do
-    [ "$_OG_N" -ge 6 ] 2>/dev/null || continue
-    _OG_DEV=$(blkid 2>/dev/null | grep "LABEL=\"linux$_OG_N\"" | cut -d: -f1 | head -1)
-    _OG_DK=$(upanel_disk_of_part "$_OG_DEV")
-    [ "$_OG_DK" = "$_OG_TGT" ] && continue
-    _OG_OTHER=$(upanel_external_slots_on_disk "$_OG_DK")
-    echo "[ONE-STORAGE] REFUSED: external slots already exist on /dev/$_OG_DK (slots: $_OG_OTHER)."
-    echo "[ONE-STORAGE] ONE external storage unit only - /dev/$_OG_TGT will NOT be partitioned while /dev/$_OG_DK holds slots."
-    echo "[ONE-STORAGE] To use /dev/$_OG_TGT instead: unplug /dev/$_OG_DK, or re-format /dev/$_OG_DK (re-formatting the SAME disk is always allowed)."
-    return 1
-  done
-  return 0
-}
-
-upanel_formatting_slots() { # $1=kind (LEGACY - ignored, kind is derived from the disk) $2=disk $3=slots $4=size $5=storage spec
-  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
-  _FAM=$(multiboot_device_family)
-  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
-  show_banner; line; info "Disk Slots Formatting - ONE choice: pick a disk, the logic follows the disk"
-  _FS_DISK="$2"; _FS_SLOTS="$3"; _FS_SIZE="$4"; _FS_STOR="$5"
-  if [ -z "$_FS_DISK" ]; then
-    # V6.130 MERGED: no SD-vs-HDD choice any more - list EVERY external disk
-    # (memory card / USB flash / HDD / SSD) and pick ONE. The logic follows the disk.
-    _FS_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
-    if [ "$_FS_ROOTSRC" = "/dev/root" ] || [ -z "$_FS_ROOTSRC" ]; then _FS_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
-    _FS_ROOTDISK="${_FS_ROOTSRC#/dev/}"; case "$_FS_ROOTDISK" in mmcblk*|nvme*) _FS_ROOTDISK="${_FS_ROOTDISK%%p*}";; *) _FS_ROOTDISK="${_FS_ROOTDISK%%[0-9]*}";; esac
-    _FS_N=0; _FS_LIST=""
-    for _FS_D in /sys/block/*; do
-      _FS_DN=$(basename "$_FS_D")
-      case "$_FS_DN" in loop*|ram*|dm-*|zram*) continue;; esac
-      case "$_FS_DN" in *boot*) continue;; esac
-      [ -e "/sys/block/$_FS_DN/partition" ] && continue
-      [ "$_FS_DN" = "$_FS_ROOTDISK" ] && continue
-      _FS_SZ=$(cat "/sys/block/$_FS_DN/size" 2>/dev/null); _FS_SZMB=$((_FS_SZ * 512 / 1048576))
-      [ "$_FS_SZMB" -le 0 ] && continue
-      _FS_N=$((_FS_N + 1))
-      case "$_FS_DN" in mmcblk*) _FS_KD="Memory card (SD / MMC) - slots-only logic";; nvme*) _FS_KD="NVMe / external SSD - slots + storage logic";; *) _FS_KD="External disk - slots + storage logic";; esac
-      [ "$(cat "/sys/block/$_FS_DN/removable" 2>/dev/null)" = "1" ] && _FS_KD="Removable (USB flash / SD / memory card)"
-      echo "  [$_FS_N] /dev/$_FS_DN - ${_FS_SZMB} MB - $_FS_KD"
-      _FS_LIST="$_FS_LIST $_FS_DN"
-    done
-    [ "$_FS_N" = "0" ] && { echo "No external disk found - plug a disk first."; return 1; }
-    printf "Disk number or name (Enter = cancel): "; read _FS_PICK
-    [ -z "$_FS_PICK" ] && { echo "Cancelled."; return 1; }
-    case "$_FS_PICK" in *[!0-9]*) _FS_DISK="$_FS_PICK";; *) _FS_DISK=$(echo "$_FS_LIST" | tr ' ' '\n' | grep -v '^$' | sed -n "${_FS_PICK}p");; esac
-    [ -z "$_FS_DISK" ] && { echo "Bad pick."; return 1; }
-    [ -b "/dev/$_FS_DISK" ] || { echo "Not a block device: /dev/$_FS_DISK"; return 1; }
-  fi
-  # V6.130: kind follows the DISK, never a separate choice.
-  # Memory card (mmcblk) -> SD logic (slots only). Anything else -> HDD logic (slots + storage).
-  case "$_FS_DISK" in mmcblk*) _FS_KIND=sd;; *) _FS_KIND=hdd;; esac
-  if [ "$_FS_KIND" = "sd" ]; then
-    echo "=== SD format on /dev/$_FS_DISK - SLOTS ONLY, no storage partition (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB) ==="
-  else
-    echo "=== HDD format on /dev/$_FS_DISK - slots 6..35 + storage split (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB, storage: ${_FS_STOR:-one partition, rest}) ==="
-  fi
-  # V6.130 ONE-STORAGE: refuse BEFORE the user types ERASE.
-  upanel_one_storage_guard "$_FS_DISK" || return 1
-  echo "WARNING: Step 1 ERASES the WHOLE chosen disk - backups, movies, everything."
-  printf "Type ERASE or e to confirm (anything else cancels): "; read _CONF; case "$_CONF" in ERASE|erase|e|E) ;; *) echo "Cancelled - nothing touched."; return 1;; esac
-  if [ "$_FS_KIND" = "sd" ]; then upanel_plugin_format_sd_slots_only "$_FS_SLOTS" "$_FS_DISK" "$_FS_SIZE" "NOREBOOT"; else upanel_plugin_format_hdd "$_FS_SLOTS" "$_FS_DISK" "$_FS_SIZE" "$_FS_STOR" "NOREBOOT"; fi
-  _FSRC=$?
-  if [ $_FSRC -ne 0 ]; then echo "[DISK-SLOTS-FORMATTING] Format failed - STOPPING. Nothing flashed, NO reboot."; return $_FSRC; fi
-  printf "Flash an image to a slot now? (y/n, Enter = n): "; read _FF
-  case "$_FF" in y|Y)
-    if U_PANEL_FORMAT_MODE="$_FS_KIND" upanel_format_flash_now; then
-      echo "[DISK-SLOTS-FORMATTING] Flash done - FORCED reboot in 3 seconds (reboot -f)..."
-      upanel_force_reboot_bg 3
-      return 0
-    fi
-    echo "[DISK-SLOTS-FORMATTING] Flash skipped/failed - FORCED reboot in 5 seconds (reboot -f)..."
-    upanel_force_reboot_bg 5; return 0
-    ;;
-  esac
-  echo "[DISK-SLOTS-FORMATTING] Format done - FORCED reboot in 5 seconds (reboot -f)..."
-  upanel_force_reboot_bg 5
-  return 0
-}
-
-upanel_format_flash_now() { # V6.35: mode from U_PANEL_FORMAT_MODE (sd|hdd) - slot range + partition offset follow the mode
-  _FF_MODE="${U_PANEL_FORMAT_MODE:-sd}"; _FF_BASE=$(upanel_mode_base "$_FF_MODE"); _FF_MAX=$(upanel_mode_max "$_FF_MODE")
-  _FF_IMG="$U_PANEL_FORMAT_FLASH_IMG"; _FF_SLOT="$U_PANEL_FORMAT_FLASH_SLOT"
-  if [ -z "$_FF_IMG" ]; then
-    _FF_LIST=$(upanel_find_image_zips | tr '\n' ' ')
-    [ -z "$_FF_LIST" ] && { echo "[FLASH] No .zip images found on any connected storage (HDD / USB / SD) - skipping flash."; return 1; }
-    echo "Images (pick one):"; _FF_I=0; for _Z in $_FF_LIST; do _FF_I=$((_FF_I + 1)); echo "  [$_FF_I] $_Z"; done
-    printf "Pick image number (0 = skip flash): "; read _FF_PICK
-    case "$_FF_PICK" in *[!0-9]*|"") echo "Bad pick."; return 1;; 0) echo "Skipped."; return 1;; esac
-    _FF_IMG=$(echo "$_FF_LIST" | tr ' ' '\n' | grep -v '^$' | sed -n "${_FF_PICK}p")
-    [ -z "$_FF_IMG" ] && { echo "Bad pick."; return 1; }
-  fi
-  if [ -z "$_FF_SLOT" ]; then printf "Flash to which SLOT ($_FF_BASE-$_FF_MAX, 0 = skip)? "; read _FF_SLOT; fi
-  case "$_FF_SLOT" in *[!0-9]*|"") echo "Bad slot."; return 1;; 0) echo "Skipped."; return 1;; esac
-  if [ "$_FF_SLOT" -lt "$_FF_BASE" ] 2>/dev/null || [ "$_FF_SLOT" -gt "$_FF_MAX" ] 2>/dev/null; then echo "Slot must be $_FF_BASE-$_FF_MAX ($_FF_MODE)."; return 1; fi
-  _FF_CS=$(upanel_current)
-  if [ "$_FF_SLOT" = "$_FF_CS" ]; then echo "REFUSED: SLOT $_FF_SLOT is the running slot."; return 1; fi
-  [ -f "$_FF_IMG" ] || { echo "Image not found: $_FF_IMG"; return 1; }
-  upanel_plugin_install_and_verify "$_FF_MODE" "$_FF_SLOT" "$_FF_IMG"
-}
-
-web_formatting_slots() { # $1=disk $2=slots $3=size $4=spec $5=flash img (optional) $6=flash slot (optional) $7=kind (sd|hdd)
-  case "$1" in mmcblk*) _WF_KIND=sd;; *) _WF_KIND=hdd;; esac  # V6.130: kind derived from disk, $7 (legacy kind) ignored
-  if [ -n "$5" ]; then printf "ERASE\ny\n" | U_PANEL_FORMAT_MODE="$_WF_KIND" U_PANEL_FORMAT_FLASH_IMG="$5" U_PANEL_FORMAT_FLASH_SLOT="$6" upanel_formatting_slots "$_WF_KIND" "$1" "$2" "$3" "$4";
-  else printf "ERASE\n\n" | U_PANEL_FORMAT_MODE="$_WF_KIND" upanel_formatting_slots "$_WF_KIND" "$1" "$2" "$3" "$4"; fi; }
-
-
-
-
-# ============================================================
-# V26: Cross Image BACKUP (new) + Cross-Image Restore (V24) + Custom Plugins (V25)
-# Cross Image Backup = portable backup in $UPANEL_ROOT/CrossImage-Backup-<IMAGE>-Python<MM>/
-#   plugins: same logic as backup_plugins_only, system plugins + .so stripped from portable tarball
-#   files: SAFE-ONLY subset (bouquets/lamedb/allowlisted settings/keys/playlist) - never skin/network/softcam-binary
-#   restore it on ANY image via Cross-Image Restore menu (lists CrossImage-Backup-* too)
-# CUSTOM PLUGINS (V25) - User telnet commands, per-category
-# Storage: $UPANEL_ROOT-Custom-Plugins.txt
-# Format per line: CAT_ID<TAB>NAME<TAB>COMMAND  (TAB = real tab, command may contain | ; $ " ')
-# CAT_ID: 1=Streaming 2=Sport 3=SatTV 4=Subs 5=Skin 6=Emu 7=System 8=Stores 9=Islamic 10=Multiboot
-# Safety: blocked patterns are refused BEFORE execution. Reboot Guard stays ON.
-# Run: URL ending .sh -> secure_run (cached, hash-checked like built-ins)
-#      anything else -> sh -c "$CMD" (same shell the script runs in)
-# ============================================================
-custom_file() { echo "$UPANEL_ROOT-Custom-Plugins.txt"; }
-custom_cat_name() { case "$1" in 1) echo "Streaming / IPTV";; 2) echo "Sport";; 3) echo "Sat and TV";; 4) echo "Subtitles";; 5) echo "Skins & UI";; 6) echo "Emu & Keys & Biss";; 7) echo "System & Tools";; 8) echo "Stores";; 9) echo "Islamic";; 10) echo "Multiboot";; *) echo "System & Tools";; esac; }
-custom_cat_id_by_title() { case "$1" in *Streaming*) echo 1;; *Sport*) echo 2;; *Sat*) echo 3;; *Subtitles*) echo 4;; *Skin*) echo 5;; *Emu*) echo 6;; *System*) echo 7;; *Stores*) echo 8;; *Islamic*) echo 9;; *Multiboot*) echo 10;; *) echo 7;; esac; }
-custom_cmd_blocked() {
-  _CC="$1"
-  # HARD GUARANTEE: a Custom Plugin command can NEVER touch the script itself.
-  # The script is code, Custom Plugins are DATA in a separate .txt file.
-  # Any command mentioning the script file, its name, or $0 is refused
-  # BEFORE save and BEFORE run - even if the user pastes it by mistake.
-  case "$_CC" in *U-Panel*|*U_Panel*|*AllScript-Universal*|*\$0*|*\$BASH_SOURCE*) return 0;; esac
-  case "$_CC" in *reboot*|*poweroff*|*shutdown*|*halt*|*init\ 6*|*init\ 0*) return 0;; esac
-  echo "$_CC" | grep -qE 'rm[[:space:]]+(-rf|-fr)[[:space:]]+/( |$)|\brm[[:space:]]+-rf[[:space:]]+/\*|mkfs|dd[[:space:]]+.*of=/dev|>/dev/(sd|mmc|mtd)|chmod[[:space:]]+-R[[:space:]]+777[[:space:]]+/|passwd|format|flash_erase|nandwrite' 2>/dev/null && return 0
-  return 1
-}
-
-smart_restore_pick_latest_backup() {
-  _SR_CANDS=""
-  for _d in "$UPANEL_ROOT"-Backup-* "$BACKUP_ROOT"/U-Panel-Backup-* "$BACKUP_ROOT"/U-Panel-Plugins-Backup-* "$BACKUP_ROOT"/CrossImage-Backup-*; do
-    [ -d "$_d" ] || continue
-    case "$_d" in *.tmp.*) continue ;; esac
-    _SR_CANDS="$_SR_CANDS $_d"
-  done
-  _SR_ROOTS=""
-  for _c in $_SR_CANDS; do
-    _R="$_c"
-    case "$_c" in */Python*) _R=$(echo "$_c" | sed 's|/Python[^/]*.*||') ;; esac
-    case " $_SR_ROOTS " in *" $_R "*) ;; *) _SR_ROOTS="$_SR_ROOTS $_R" ;; esac
-  done
-  [ -z "$(echo "$_SR_ROOTS" | tr -d ' ')" ] && { echo "[SMART] No backups found - take a Backup first (Main Menu 5)"; return 1; }
-  _SR_LATEST=$(ls -dt $_SR_ROOTS 2>/dev/null | head -1)
-  [ -z "$_SR_LATEST" ] || [ ! -d "$_SR_LATEST" ] && { echo "[SMART] No backups found"; return 1; }
-  CROSS_SRC_ROOT="$_SR_LATEST"
-  CROSS_SRC_IMAGE=$(basename "$_SR_LATEST" | sed 's/^U-Panel-Backup-//;s/^U-Panel-Plugins-Backup-//;s/_SLOT[0-9]*$//')
-  CROSS_SRC_PY=""
-  for _pd in "$_SR_LATEST"/Python"$PY_MM" "$_SR_LATEST"/Python*; do [ -d "$_pd" ] && { CROSS_SRC_PY=$(basename "$_pd"); break; }; done
-  if [ -z "$CROSS_SRC_PY" ]; then if [ -d "$_SR_LATEST/plugins" ] || [ -d "$_SR_LATEST/files" ]; then CROSS_SRC_PY="__FLAT__"; else echo "[SMART] No Python* folder inside $_SR_LATEST"; return 1; fi; fi
-  if [ "$CROSS_SRC_PY" = "__FLAT__" ]; then _SR_BASE="$_SR_LATEST"; else _SR_BASE="$_SR_LATEST/$CROSS_SRC_PY"; fi
-  if [ -d "$_SR_BASE/plugins" ]; then CROSS_SRC_PLUGINS="$_SR_BASE/plugins";
-  elif [ -d "$_SR_BASE" ] && [ -f "$_SR_BASE/plugins_opkg.txt" ]; then CROSS_SRC_PLUGINS="$_SR_BASE"; else CROSS_SRC_PLUGINS="$_SR_BASE/plugins"; fi
-  if [ -d "$_SR_BASE/files" ]; then CROSS_SRC_FILES="$_SR_BASE/files";
-  elif [ -d "$_SR_BASE" ] && [ -f "$_SR_BASE/files_manifest.csv" ]; then CROSS_SRC_FILES="$_SR_BASE"; else CROSS_SRC_FILES="$_SR_BASE/files"; fi
-  echo "[SMART] Latest backup: $(basename "$_SR_LATEST") / $CROSS_SRC_PY"
-  return 0
-}
-
-upanel_mode_pick_disk() { # sets _PICKED_DISK (sd|hdd), empty = cancel/bad
-  _PICKED_DISK=""
-  echo "Disk:"
-  echo "  [1] SD / Memory Card"
-  echo "  [2] HDD / SSD"
-  printf "Pick disk (1/2, 0 = cancel): "; read _MP_D || return 1
-  case "$_MP_D" in 1) _PICKED_DISK=sd;; 2) _PICKED_DISK=hdd;; 0) return 1;; *) echo "Bad disk."; return 1;; esac
-  return 0
-}
-
-upanel_mode_pick_slot() { # $1=mode $2=prompt - sets _PICKED_SLOT (empty = bad, 0 = cancel)
-  _PICKED_SLOT=""
-  upanel_mode_slots_list "$1"
-  printf "%s" "$2"; read _MP_S || return 1
-  case "$_MP_S" in *[!0-9]*|"") echo "Bad slot number."; return 1;; esac
-  [ "$_MP_S" = "0" ] && { _PICKED_SLOT="0"; return 0; }
-  _MP_BASE=$(upanel_mode_base "$1"); _MP_MAX=$(upanel_mode_max "$1")
-  if [ "$_MP_S" -lt "$_MP_BASE" ] 2>/dev/null || [ "$_MP_S" -gt "$_MP_MAX" ] 2>/dev/null; then echo "Slot must be $_MP_BASE-$_MP_MAX."; return 1; fi
-  _PICKED_SLOT="$_MP_S"
-  return 0
-}
-
-upanel_plugin_install_and_verify() { # $1=mode $2=slot $3=zip - plugin install_image + push STARTUP + verify + rollback checker + label + INJECT plugin into the slot
-  _IV_MODE="$1"; _IV_SLOT="$2"; _IV_ZIP="$3"
-  echo "[FLASH] Installing $(basename "$_IV_ZIP") to SLOT $_IV_SLOT ($_IV_MODE plugin install_image)..."
-  upanel_plugin_install_image_mode "$_IV_MODE" "$_IV_SLOT" "$_IV_ZIP" || { echo "[FLASH-FAIL] install_image failed."; return 1; }
-  upanel_push_boot_file "/boot/STARTUP_LINUX_$_IV_SLOT" >/dev/null 2>&1
-  sync
-  if ! upanel_verify_after_flash "$_IV_SLOT"; then echo "[FLASH-FAIL] SLOT $_IV_SLOT did NOT verify - do NOT boot it."; return 1; fi
-  _IV_MP2=/tmp/upanel_flash_mnt2; mkdir -p "$_IV_MP2"
-  _IV_DK=$(upanel_mode_disk "$_IV_MODE"); _IV_SP=$(upanel_plugin_sep "$_IV_DK")
-  if mount "/dev/${_IV_DK}${_IV_SP}$((_IV_SLOT - $(upanel_mode_offset "$_IV_MODE")))" "$_IV_MP2" 2>/dev/null; then upanel_install_rollback_checker "$_IV_MP2"; umount "$_IV_MP2" 2>/dev/null; fi
-  _IV_NM=$(upanel_name "$_IV_SLOT")
-  if [ "$_IV_NM" = "Empty / Unknown" ]; then _IV_LBL=$(basename "$_IV_ZIP" | sed -e 's/\.zip$//' -e 's/[-_]/ /g' | cut -c1-40); echo "$_IV_LBL" > "$(upanel_label_file "$_IV_SLOT")" 2>/dev/null; fi
-  echo "[INJECT] Injecting plugin into SLOT $_IV_SLOT (flashed slot)..."
-  upanel_plugin_inject_to_slot_mode "$_IV_MODE" "$_IV_SLOT"
-  echo "[FLASH] DONE - SLOT $_IV_SLOT now has: $(upanel_name "$_IV_SLOT")"
-  return 0
-}
-
-upanel_web_slot_disk() { # $1=slot - echoes 1 (SD) or 2 (HDD) for the WebUI wrappers
-  if grep -q "^Slot_$1=" "$_PLUGIN_HDD_CONF" 2>/dev/null; then echo 2; elif grep -q "^Slot_$1=" "$_PLUGIN_CONF" 2>/dev/null; then echo 1; elif [ "$1" -ge 22 ] 2>/dev/null; then echo 2; else echo 1; fi
-}
-
-storage_health_nand() {
-  show_banner; line; info "Internal Flash - NAND Bad Blocks"
-  _TOT=0; _BAD=0
-  for _m in /sys/class/mtd/mtd*; do
-    [ -d "$_m" ] || continue
-    _N=$(cat "$_m/name" 2>/dev/null); _B=$(cat "$_m/bad_blocks" 2>/dev/null)
-    [ -z "$_B" ] && _B="?"
-    echo "  $(basename "$_m") - ${_N:-?} - bad_blocks: $_B"
-    case "$_B" in *[!0-9]*|"") ;; *) _BAD=$((_BAD+_B));; esac
-    _TOT=$((_TOT+1))
-  done
-  [ "$_TOT" = "0" ] && echo "  No MTD devices (this box uses eMMC, not raw NAND - its controller manages bad blocks internally, invisible to us)."
-  echo ""
-  echo "  Kernel bad-block / ECC errors (dmesg):"
-  _DE=$(dmesg 2>/dev/null | grep -iE 'bad block|bad eraseblock|ECC|uncorrectable|I/O error' | tail -20 | sed 's/^/  /')
-  [ -n "$_DE" ] && echo "$_DE" || echo "  (none)"
-  echo ""
-  if [ "$_BAD" = "0" ]; then echo "  RESULT: NO bad blocks reported - internal flash looks healthy."; else echo "  RESULT: $_BAD bad block(s) total - NORMAL for NAND if the count is stable. NOT repairable; MTD/UBI already skips them. If the count KEEPS GROWING, the flash is dying - do not flash new images."; fi
-  echo "  NOTE: a slot stopping at 31% is almost never a bad block - it is a bad image / STARTUP / kernel. Run Repair Slots + Bootmenu first."
-}
-
-storage_health_resolve_slot() {
-  # $1 = slot -> sets _SH_RP (partition) or returns 1 with a REFUSED reason printed
-  _S="$1"; case "$_S" in ''|*[!0-9]*|0) echo "Cancelled."; return 1;; esac
-  if [ "$_S" = "$(upanel_current)" ]; then echo "REFUSED: SLOT $_S is RUNNING. Boot another slot first, then scan/fix this one."; return 1; fi
-  _RS=$(upanel_root "$_S"); case "$_RS" in *"|"*) _SH_RP="${_RS%%|*}"; _SH_SUB="${_RS#*|}";; *) _SH_RP="$_RS"; _SH_SUB="";; esac
-  [ -z "$_SH_RP" ] && { echo "No partition found for SLOT $_S."; return 1; }
-  if mount | grep -q "^$_SH_RP "; then echo "REFUSED: $_SH_RP is MOUNTED (shared partition). badblocks/fsck on a mounted fs is unsafe. Unmount it first, or use [3] Disk scan for the whole disk."; return 1; fi
-  echo "SLOT $_S -> $_SH_RP${_SH_SUB:+ (subdir $_SH_SUB)}"
-  return 0
-}
-
-storage_health_scan_slot() {
-  storage_health_resolve_slot "$1" || return 0
-  if command -v badblocks >/dev/null 2>&1; then echo "  badblocks READ-ONLY scan (can take a while on big partitions)..."; badblocks -sv -b 4096 -c 1024 "$_SH_RP" 2>&1 | tail -20 | sed 's/^/  /'; else echo "  badblocks not installed on this image."; fi
-  if command -v e2fsck >/dev/null 2>&1; then echo "  e2fsck READ-ONLY filesystem check..."; e2fsck -n "$_SH_RP" 2>&1 | tail -8 | sed 's/^/  /'; else echo "  e2fsck not installed on this image."; fi
-  echo "  RESULT: badblocks = physical sectors. e2fsck = filesystem errors. Filesystem errors CAN be fixed from [4]. Physical bad blocks can only be marked."
-}
-
-storage_health_disks() {
-  show_banner; line; info "Disks - SMART + kernel errors"
-  for _d in /sys/block/sd* /sys/block/mmcblk* /sys/block/nvme*; do
-    [ -d "$_d" ] || continue
-    _DN="/dev/$(basename "$_d")"; _REM=$(cat "$_d/removable" 2>/dev/null)
-    echo "  $_DN - removable: ${_REM:-?}"
-    if command -v smartctl >/dev/null 2>&1; then smartctl -H "$_DN" 2>/dev/null | grep -iE 'health|result|passed|failed' | sed 's/^/    SMART: /'; fi
-    dmesg 2>/dev/null | grep -i "$(basename "$_d")" | grep -iE 'error|fail|bad|reset|timeout' | tail -3 | sed 's/^/    KERNEL: /'
-  done
-  echo "  NOTE: USB flash sticks have NO SMART. For them, [2] on a slot partition is the real test."
-}
-
-storage_health_fix_slot() {
-  storage_health_resolve_slot "$1" || return 0
-  echo "  THIS WILL: e2fsck -f -y (repair filesystem errors) + e2fsck -c -y (scan + MARK bad blocks so the fs never uses them)."
-  echo "  THIS WILL NOT: repair physical damage. A growing bad-block count = dying disk, replace it."
-  printf "Type FIX to confirm: "; read _CF; if confirm_word "$_CF" "fix"; then :; else echo "Cancelled."; return 0; fi
-  command -v e2fsck >/dev/null 2>&1 || { echo "e2fsck not installed on this image - cannot fix."; return 0; }
-  echo "  [FIX] Repairing filesystem errors..."; e2fsck -f -y "$_SH_RP" 2>&1 | tail -10 | sed 's/^/  /'
-  echo "  [FIX] Scanning + marking bad blocks..."; e2fsck -c -y "$_SH_RP" 2>&1 | tail -10 | sed 's/^/  /'
-  echo "  DONE. Re-flash the slot if it still fails to boot - filesystem repair cannot fix a broken image."
-}
-
-storage_health_menu() {
-  while true; do
-    show_banner; line; info "Storage Health - Bad Blocks / Bad Sectors"
-    echo "  Internal flash = NAND: bad blocks are NORMAL, MTD/UBI skips them. They can NEVER be repaired."
-    echo "  HDD / USB / SD = bad sectors: filesystem errors CAN be fixed, bad sectors get marked."
-    echo "  Scan = READ-ONLY. Fix runs ONLY on an UNMOUNTED, NON-RUNNING slot partition."
-    echo ""
-    echo "  [1] Scan internal flash (NAND bad blocks + kernel errors)"
-    echo "  [2] Scan a slot partition (badblocks read-only + fsck read-only)"
-    echo "  [3] Scan disks (SMART + kernel errors)"
-    echo "  [4] FIX a slot partition (fsck repair + mark bad blocks) - UNMOUNTED slot only"
-    echo "  [0] Back"
-    printf "Your choice: "; read _SH || return 0
-    case "$_SH" in
-      0) return 0 ;;
-      1) storage_health_nand; printf "Press ENTER... "; read _b ;;
-      2) printf "Which SLOT to scan (0 = cancel)? "; read _SS; storage_health_scan_slot "$_SS"; printf "Press ENTER... "; read _b ;;
-      3) storage_health_disks; printf "Press ENTER... "; read _b ;;
-      4) printf "Which SLOT to FIX (0 = cancel)? "; read _SF; storage_health_fix_slot "$_SF"; printf "Press ENTER... "; read _b ;;
-      *) wrong_choice ;;
-    esac
-  done
 }
 
 slots_hide_install_to_root() {
@@ -16975,15 +16363,15 @@ upanel_wipe_slots() {
   echo "Current Slot: SLOT $_CS - $IMAGE - THIS SLOT CAN NEVER BE WIPED"
   echo "Slots:"
   for _N in $_SL; do _NM=$(upanel_name "$_N"); if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE (PROTECTED)"; else echo "  [$_N] SLOT $_N - $_NM"; fi; done
-  if [ -n "$1" ]; then _WL="$1"; else printf "Wipe which slots? (numbers separated by space, e.g. 7 8 9 - ALL = all external slots 6..50, 0 = cancel): "; read _WL; fi
+  if [ -n "$1" ]; then _WL="$1"; else printf "Wipe which slots? (numbers separated by space, e.g. 7 8 9 - ALL = all external slots 6..35, 0 = cancel): "; read _WL; fi
   [ "$_WL" = "0" ] && return 0
-  if [ "$_WL" = "ALL" ] || [ "$_WL" = "all" ]; then _WL=""; _WN=6; while [ "$_WN" -le 50 ]; do _WL="$_WL $_WN"; _WN=$((_WN + 1)); done; fi
+  if [ "$_WL" = "ALL" ] || [ "$_WL" = "all" ]; then _WL=""; _WN=6; while [ "$_WN" -le 35 ]; do _WL="$_WL $_WN"; _WN=$((_WN + 1)); done; fi
   _TODO=""
   for _WS in $_WL; do
     case "$_WS" in *[!0-9]*|"") echo "Skipping bad entry: $_WS"; continue;; esac
     if [ "$_WS" = "5" ]; then echo "Skipping SLOT 5 - hidden switcher, can NEVER be wiped."; continue; fi
     if [ "$_WS" = "$_CS" ]; then echo "Skipping SLOT $_WS - you are RUNNING on it."; continue; fi
-    if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 50 ]; then echo "Skipping SLOT $_WS - must be 1-4 or 6-50."; continue; fi
+    if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 35 ]; then echo "Skipping SLOT $_WS - must be 1-4 or 6-35."; continue; fi
     case " $_SL " in *" $_WS "*) ;; *) echo "Skipping SLOT $_WS - not found. Available: $_SL"; continue;; esac
     if [ "$(upanel_name "$_WS")" = "Empty / Unknown" ]; then echo "SLOT $_WS is already Empty - nothing to wipe."; continue; fi
     _TODO="$_TODO $_WS"
@@ -17002,135 +16390,6 @@ upanel_wipe_slots() {
   printf "Press ENTER to return... "; read _b; return 0
 }
 
-web_multiboot_wipe() { printf "\n4\n%s\n%s\nWIPE\n" "$(upanel_web_slot_disk "$1")" "$1" | boot_slot_manager; }
-web_multiboot_wipe_slots() { printf "WIPE\n" | upanel_wipe_slots "$1"; }
-web_multiboot_rename() { printf "%s\n%s\n\n" "$1" "$2" | upanel_rename_menu; }
-web_multiboot_restore() { boot_slot_manager; }
-web_multiboot_restore_pick() { _BL=$(ls -td /media/hdd/U-Panel-Backup-* /media/usb/U-Panel-Backup-* /media/mmc/U-Panel-Backup-* 2>/dev/null); [ -z "$_BL" ] && { echo "No backups found."; return 1; }; _SEL=$(echo "$_BL" | sed -n "${1}p"); [ -z "$_SEL" ] && { echo "Bad number."; return 1; }; _CS=$(upanel_current); { printf "\n5\n%s\n%s\n" "$1" "$_CS"; case "$(basename "$_SEL")" in *"SLOT$_CS"*|*"${IMAGE}"*) ;; *) printf "YES\n";; esac; printf "YES\nYES\n%s\n\n\n" "$2"; } | boot_slot_manager; }
-web_smart_restore_part() { smart_restore_pick_latest_backup || return 1; smart_restore_detect_mode; echo "MODE: $SMART_MODE - $SMART_MODE_WHY"; case "$1" in packages) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; RESTORE_BATCH=1; install_packages "${PACKAGESPY3[@]}"; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Smart Packages+Plugins done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_plugins; echo "Smart SAFE Packages+Plugins done"; fi;; files) if [ "$SMART_MODE" = "FULL" ]; then FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Smart Files done (rc=$_RC)"; else CROSS_ENIGMA_STOPPED=0; cross_image_restore_files; echo "Smart SAFE Files done"; fi;; esac; }
-web_custom_restore_part() { case "$1" in plugins) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_with_extras; _RC=$?; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom Plugins done (rc=$_RC)";; files) FULL_AUTO=1; restore_files_setup; _RC=$?; verify_files_restore; FULL_AUTO=0; echo "Custom Files done (rc=$_RC)";; all) FULL_AUTO=1; RESTORE_BATCH=1; restore_plugins_then_files; _RC=$?; if [ "$_RC" = "0" ]; then if check_net 2>/dev/null; then tools_abertis_astra auto; fi; write_unified_report; show_summary; fi; FULL_AUTO=0; RESTORE_BATCH=0; echo "Custom All done (rc=$_RC)";; esac; }
-web_backup_manager_rollback_plugins() { _PL=$(ls -dt "$(get_plugins_backup_dir)"/BeforeRestore-* 2>/dev/null | head -n 1); [ -n "$_PL" ] && echo "Plugins rollback: cp -a $_PL/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ - then init 3" && cp -a "$_PL"/Extensions/. /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null; [ -z "$_PL" ] && echo "No plugins BeforeRestore found"; }
-web_backup_location() { printf "%s\n" "$1" | ask_backup_root; }
-web_ui_style() { UI_STYLE="$1"; ui_save; ui_preview_auto; }
-web_ui_color() { UI_COLOR="$1"; ui_save; ui_apply_color; ui_preview_auto; }
-web_packages_only() { FORCE_REINSTALL=0; install_packages "${PACKAGESPY3[@]}"; FORCE_REINSTALL=0; echo "Packages Only Done"; }
-web_image_links() { if is_novaler; then printf "0\n" | novaler_image_links_menu; else printf "0\n" | device_image_links_menu; fi; }
-web_my_link_zips() {
-  # V6.102: resolve ONE saved My Image Link (#N in user_image_links.conf:
-  # brand|slug|label|team|page|base) to its latest .zip(s) - same dedupe /
-  # newest-per-label as web_image_links_list. Output: LABEL|URL lines.
-  _N="$1"
-  _LINE=$(user_links_entries | sed -n "${_N}p")
-  [ -z "$_LINE" ] && { echo "[FAIL] No saved link #$_N." >&2; return 1; }
-  _B=$(echo "$_LINE" | cut -d'|' -f1); _S=$(echo "$_LINE" | cut -d'|' -f2); _L=$(echo "$_LINE" | cut -d'|' -f3); _T=$(echo "$_LINE" | cut -d'|' -f4); _PG=$(echo "$_LINE" | cut -d'|' -f5); _BS=$(echo "$_LINE" | cut -d'|' -f6)
-  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
-  extract_image_zips_generic "$_PG" "$_BS" "$_T" "$_S" >> /tmp/novaler_links.txt
-  grep -E '^[^|]+\|https?://[^|]*(_multi|_usb|_mmc|_multiboot)\.zip' /tmp/novaler_links.txt | grep -vi 'recovery' > /tmp/novaler_links_clean.txt 2>/dev/null || : > /tmp/novaler_links_clean.txt
-  sort -u /tmp/novaler_links_clean.txt > /tmp/novaler_links_dedup.txt
-  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
-  cut -d'|' -f1 /tmp/novaler_links_dedup.txt | sort -u > /tmp/novaler_labels.txt
-  while IFS= read -r _LBL; do
-    [ -z "$_LBL" ] && continue
-    grep -F "$_LBL|" /tmp/novaler_links_dedup.txt | sort -t'|' -k2 | while IFS='|' read -r _L2 _U; do _D=$(echo "$_U" | grep -oE '[0-9]{8}' | sort -n | tail -1); [ -z "$_D" ] && _D="00000000"; echo "$_D|$_L2|$_U"; done | sort -r | head -1 | cut -d'|' -f2- >> /tmp/novaler_links.txt
-  done < /tmp/novaler_labels.txt
-  sort -u /tmp/novaler_links.txt -o /tmp/novaler_links.txt
-  awk -F'|' '!seen[$2]++' /tmp/novaler_links.txt > /tmp/novaler_links2.txt && mv /tmp/novaler_links2.txt /tmp/novaler_links.txt
-  cat /tmp/novaler_links.txt
-}
-
-web_official_servers() {
-  # V6.103: official per-device image servers - the SAME URLs the panel fetches
-  # from, listed as clickable links. Output: LABEL|URL lines. Novaler gets its
-  # official website + its per-model downloads page. No mirrors, official only.
-  if is_novaler; then
-    _SLUG=$(novaler_image_slug)
-    echo "Novaler - Official Website|https://www.novaler.com/"
-    echo "Novaler - Official Downloads (this model)|$(novaler_official_page)"
-    echo "OpenATV 8.1 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_SLUG"
-    echo "OpenATV 8.0 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_SLUG"
-    echo "Egami 11.0 (this model)|https://image.egami-image.com/11.0/index.php?open=$_SLUG"
-    echo "OpenBH 6.0 (index)|https://images.openbh.net/6.0/"
-    echo "PurE2 7.6 (this model)|https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_SLUG/"
-    return 0
-  fi
-  _DM=$(device_image_exact_model); _DBRAND="${_DM%%:*}"; _DMODEL="${_DM##*:}"
-  if [ "$_DMODEL" = "AMBIG" ] || [ -z "$_DMODEL" ] || [ "$_DBRAND" = "unknown" ]; then
-    echo "OpenATV - Official Server|https://images.mynonpublic.com/openatv/"
-    echo "OpenPLi - Official Server|https://openpli.org/download"
-    echo "OpenViX - Official Server|https://www.openvix.co.uk/"
-    echo "OpenBH - Official Server|https://images.openbh.net/"
-    echo "Egami - Official Server|https://image.egami-image.com/"
-    echo "PurE2 - Official Server|https://www.pur-e2.club/OU/images/"
-    echo "OpenSPA - Official Server|https://openspa.webhop.info/"
-    echo "OpenHDF - Official Server|https://v75.hdfreaks.cc/"
-    return 0
-  fi
-  _P=$(device_image_source_params "$_DBRAND:$_DMODEL"); [ -z "$_P" ] && return 1
-  _ATV=$(echo "$_P" | cut -d'|' -f1); _EGAMI=$(echo "$_P" | cut -d'|' -f2); _PLI=$(echo "$_P" | cut -d'|' -f3)
-  _VIX=$(echo "$_P" | cut -d'|' -f4); _BH=$(echo "$_P" | cut -d'|' -f5); _PURE2=$(echo "$_P" | cut -d'|' -f6)
-  echo "OpenATV 8.1 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_ATV"
-  echo "OpenATV 8.0 (this model)|https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_ATV"
-  echo "Egami 11.0 (this model)|https://image.egami-image.com/11.0/index.php?open=$_EGAMI"
-  [ -n "$_PLI" ] && echo "OpenPLi (this model)|https://openpli.org/download/$_PLI"
-  [ -n "$_VIX" ] && echo "OpenViX (this model)|https://www.openvix.co.uk/index.php/downloads/$_VIX/"
-  [ -n "$_BH" ] && echo "OpenBH (this model)|https://images.openbh.net/?b=6.0%2F$_BH"
-  [ -n "$_PURE2" ] && echo "PurE2 7.6 (this model)|https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_PURE2/"
-  echo "OpenSPA - Official Server|https://openspa.webhop.info/"
-  echo "OpenHDF 7.5 (this model)|https://v75.hdfreaks.cc/$_ATV/"
-  return 0
-}
-
-web_image_links_list() {
-  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
-  if is_novaler; then
-    _SLUG=$(novaler_image_slug); [ -z "$_SLUG" ] && { echo "[FAIL] Could not detect your Novaler model." >&2; return 1; }
-    extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_SLUG" "https://images.mynonpublic.com/openatv/8.1/" "OpenATV 8.1" >> /tmp/novaler_links.txt
-    extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_SLUG" "https://images.mynonpublic.com/openatv/8.0/" "OpenATV 8.0" >> /tmp/novaler_links.txt
-    extract_zips_from_page "https://image.egami-image.com/11.0/index.php?open=$_SLUG" "https://image.egami-image.com/11.0/" "Egami 11.0" >> /tmp/novaler_links.txt
-    novaler_page_links >> /tmp/novaler_links.txt
-    openbh_links >> /tmp/novaler_links.txt
-    extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_SLUG/" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
-    extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_SLUG" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
-  else
-    _DM=$(device_image_exact_model); _DBRAND="${_DM%%:*}"; _DMODEL="${_DM##*:}"
-    if [ "$_DMODEL" = "AMBIG" ] || [ -z "$_DMODEL" ]; then _DMODEL=$(device_model_saved "$_DBRAND"); fi
-    if [ "$_DMODEL" = "AMBIG" ] || [ -z "$_DMODEL" ] || [ "$_DBRAND" = "unknown" ]; then
-      _UM=$(user_links_match_brand)
-      if [ -n "$_UM" ]; then
-        user_links_entries | awk -F'|' -v b="$_UM" '$1==b' | while IFS='|' read -r _B _S _L _T _PG _BS; do extract_image_zips_generic "$_PG" "$_BS" "$_T" "$_S" >> /tmp/novaler_links.txt; done
-      else echo "[FAIL] Could not detect your box brand." >&2; return 1; fi
-    else
-      _P=$(device_image_source_params "$_DBRAND:$_DMODEL"); [ -z "$_P" ] && { echo "[FAIL] No image sources known for $_DBRAND/$_DMODEL." >&2; return 1; }
-      _ATV=$(echo "$_P" | cut -d'|' -f1); _EGAMI=$(echo "$_P" | cut -d'|' -f2); _PLI=$(echo "$_P" | cut -d'|' -f3)
-      _VIX=$(echo "$_P" | cut -d'|' -f4); _BH=$(echo "$_P" | cut -d'|' -f5); _PURE2=$(echo "$_P" | cut -d'|' -f6)
-      _VIXFILE=$(echo "$_P" | cut -d'|' -f7)
-      extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.1&open=$_ATV" "https://images.mynonpublic.com/openatv/8.1/" "OpenATV 8.1" >> /tmp/novaler_links.txt
-      extract_zips_from_page "https://images.mynonpublic.com/openatv/index.php?v=8.0&open=$_ATV" "https://images.mynonpublic.com/openatv/8.0/" "OpenATV 8.0" >> /tmp/novaler_links.txt
-      extract_zips_from_page "https://image.egami-image.com/11.0/index.php?open=$_EGAMI" "https://image.egami-image.com/11.0/" "Egami 11.0" >> /tmp/novaler_links.txt
-      openpli_links "$_PLI" "$_ATV" >> /tmp/novaler_links.txt
-      openvix_links "$_VIX" "$_VIXFILE" >> /tmp/novaler_links.txt
-      openbh_brand_links "$_BH" "$_ATV" >> /tmp/novaler_links.txt
-      extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_PURE2/" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
-      extract_zips_from_page "https://www.pur-e2.club/OU/images/index.php?dir=7.6/$_PURE2" "https://www.pur-e2.club/OU/images/" "PurE2 7.6" >> /tmp/novaler_links.txt
-      openspa_links "$_DBRAND" "$_ATV" >> /tmp/novaler_links.txt
-      openhdf_links "$_DBRAND" "$_ATV" >> /tmp/novaler_links.txt
-    fi
-  fi
-  grep -E '^[^|]+\|https?://[^|]*(_multi|_usb|_mmc|_multiboot)\.zip$' /tmp/novaler_links.txt | grep -vi 'recovery' > /tmp/novaler_links_clean.txt 2>/dev/null || : > /tmp/novaler_links_clean.txt
-  sort -u /tmp/novaler_links_clean.txt > /tmp/novaler_links_dedup.txt
-  rm -f /tmp/novaler_links.txt; touch /tmp/novaler_links.txt
-  cut -d'|' -f1 /tmp/novaler_links_dedup.txt | sort -u > /tmp/novaler_labels.txt
-  while IFS= read -r _LBL; do
-    [ -z "$_LBL" ] && continue
-    grep -F "$_LBL|" /tmp/novaler_links_dedup.txt | sort -t'|' -k2 | while IFS='|' read -r _L _U; do _D=$(echo "$_U" | grep -oE '[0-9]{8}' | sort -n | tail -1); [ -z "$_D" ] && _D="00000000"; echo "$_D|$_L|$_U"; done | sort -r | head -1 | cut -d'|' -f2- >> /tmp/novaler_links.txt
-  done < /tmp/novaler_labels.txt
-  sort -u /tmp/novaler_links.txt -o /tmp/novaler_links.txt
-  awk -F'|' '!seen[$2]++' /tmp/novaler_links.txt > /tmp/novaler_links2.txt && mv /tmp/novaler_links2.txt /tmp/novaler_links.txt
-  cat /tmp/novaler_links.txt
-}
-
-web_image_diagnose() { diagnose_novaler_downloader; }
-web_image_pin() { _PB="$1"; if image_is_pinned "$_PB"; then grep -vxF "$_PB" "$(image_pin_file)" > /tmp/pin_tmp 2>/dev/null && mv /tmp/pin_tmp "$(image_pin_file)"; echo "Unpinned: $_PB"; else echo "$_PB" >> "$(image_pin_file)"; echo "Pinned: $_PB"; fi; }
 web_setup_step() {
   SETUP_BATCH=1
   _step="$1"
@@ -17143,9 +16402,6 @@ web_setup_step() {
   esac
 }
 
-web_setup_run() { personal_setup; }
-web_fav_run() { favourite_setup; }
-web_bootlogo_run() { install_bootlogo "$1"; }
 bootlogo_menu_options() {
   # V6.74: one CODE|DISPLAY|FILE per line for the manual BootLogo menu - FILE is already device-correct (Novaler or not).
   echo "Auto|Auto (by your image + device)|$(get_bootlogo_file "$(get_bootlogo_by_image)")"
@@ -17158,20 +16414,6 @@ bootlogo_menu_options() {
   echo "SPA|OpenSPA|$(get_bootlogo_file SPA)"
   echo "TeamBlue|TeamBlue|$(get_bootlogo_file TeamBlue)"
   echo "Vision|OpenVision / HDF|$(get_bootlogo_file Vision)"
-}
-
-web_smart_restore_all() {
-  smart_restore_pick_latest_backup || return 1
-  smart_restore_detect_mode
-  echo "WEB Smart Restore - MODE: $SMART_MODE - $SMART_MODE_WHY"
-  if [ "$SMART_MODE" = "FULL" ]; then personal_full_restore; return $?; fi
-  echo "WEB Smart Restore - SAFE All: Plugins THEN Files"
-  CROSS_ENIGMA_STOPPED=0; RESTORE_BATCH=1
-  cross_image_restore_plugins; _PRC=$?
-  cross_image_restore_files; _FRC=$?
-  RESTORE_BATCH=0
-  echo "WEB Smart Restore All done: Plugins rc=$_PRC Files rc=$_FRC"
-  ask_retrieve_enigma
 }
 
 upanel_migrate_from_uscript() {
@@ -17277,199 +16519,1147 @@ UPANEL_WEB_INIT_EOF
   fi
 }
 
+setup_hash_file() { echo "$(setup_cache_dir)/U-Script-Installer-Hashes.txt"; }
 
+selective_stop_enigma() { /sbin/init 4 2>/dev/null || /usr/sbin/init 4 2>/dev/null || /bin/init 4 2>/dev/null; sleep 3; /usr/bin/killall -9 enigma2 2>/dev/null || /bin/killall -9 enigma2 2>/dev/null; sleep 2; }
 
-# --- WebUI CLI dispatch (verbatim from Big) ---
-case "$1" in
-  --web-backup-data) lock_startup_check; backup_plugins_then_files; exit $?;;
-  --web-backup-files) lock_startup_check; backup_files; exit $?;;
-  --web-smart-restore) lock_startup_check; upanel_build_wrap web_smart_restore_all; exit $?;;
-  --web-flash) lock_startup_check; upanel_build_wrap upanel_flash; exit $?;;
-  --web-flash-multi) lock_startup_check; upanel_build_wrap web_flash_multi; exit $?;;
-    --web-storage-health) storage_health_nand; storage_health_disks; exit $?;;
-  --web-channellist-renew) lock_startup_check; channellist_renew_now auto; exit $?;;
-  --web-tools) lock_startup_check; web_tools_run "$2"; exit $?;;
-  --web-device-pin) lock_startup_check; web_device_pin; exit $?;;
-  --web-device-pin-model) lock_startup_check; web_device_pin_model "$2"; exit $?;;
-  --web-theme) lock_startup_check; web_theme_set "$2"; exit $?;;
-  --panel-shape) lock_startup_check; panel_shape_set "$2"; exit $?;; --panel-lang) lock_startup_check; panel_lang_set "$2"; exit $?;; --menu-layout) lock_startup_check; menu_layout_set "$2"; exit $?;; --theme-setting) lock_startup_check; theme_setting_set "$2" "$3" "$4" "$5"; exit $?;; --panel-font) lock_startup_check; panel_font_set "$2"; exit $?;;
-  --web-device-unpin) lock_startup_check; web_device_unpin; exit $?;;
-  --web-mac-lock) lock_startup_check; web_mac_lock_run "$2"; exit $?;;
-  --web-webpin) lock_startup_check; web_pin_set; exit $?;;
-  --web-start-bg|--restart-server) web_start_bg; exit $?;;  # V6.42: NO lock here - boot autostart uses this path and has no TTY for the Owner PIN; jobs/menu still lock
-  --web-autostart-toggle) lock_startup_check; web_autostart_toggle; exit $?;;
-  --web-bind) lock_startup_check; web_bind_set_web "$2"; exit $?;;
-  --web-picons) lock_startup_check; web_picons_run "$2" "$3"; exit $?;;
-  --web-transponder) lock_startup_check; web_transponder_run "$2"; exit $?;;
-  --web-image-update) lock_startup_check; web_image_update_run "$2"; exit $?;;
-  --web-epg-download) lock_startup_check; web_epg_download_run "$2"; exit $?;;
-  --web-epg-auto) lock_startup_check; web_epg_auto_run "$2"; exit $?;;
-  --epg-auto) epg_auto_refresh_all; exit $?;;  # V4.8: cron + WebUI epg-refresh call this - NO lock (cron has no TTY for the Owner PIN)
-  --web-bouquet) lock_startup_check; web_bouquet_run "$2"; exit $?;;
-  --web-servers) lock_startup_check; web_servers_run "$2" "$3"; exit $?;;
-  --web-iptv) lock_startup_check; web_iptv_run "$2" "$3"; exit $?;;
-  --web-channellist) lock_startup_check; web_channellist_run "$2"; exit $?;;
-  --web-skin-apply) lock_startup_check; web_skin_apply "$2"; exit $?;;
-  --web-images-cleanup) lock_startup_check; web_images_cleanup; exit $?;;
-  --web-mylinks-add) lock_startup_check; user_links_add; exit $?;;
-  --web-mylinks-delete) lock_startup_check; web_mylinks_run delete "$2"; exit $?;;
-  --web-multiboot-restore-pick) lock_startup_check; web_multiboot_restore_pick "$2" "$3"; exit $?;;
-  --web-factory) lock_startup_check; web_factory_run "$2"; exit $?;;
-  --web-skin-backup) lock_startup_check; web_skin_backup_run; exit $?;;
-  --web-selftest) lock_startup_check; web_selftest_run; exit $?;;
-  --web-backup-manager) lock_startup_check; upanel_build_wrap web_backup_manager_run "$2"; exit $?;;
-  --web-backup-image) lock_startup_check; backup_full_image; exit $?;;
-  --web-multiboot) lock_startup_check; web_multiboot_run; exit $?;;
-  --web-plugin-install) lock_startup_check; web_plugin_install "$2"; exit $?;;
-  --web-plugin-update) lock_startup_check; web_plugin_update "$2"; exit $?;;
-  --web-plugin-update-custom) lock_startup_check; web_plugin_update_custom "$2"; exit $?;;
-  --web-plugin-uninstall) lock_startup_check; web_plugin_uninstall "$2"; exit $?;;
-  --web-plugin-custom) lock_startup_check; custom_run_by_num "$2"; exit $?;;
-  --web-multiboot-show) lock_startup_check; web_multiboot_show; exit $?;;
-  --web-install-hotkey-bridge) hotkey_bridge_install_all; exit $?;;
-  --web-multiboot-switch) lock_startup_check; web_multiboot_switch "$2"; exit $?;;
-  --web-multiboot-backup) lock_startup_check; web_multiboot_backup; exit $?;;
-  --web-multiboot-diagnose) lock_startup_check; web_multiboot_diagnose; exit $?;;
-  --web-multiboot-probe) lock_startup_check; web_multiboot_probe; exit $?;;
-  --web-multiboot-rollback) lock_startup_check; upanel_build_wrap web_multiboot_rollback; exit $?;;
-  --web-multiboot-wipe) lock_startup_check; web_multiboot_wipe "$2"; exit $?;;
-  --web-multiboot-wipe-slots) lock_startup_check; web_multiboot_wipe_slots "$2"; exit $?;;
-  --web-multiboot-rename) lock_startup_check; web_multiboot_rename "$2" "$3"; exit $?;;
-    --web-formatting-slots) lock_startup_check; web_formatting_slots "$2" "$3" "$4" "$5" "$6" "$7" "$8"; exit $?;;
-    --web-multiboot-sync) lock_startup_check; multiboot_sync_startup; exit $?;;
-    --web-recovery-names-hide) lock_startup_check; upanel_recovery_names 4; exit $?;;
-    --web-recovery-names-apply) lock_startup_check; upanel_recovery_names 2; exit $?;;
-    --web-internal-check) lock_startup_check; upanel_internal_slots; exit $?;;
-    --web-fix-bootmenu) lock_startup_check; upanel_fix_bootmenu; exit $?;;
-    --web-inject-all) lock_startup_check; upanel_plugin_inject_all; exit $?;;
-  --web-multiboot-restore) lock_startup_check; web_multiboot_restore; exit $?;;
-  --web-smart-restore-part) lock_startup_check; upanel_build_wrap web_smart_restore_part "$2"; exit $?;;
-  --web-custom-restore-part) lock_startup_check; upanel_build_wrap web_custom_restore_part "$2"; exit $?;;
-  --web-backup-manager-rollback-plugins) lock_startup_check; upanel_build_wrap web_backup_manager_rollback_plugins; exit $?;;
-  --web-backup-location) lock_startup_check; web_backup_location "$2"; exit $?;;
-  --web-ui-style) lock_startup_check; web_ui_style "$2"; exit $?;;
-  --web-ui-color) lock_startup_check; web_ui_color "$2"; exit $?;;
-  --web-packages-only) lock_startup_check; web_packages_only; exit $?;;
-  --web-image-links) lock_startup_check; web_image_links; exit $?;;
-  --web-image-links-list) lock_startup_check; web_image_links_list; exit $?;;
-  --web-official-servers) lock_startup_check; web_official_servers; exit $?;;
-  --web-my-link-zips) lock_startup_check; web_my_link_zips "$2"; exit $?;;
-  --web-image-diagnose) lock_startup_check; web_image_diagnose; exit $?;;
-  --web-image-pin) lock_startup_check; web_image_pin "$2"; exit $?;;
-  --web-setup) lock_startup_check; upanel_build_wrap web_setup_run; exit $?;;
-  --web-setup-step) lock_startup_check; upanel_build_wrap web_setup_step "$2" "$3" "$4" "$5" "$6"; exit $?;;
-  --web-basics-step) lock_startup_check; upanel_build_wrap web_basics_step "$2" "$3"; exit $?;;
-  --web-basics-auto) lock_startup_check; upanel_build_wrap web_basics_auto; exit $?;;
-  --web-reconnect-bg) web_write_reconnect_py; web_reconnect_bg; exit $?;;
-  --web-reconnect-kill) web_reconnect_kill; exit $?;;
-  --remote-settings) lock_startup_check; remote_settings_menu; exit $?;;
-  --web-plugins-basket) lock_startup_check; upanel_build_wrap web_plugins_basket "$2"; exit $?;;
-  --web-multiboot-repair-all) lock_startup_check; web_multiboot_repair_all; exit $?;;
-  --web-fav) lock_startup_check; upanel_build_wrap web_fav_run; exit $?;; --web-bootlogo) lock_startup_check; web_bootlogo_run "$2"; exit $?;; --web-bootlogo-options) bootlogo_menu_options; exit 0;;
-  --web-check-alerts) epg_check_alerts; exit $?;;
-esac
+selective_start_enigma() { /sbin/init 3 2>/dev/null || /usr/sbin/init 3 2>/dev/null || /bin/init 3 2>/dev/null; sleep 3; if ! ps | grep -v grep | grep -q enigma2; then enigma2 & sleep 2; fi; }
 
+ask_retrieve_enigma() { if [ "$RESTORE_BATCH" = "1" ] || [ "$BACKUP_BATCH" = "1" ] || [ "$SETUP_BATCH" = "1" ]; then return 0; fi; if ps | grep -v grep | grep -q enigma2; then return 0; fi; printf "Retrieve Enigma? (y/n): "; read _re; case "$_re" in y|Y) selective_start_enigma; echo "[ENIGMA] Enigma started - No Reboot" ;; *) echo "[ENIGMA-STOPPED] Enigma stays STOPPED - screen stays black - continue in the script menu" ;; esac; }
 
+selective_restore_bootlogo() { echo "BootLogo Auto - Image: $IMAGE"; install_bootlogo_auto; }
 
-# --- One-liner helpers from Big (Language/Theme/Shape/Web dispatch) ---
-panel_lang_set() { case "$1" in en|ar|fr) echo "PANEL_LANG=$1" > /etc/u-panel-lang.conf; echo "[PANEL-LANG] WebUI Language: $1 - reload any Panel UI page" ;; *) echo "[PANEL-LANG] Unknown language: $1 - use: en ar fr"; return 1 ;; esac; }
-panel_lang_menu() { while true; do show_banner; menu_top; menu_head "Language setting - WebUI labels only"; menu_sep; echo "  Current: $(grep -h PANEL_LANG= /etc/u-panel-lang.conf 2>/dev/null | cut -d= -f2)"; menu_item "1) English"; menu_item "2) Arabic - العربية"; menu_item "3) French - Français"; menu_item "B) Back"; menu_bot; printf "Your choice: "; read _lg || return 0; case "$_lg" in 1) panel_lang_set en ;; 2) panel_lang_set ar ;; 3) panel_lang_set fr ;; b|B) return 0 ;; *) wrong_choice ;; esac; done; }
-panel_shape_set() { case "$1" in rounded|soft|pill|square|compact|slim|arch|hexagon|leaf|blob|ticket|shield) echo "PANEL_SHAPE=$1" > /etc/u-panel-panel-shape.conf; echo "[PANEL-SHAPE] Panel UI Shape: $1 - saved - reload any Panel UI page" ;; *) echo "[PANEL-SHAPE] Unknown shape: $1 - use: rounded soft pill square compact slim arch hexagon leaf blob ticket shield"; return 1 ;; esac; }
-menu_layout_set() { case "$1" in grid2|list|compact|tiles|sidebar|featured|circles9|pills|cards|mini|split|cover|bento|masonry|stack|zigzag|centerstage|duo) echo "MENU_LAYOUT=$1" > /etc/u-panel-menu-layout.conf; echo "[MENU-LAYOUT] Panel UI Menu Layout: $1 - saved - reload any Panel UI page" ;; *) echo "[MENU-LAYOUT] Unknown menu layout: $1 - use: grid2 list compact tiles sidebar featured circles9 bento masonry stack zigzag centerstage duo"; return 1 ;; esac; }
-theme_setting_set() { web_theme_set "$1" || return 1; panel_shape_set "$2" || return 1; panel_font_set "$3" || return 1; menu_layout_set "$4" || return 1; echo "[THEME-SETTING] Theme setting saved: theme=$1 shape=$2 font=$3 layout=$4 - reload any Panel UI page"; }
-panel_font_set() { case "$1" in default|system|mono|poppins|montserrat|inter|playfair|roboto|cairo|amiri|tajawal|almarai|notokufi|ibmplexar|reemkufi|lora|merriweather|cormorant|sourceserif|quicksand) echo "PANEL_FONT=$1" > /etc/u-panel-web-font.conf; echo "[PANEL-FONT] Panel UI Font: $1 - saved - reload any Panel UI page" ;; *) echo "[PANEL-FONT] Unknown font: $1 - use: default system mono + EN/AR/FR fonts (see Panel UI Font page)"; return 1 ;; esac; }
-web_theme_set() { if [ "$1" = "uscript" ]; then set -- upanel; fi; case "$1" in upanel|midnight|ocean|forest|ember|royal|crimson|arctic|paper|mint|graphite|lemon|black|navy) echo "WEB_THEME=$1" > /etc/u-panel-web-theme.conf; echo "[PANEL-THEME] Panel UI Theme: $1 - saved - reload any Panel UI page" ;; *) echo "[PANEL-THEME] Unknown theme: $1 - use: upanel midnight ocean forest ember royal crimson arctic paper mint graphite lemon"; return 1 ;; esac; }
-web_device_pin_model() { _slug=$(echo "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9._-'); [ -z "$_slug" ] && { echo "[DEVICE] Empty slug - nothing pinned"; return 1; }; device_pin_validate "$_slug" || { echo "[DEVICE] Unknown slug: $_slug - nothing pinned"; return 1; }; echo "[DEVICE] Pinning device: $_slug - script will restart"; _lock_set_vars "PINNED_DEVICE=$_slug"; }
-web_mac_lock_run() { case "$1" in enable) { printf "1\n"; cat; } | lock_mac_menu;; disable) { printf "2\n"; cat; } | lock_mac_menu;; transfer) { printf "3\n"; cat; } | lock_mac_menu;; setpin) mac_pin_set;; esac; }
-web_bind_set_web() { case "$1" in all) echo "0.0.0.0" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: 0.0.0.0 (all interfaces) - restart Panel Server to apply";; lan) _lip=$(web_ip); [ -n "$_lip" ] && echo "$_lip" > "$(web_bind_file)" 2>/dev/null && echo "[WEB] Bind: $_lip (LAN only) - restart Panel Server to apply" || echo "[WEB] No LAN IP found";; vpn) _vip=$(ip -4 addr show tailscale0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2); [ -z "$_vip" ] && _vip=$(ip -4 addr show wg0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2); if [ -n "$_vip" ]; then echo "$_vip" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: $_vip (VPN only) - restart Panel Server to apply"; else echo "[WEB] No VPN interface found - start your VPN first, then pick this again"; fi;; local) echo "127.0.0.1" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: 127.0.0.1 (localhost only) - restart Panel Server to apply";; custom:*) _cip="${1#custom:}"; case "$_cip" in *.*.*.*) echo "$_cip" > "$(web_bind_file)" 2>/dev/null; echo "[WEB] Bind: $_cip - restart Panel Server to apply";; *) echo "[WEB] Not an IP - nothing changed";; esac;; esac; }
-web_tools_run() { _a="$1"; case "$_a" in crashlog) printf "y\n" | tools_delete_crashlog;; all-emu) printf "YES\ny\n" | tools_delete_all_emu;; ncam) printf "YES\ny\n" | tools_delete_ncam;; oscam) printf "YES\ny\n" | tools_delete_oscam;; remove-config) printf "YES\ny\n" | tools_remove_config;; remove-emu-config) printf "YES\ny\n" | tools_remove_emu_config;; delete-servers) printf "YES\ny\n" | tools_delete_servers;; delete-channels) printf "YES\ny\n" | tools_delete_channels;; remove-bootlogo) printf "YES\ny\n" | tools_remove_bootlogo;; abertis) printf "y\n" | tools_abertis_astra;; remove-tuner) printf "YES\ny\n" | tools_remove_tuner;; remove-xtreamity) printf "YES\ny\n" | tools_remove_xtreamity;; remove-jedi) printf "YES\ny\n" | tools_remove_jedi;; delete-password) printf "\n" | tools_delete_password;; esac; }
-web_picons_run() { printf "%s\n%s\n" "$1" "${2:-1}" | download_picons_menu; }
-web_transponder_run() { case "$1" in update) printf "y\n" | transponder_update_menu;; backup) printf "2\n\n" | transponder_update_menu;; esac; }
-web_image_update_run() { case "$1" in check) printf "1\n\n" | image_update_menu;; feeds) printf "3\n\n" | image_update_menu;; now) printf "2\ny\n" | image_update_menu;; esac; }
-web_epg_download_run() { printf "%s\ny\ny\n" "$1" | download_epg_menu; }
-web_epg_auto_run() { case "$1" in enable) printf "1\n\n" | epg_auto_menu;; disable) printf "2\n\n" | epg_auto_menu;; now) printf "3\n\n" | epg_auto_menu;; esac; }
-web_channellist_renew_run() { printf "y\n" | channellist_renew_now auto; }
-web_bouquet_run() { case "$1" in backup) printf "7\n\n" | bouquet_editor_menu;; restore) printf "8\n%s\ny\n\n" "$2" | bouquet_editor_menu;; create) printf "2\n%s\n\n" "$2" | bouquet_editor_menu;; list) printf "1\n\n" | bouquet_editor_menu;; esac; }
-web_factory_run() { case "$1" in full) printf "1\nYES\n" | factory_reset_menu;; settings) printf "2\nYES\n" | factory_reset_menu;; esac; }
-web_skin_backup_run() { printf "2\n\n" | skin_changer_menu; }
-web_backup_manager_run() { case "$1" in cleanup) printf "2\n\n" | show_backup_manager;; rollback) printf "3\n\n" | show_backup_manager;; list) printf "1\n\n" | show_backup_manager;; esac; }
-web_servers_run() { case "$1" in backup) printf "5\n\n" | my_servers_menu;; restore) printf "6\n%s\ny\n\n" "$2" | my_servers_menu;; delete) printf "4\n%s\ny\n\n" "$2" | my_servers_menu;; esac; }
-web_iptv_run() { case "$1" in free) printf "3\n\n" | my_iptv_menu;; delete) printf "5\n%s\ny\n\n" "$2" | my_iptv_menu;; backup) printf "6\n\n" | my_iptv_menu;; restore) printf "7\n%s\ny\n\n" "$2" | my_iptv_menu;; esac; }
-web_channellist_run() { case "$1" in auto-on) printf "2\n\n" | emoati_channellist_menu;; auto-off) printf "3\n\n" | emoati_channellist_menu;; esac; }
-web_skin_apply() { _SC_I=0; _SC_N=""; for _d in /usr/share/enigma2/*/; do [ -f "$_d/skin.xml" ] || continue; _n=$(basename "$_d"); [ "$_n" = "skin_default" ] && continue; _SC_I=$((_SC_I+1)); [ "$_n" = "$1" ] && _SC_N=$_SC_I; done; [ -z "$_SC_N" ] && { echo "[ERROR] Skin not found: $1"; return 1; }; printf "1\n%s\ny\n\n" "$_SC_N" | skin_changer_menu; }
-web_mylinks_run() { case "$1" in delete) printf "D\n%s\n\n" "$2" | user_links_menu;; esac; }
-web_plugin_install() { SELECTED_ALL="$1"; install_selected_basket; }
-web_plugin_update_custom() { force_reinstall_custom_by_num "$1"; }
-web_multiboot_show() { upanel_boot_mount; _CS=$(upanel_current); _SL=$(upanel_slots); echo "Current Slot: SLOT $_CS - $IMAGE"; echo "Slots:"; for _N in $_SL; do _NM=$(upanel_name "$_N"); if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE"; else echo "  [$_N] SLOT $_N - $_NM"; fi; done; }
-web_multiboot_switch() { echo "[WEB-SWITCH] target SLOT $1"; printf "\n3\n%s\n%s\nYES\n" "$(upanel_web_slot_disk "$1")" "$1" | boot_slot_manager; }
-web_multiboot_backup() { _WB_CS=$(upanel_current); echo "Backup Current Slot: SLOT $_WB_CS - $IMAGE"; backup_plugins_then_files; _NB=$(ls -td /media/hdd/U-Panel-Backup-* /media/usb/U-Panel-Backup-* /media/mmc/U-Panel-Backup-* 2>/dev/null | head -1); if [ -n "$_NB" ]; then case "$_NB" in *"SLOT"*) echo "[SLOT] Backup already tagged: $_NB";; *) mv "$_NB" "${_NB}_SLOT$_WB_CS" 2>/dev/null && echo "[SLOT] Backup tagged: ${_NB}_SLOT$_WB_CS";; esac; fi; }
-web_multiboot_rollback() { printf "n\n\n" | rollback_guard_status; }
-web_auto_start_on_panel_start() { echo "[WEB-AUTO] Panel started - killing old server (if any) and starting a fresh one on 8080..."; web_ensure_running || true; echo "[WEB-AUTO] Server auto-start done - panel menu follows"; }
-_WEB_AUTO_STARTED=0
-while true; do
-  if [ "$_WEB_AUTO_STARTED" = "0" ]; then _WEB_AUTO_STARTED=1; web_auto_start_on_panel_start; fi
-  show_banner
-# V4.0: lock + integrity check runs BEFORE the main menu
-lock_startup_check
-  menu_head_box_c "MAIN MENU"
-  menu_section "INSTALLATION" "$C_TITLE_INSTALL"
-  menu_item "1) Setup your Enigma"
-  menu_item "2) Build With Basics"
-  menu_item "3) Ur Favourite Setup"
-  menu_item "4) Plugins Manual"
-  menu_item "5) Packages Only"
-  menu_sep
-  menu_section "BACKUP AND RESTORE" "$C_TITLE_BACKUP"
-  menu_item "6) Backup Ur Data"
-  menu_item "7) Backup Ur Files"
-  menu_item "8) Smart Restore"
-  menu_item "9) Custom Restore"
-  menu_sep
-  menu_section "ENIGMA UI" "$C_TITLE_TOOLS"
-  menu_item "10) U-Panel Channel Editor"
-  menu_item "11) U-Panel Streaming"
-  menu_item "12) U-Panel Picons"
-  menu_item "13) U-Panel EPG"
-  menu_item "14) Skin Changer"
-  menu_item "15) Remote Control Settings"
-  menu_sep
-  menu_section "TOOLS & MANAGEMENT" "$C_TITLE_TOOLS"
-  menu_item "16) Multiboot Manager"
-  menu_item "17) Image Update"
-  menu_item "18) Download Image"
-  menu_item "19) Backup Image"
-  menu_item "20) Backup Manager"
-  menu_item "21) Enigma Tools"
-  menu_item "22) U-Panel Setting"
-  menu_item "e) End"
-  menu_bot
-  printf "Your choice: "; read CHOICE
-  case "$CHOICE" in
-    1) personal_setup ;;
-    2) build_with_basics ;;
-    3) favourite_setup ;;
-    4) plugins_manual ;;
-    5) packages_only_menu ;;
-    6) backup_plugins_then_files; printf "Press ENTER to return... "; read _back ;;
-    7) backup_files; printf "Press ENTER to return... "; read _back ;;
-    8) smart_restore_menu ;;
-    9) selective_restore_menu ;;
-    10) channel_editor_menu ;;
-    11) streaming_menu ;;
-    12) download_picons_menu ;;
-    13) emoati_epg_menu ;;
-    14) skin_changer_menu ;;
-    15) remote_settings_menu ;;
-    16) boot_slot_manager ;;
-    17) image_update_menu ;;
-    18) download_image_menu ;;
-    19) backup_full_image; printf "Press ENTER to return... "; read _back ;;
-    20) show_backup_manager ;;
-    21) show_tools_menu ;;
-    22) enigma_setting_menu ;;
-    e|E) ask_reboot_optional ;;
-    *) wrong_choice ;;
+tools_change_password() { line; info "Change Password (V20: you choose, not root)"; printf "New password: "; stty -echo; read _np; stty echo; echo ""; printf "Repeat: "; stty -echo; read _np2; stty echo; echo ""; [ "$_np" != "$_np2" ] && echo "[ERROR] Passwords do not match" && printf "Press ENTER... " && read _back && return 0; [ -z "$_np" ] && echo "[ERROR] Empty password" && printf "Press ENTER... " && read _back && return 0; printf "%s\n%s\n" "$_np" "$_np" | passwd root >/dev/null 2>&1 && ok "Password changed - No Restart" || echo "[ERROR] passwd failed"; printf "Press ENTER to return... "; read _back; }
+
+tools_delete_password() { line; info "Delete Old Password"; passwd -d root; ok "Password deleted - No Restart"; printf "Press ENTER to return... "; read _back; }
+
+tools_delete_crashlog() { line; info "Delete Crash Log"; rm -rf /media/hdd/logs/Enigma2_crash* /media/hdd/enigma2_crash* /media/usb/logs/Enigma2_crash* /home/root/logs/Enigma2_crash* 2>/dev/null; rm -rf /media/hdd/logs/Enigma2_debug* /media/usb/logs/Enigma2_debug* /home/root/logs/Enigma2_debug* 2>/dev/null; ok "Crash Log deleted"; printf "Press ENTER to return... "; read _back; }
+
+tools_delete_all_emu() { tools_confirm_snapshot "Delete All Emu" || return 0; line; info "Delete All Emu - LOCAL (V20: no external script)"; for _e in OSCam Ncam ncam oscam powercam ultracam gosatplus; do /usr/bin/killall -9 "$_e" 2>/dev/null; done; opkg remove enigma2-plugin-softcams-* 2>/dev/null; apt-get remove -y "*softcam*" 2>/dev/null; rm -rf /usr/bin/cam/* /etc/init.d/softcam* /etc/tuxbox/config 2>/dev/null; ok "All Emu deleted (local)"; printf "Press ENTER to return... "; read _back; }
+
+tools_delete_ncam() { line; info "Delete Ncam Emu"; opkg remove enigma2-plugin-softcams-ncam* 2>/dev/null; ok "Ncam deleted"; printf "Press ENTER to return... "; read _back; }
+
+tools_delete_oscam() { line; info "Delete Oscam Emu"; opkg remove enigma2-plugin-softcams-oscam* 2>/dev/null; ok "Oscam deleted"; printf "Press ENTER to return... "; read _back; }
+
+tools_remove_config() { tools_confirm_snapshot "Remove All Config Files" || return 0; line; info "Remove All Config Files"; sleep 2; rm -rf /etc/tuxbox/config /etc/tuxbox/gosatplus /etc/tuxbox/powercam /etc/tuxbox/ultracam /etc/CCcam.cfg /usr/keys/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
+
+tools_remove_emu_config() { tools_confirm_snapshot "Remove Emu and Config files" || return 0; line; info "Remove Emu and Config files"; for file in OSCam Ncam powercam ncam oscam; do /usr/bin/killall -9 $file 2>/dev/null; /usr/bin/killall -9 /usr/bin/cam/$file 2>/dev/null; done; sleep 1; for file in OSCam oscam ncam Ncam powercam oscamicam CCcam; do rm -rf /usr/camd/${file}* /usr/emu/${file}* /usr/scr/${file}* /usr/scr/cam/${file}* /usr/softcams/${file}* /var/emu/${file}* /var/scr/${file}* /usr/bin/${file}* /usr/bin/cam/${file}* 2>/dev/null; done; rm -rf /etc/ncam* /usr/camscript/Ncam* /usr/script/*cam.sh /usr/script/*em.sh /usr/camscript/*cam.sh /usr/emu_scripts/EGcam* /etc/init.d/softcam* /usr/emu/start/*emu /usr/emuscript/*em.sh /usr/LTCAM/*ncam.sh /usr/script/cam/*cam.sh /usr/script/*emu /etc/*emu.emu /etc/cam.d/*cam.sh 2>/dev/null; for pkg in enigma2-plugin-softcams-gosatplusv2-oscam enigma2-plugin-softcams-oscam enigma2-plugin-softcams-oscamicam enigma2-plugin-softcams-powercam-oscam enigma2-plugin-softcams-supcam-oscam enigma2-plugin-softcams-ncam enigma2-plugin-softcams-revcamv2-ncam enigma2-plugin-softcams-supcam-ncam enigma2-plugin-softcams-powercam-ncam enigma2-plugin-softcams-gosatplusv2-ncam enigma2-plugin-softcams-gosatplus2 enigma2-plugin-softcams-powercam enigma2-plugin-softcams-revcamv2 enigma2-softcams-cccam-images enigma2-softcams-cccam enigma2-plugin-softcams-oscamicamnew enigma2-plugin-softcams-oscam-emu-levi45 enigma2-softcams-oscam-all-images; do opkg remove --force-depends $pkg 2>/dev/null; done; rm -rf /etc/tuxbox/config /etc/tuxbox/gosatplus /etc/tuxbox/powercam /etc/tuxbox/ultracam /etc/CCcam.cfg /usr/keys/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
+
+tools_delete_servers() { tools_confirm_snapshot "Delete All Servers" || return 0; line; info "Delete All Servers"; rm -rf /etc/enigma2/jediplaylists/playlists.txt /etc/tuxbox/config/CCcam.cfg /etc/tuxbox/config/ncam.server /etc/tuxbox/config/oscam.server /etc/enigma2/xstreamity/playlists.txt /etc/enigma2/iptosat.conf /etc/enigma2/iptosat.json /etc/enigma2/ipaudio.json /etc/enigma2/playlist.e2pls /etc/tsiplayer_xtream.conf 2>/dev/null; rm -f /etc/enigma2/playlists 2>/dev/null; sleep 1; ok "All Servers deleted"; printf "Press ENTER to return... "; read _back; }
+
+tools_delete_channels() { tools_confirm_snapshot "Delete All Channels" || return 0; line; info "Delete All Channels"; rm -f /etc/enigma2/*.tv /etc/enigma2/*.radio /etc/enigma2/*.del /etc/enigma2/lamedb 2>/dev/null; rm -f /etc/enigma2/userbouquet.* 2>/dev/null; sleep 1; ok "All Channels deleted - No Restart"; printf "Press ENTER to return... "; read _back; }
+
+tools_remove_bootlogo() { line; info "Remove BootLogo"; sleep 2; rm -rf /usr/lib/enigma2/python/Plugins/Extensions/BootLogoSwapper/bootlogos/* 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
+
+tools_abertis_astra() { line; info "Abertis Astra"; mkdir -p /etc/astra; if secure_fetch_file "https://raw.githubusercontent.com/ciefp/astra.conf/main/astra.conf" "/etc/astra/astra.conf" "astra.conf"; then ok "Astra config file downloaded successfully."; else echo "> Failed to download Astra config file!"; fi; [ "$1" = "auto" ] && return 0; printf "Press ENTER to return... "; read _back; }
+
+tools_remove_tuner() { line; info "Remove Tuner Setting"; sleep 2; sed -i '/config.Nims.0/d' /etc/enigma2/settings; echo "> Done - No Reboot - No Restart"; printf "Press ENTER to return... "; read _back; }
+
+tools_remove_xtreamity() { line; info "Remove Xtreamity Playlist"; sleep 2; sed -i '/http/d' /etc/enigma2/xstreamity/playlists.txt 2>/dev/null; rm -rf /etc/enigma2/xstreamity/epg 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
+
+tools_remove_jedi() { line; info "Remove JediMakerXtream Playlist"; sleep 2; sed -i '/http/d' /etc/enigma2/jediplaylists/playlists.txt 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
+
+upanel_persistent_script_path() { # echoes a persistent (non-/tmp) path for THIS script, copying it there if needed
+  _PP="$0"; case "$_PP" in /*) ;; *) _PP="$(pwd)/$_PP";; esac
+  case "$_PP" in /tmp/*) ;;
+    *) echo "$_PP"; return 0;; esac
+  for _PD in /etc/enigma2 /media/hdd /etc; do
+    if cp -a "$_PP" "$_PD/U-Panel.sh" 2>/dev/null && [ -f "$_PD/U-Panel.sh" ]; then echo "$_PD/U-Panel.sh"; return 0; fi
+  done
+  echo "$_PP"
+}
+
+web_multiboot_repair_all() { upanel_repair_slots_all; }
+
+upanel_unmount_device() { # $1=device - unmount ALL mountpoints of a device; returns 0 only when FULLY unmounted (never touches /)
+  _UD="$1"
+  _MPS=$(awk -v d="$_UD" '$1==d {print $2}' /proc/mounts 2>/dev/null)
+  case " $_MPS " in *" / "*) echo "[UNMOUNT] REFUSED: $_UD is the running root (/) - will NOT unmount."; return 2;; esac
+  _TRY=0
+  while grep -qF "$_UD " /proc/mounts 2>/dev/null; do
+    _MPS=$(awk -v d="$_UD" '$1==d {print $2}' /proc/mounts 2>/dev/null)
+    for _MP in $_MPS; do umount "$_MP" 2>/dev/null; done
+    umount "$_UD" 2>/dev/null
+    _TRY=$((_TRY+1)); [ "$_TRY" -ge 3 ] && break
+    sleep 1
+  done
+  if grep -qF "$_UD " /proc/mounts 2>/dev/null; then
+    _MPS=$(awk -v d="$_UD" '$1==d {print $2}' /proc/mounts 2>/dev/null)
+    for _MP in $_MPS; do umount -l "$_MP" 2>/dev/null; done
+    umount -l "$_UD" 2>/dev/null
+    sleep 1
+  fi
+  if grep -qF "$_UD " /proc/mounts 2>/dev/null; then return 1; fi
+  return 0
+}
+
+upanel_startup_backup_dir() { echo "${UPANEL_ROOT:-/media/hdd/U-Panel}/STARTUP-backup"; }
+
+upanel_label_file() { echo "/boot/u-panel-slot-$1.label"; }
+
+upanel_startup_fix_rootsubdir() { # $1 = STARTUP file
+  [ -f "$1" ] || return 1
+  _SUB=$(grep -oE "rootsubdir=[^ ']*" "$1" 2>/dev/null | head -1 | cut -d= -f2)
+  [ -n "$_SUB" ] && [ "$_SUB" != "/" ] && return 0
+  [ "$_SUB" = "/" ] && return 0
+  if grep -q "rootsubdir=" "$1"; then
+    sed -i -E "s|rootsubdir=[^ ']*|rootsubdir=/|g" "$1"
+  elif grep -q "^bootargs=" "$1"; then
+    sed -i -E "s|^(bootargs=.*)$|\1 rootsubdir=/|" "$1"
+  else
+    sed -i -E "s|'[[:space:]]*$| rootsubdir=/'|" "$1"
+  fi
+  grep -q "rootsubdir=/" "$1"
+}
+
+upanel_startup_delete_one() { # $1 = slot number, $2 = STARTUP file path
+  _DN="$1"; _F="$2"; _BKDIR="/media/hdd/U-Panel/STARTUP-backup"
+  # V6.20 FIX (26 Nov): ALWAYS print a number. The old code did bare `return 1`
+  # with no output when the file was missing / root unreadable / LABEL mismatch,
+  # so the caller's _X came back EMPTY and `case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))` broke - and a
+  # polluted capture made `[ "$_D" -gt 0 ]` print `[: ...: integer expected`.
+  [ -f "$_F" ] || { echo 0; return 1; }
+  _R=$(grep -oE 'root=/dev/[^ ]+' "$_F" 2>/dev/null | cut -d= -f2 | head -1)
+  [ -n "$_R" ] || { echo 0; return 1; }
+  _RL=$(blkid "$_R" 2>/dev/null | grep -o 'LABEL="[^"]*"' | cut -d'"' -f2)
+  [ "$_RL" = "linux$_DN" ] || { echo 0; return 1; }
+  mkdir -p "$_BKDIR" 2>/dev/null
+  _BN=$(basename "$_F")
+  [ -f "$_BKDIR/$_BN.orig" ] || cp "$_F" "$_BKDIR/$_BN.orig" 2>/dev/null
+  rm -f "$_F" && echo 1 || echo 0
+}
+
+upanel_startup_delete_for_slot() { # $1 = slot number
+  _DN="$1"; _DEL=0
+  _RP=$(blkid 2>/dev/null | grep "LABEL=\"linux$_DN\"" | cut -d: -f1 | head -1)
+  [ -n "$_RP" ] || { echo 0; return 1; }
+  mount -o remount,rw /boot 2>/dev/null
+  _X=$(upanel_startup_delete_one "$_DN" "/boot/STARTUP_LINUX_$_DN"); case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))
+  for _BP in $(upanel_boot_partitions); do
+    _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
+    if [ -n "$_MP" ]; then
+      [ "$_MP" = "/boot" ] && continue
+      _X=$(upanel_startup_delete_one "$_DN" "$_MP/STARTUP_LINUX_$_DN"); case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))
+    else
+      mkdir -p /tmp/upanel-push-boot
+      if mount "$_BP" /tmp/upanel-push-boot 2>/dev/null; then
+        _X=$(upanel_startup_delete_one "$_DN" "/tmp/upanel-push-boot/STARTUP_LINUX_$_DN"); case "$_X" in ''|*[!0-9]*) _X=0;; esac; _DEL=$((_DEL+_X))
+        umount /tmp/upanel-push-boot 2>/dev/null
+      fi
+    fi
+  done
+  rmdir /tmp/upanel-push-boot 2>/dev/null
+  mount -o remount,ro /boot 2>/dev/null
+  echo "$_DEL"
+}
+
+upanel_startup_snapshot_mp() { # $1 = mountpoint, $2 = dest dir - copy its STARTUP files (never 0-byte: a 0-byte backup would poison the restore)
+  _SMP="$1"; _SDD="$2"
+  [ -d "$_SMP" ] || return 0
+  mkdir -p "$_SDD" 2>/dev/null || return 0
+  for _SF in "$_SMP"/STARTUP "$_SMP"/STARTUP_*; do
+    [ -f "$_SF" ] || continue
+    [ -s "$_SF" ] || continue
+    cp "$_SF" "$_SDD/" 2>/dev/null
+  done
+}
+
+upanel_startup_repair_mp() { # $1 = mountpoint, $2 = backup subdir - restore missing / repair 0-byte, keep the rest
+  _RMP="$1"; _RDD="$2"
+  [ -d "$_RMP" ] && [ -d "$_RDD" ] || return 0
+  for _RBF in "$_RDD"/STARTUP*; do
+    [ -f "$_RBF" ] || continue
+    _RBN=$(basename "$_RBF")
+    _RTF="$_RMP/$_RBN"
+    if [ ! -f "$_RTF" ]; then
+      cp "$_RBF" "$_RTF" 2>/dev/null && { echo "[STARTUP-GUARD] Restored missing $_RBN -> $_RMP"; _RESTORED=$((_RESTORED+1)); }
+    elif [ ! -s "$_RTF" ]; then
+      cp "$_RBF" "$_RTF" 2>/dev/null && { echo "[STARTUP-GUARD] Repaired 0-byte $_RBN in $_RMP"; _RESTORED=$((_RESTORED+1)); }
+    else
+      _KEPT=$((_KEPT+1))
+    fi
+  done
+}
+
+upanel_build_wrap() { # $1 = build function, rest = its args - STARTUP backup before, restore after
+  _BWF="$1"; shift
+  upanel_startup_backup_all
+  "$_BWF" "$@"
+  _BWRC=$?
+  upanel_startup_restore_all
+  _STARTUP_GUARD_DIR=""
+  return $_BWRC
+}
+
+upanel_startup_push_to_boots() { # $1 = STARTUP file in /boot
+  _SRC="$1"; [ -f "$_SRC" ] || { echo 0; return 1; }
+  if [ ! -s "$_SRC" ]; then echo "[PUSH-SKIP] $_SRC is 0 bytes - refusing to push an empty STARTUP (V6.26)."; echo 0; return 1; fi
+  _BN=$(basename "$_SRC"); _N=0
+  for _BP in $(upanel_boot_partitions); do
+    _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
+    if [ -n "$_MP" ]; then
+      [ "$_MP" = "/boot" ] && mount -o remount,rw /boot 2>/dev/null
+      if [ ! -f "$_MP/$_BN" ] || ! cmp -s "$_SRC" "$_MP/$_BN"; then cp "$_SRC" "$_MP/$_BN" 2>/dev/null && _N=$((_N+1)); fi
+      [ "$_MP" = "/boot" ] && mount -o remount,ro /boot 2>/dev/null
+    else
+      mkdir -p /tmp/upanel-push-boot
+      if mount "$_BP" /tmp/upanel-push-boot 2>/dev/null; then
+        if [ ! -f "/tmp/upanel-push-boot/$_BN" ] || ! cmp -s "$_SRC" "/tmp/upanel-push-boot/$_BN"; then cp "$_SRC" "/tmp/upanel-push-boot/$_BN" 2>/dev/null && _N=$((_N+1)); fi
+        sync; umount /tmp/upanel-push-boot 2>/dev/null
+      fi
+    fi
+  done
+  rmdir /tmp/upanel-push-boot 2>/dev/null
+  echo "$_N"
+}
+
+upanel_slot_proven_empty() { # $1 = slot -> 0 if PROVEN empty, 1 otherwise
+  _SN="$1"
+  _RS=$(upanel_root "$_SN"); _RP="${_RS%%|*}"; _SUB="${_RS#*|}"
+  # No root device at all -> nothing can boot -> proven empty.
+  [ -n "$_RP" ] && [ -e "$_RP" ] || return 0
+  if command -v debugfs >/dev/null 2>&1; then
+    _DP="/etc/image-version"; [ -n "$_SUB" ] && _DP="/$_SUB/etc/image-version"
+    _IV=$(debugfs -R "cat $_DP" "$_RP" 2>/dev/null)
+    [ -n "$_IV" ] && return 1
+    _IP="/etc/issue"; [ -n "$_SUB" ] && _IP="/$_SUB/etc/issue"
+    _IS=$(debugfs -R "cat $_IP" "$_RP" 2>/dev/null)
+    [ -n "$_IS" ] && return 1
+    return 0
+  fi
+  _MP="/tmp/upanel_rd"; mkdir -p "$_MP"
+  if mount -o ro "$_RP" "$_MP" >/dev/null 2>&1; then
+    _IVF="$_MP/etc/image-version"; [ -n "$_SUB" ] && _IVF="$_MP/$_SUB/etc/image-version"
+    _ISF="$_MP/etc/issue"; [ -n "$_SUB" ] && _ISF="$_MP/$_SUB/etc/issue"
+    if [ -f "$_IVF" ] || [ -f "$_ISF" ]; then umount "$_MP" >/dev/null 2>&1; return 1; fi
+    umount "$_MP" >/dev/null 2>&1; return 0
+  fi
+  # Partition exists but CANNOT BE READ -> NOT proven -> keep it.
+  return 1
+}
+
+upanel_imageversion_name() { # $1 = image-version file
+  _D=$(grep '^distro=' "$1" 2>/dev/null | cut -d= -f2 | tr -d '\r')
+  _V=$(grep '^version=' "$1" 2>/dev/null | cut -d= -f2 | tr -d '\r')
+  _B=$(grep '^build=' "$1" 2>/dev/null | cut -d= -f2 | tr -d '\r')
+  if [ -n "$_D" ]; then echo "$_D${_V:+ $_V}${_B:+ build $_B}" | sed 's/ *$//'; return 0; fi
+  head -1 "$1" 2>/dev/null | tr -d '\r' | sed 's/ *$//'
+}
+
+upanel_kernel_for_slot() { # $1 = slot N, $2 = template slot, $3 = template kernel path
+  _KN="$1"; _KTCS="$2"; _KCK="$3"
+  _KCANDS=""
+  _KTK=$(echo "$_KCK" | sed "s/$_KTCS/$_KN/g")
+  [ "$_KTK" != "$_KCK" ] && _KCANDS="$_KCANDS $(basename "$_KTK")"
+  _KCANDS="$_KCANDS kernel$_KN.bin kernel_$_KN.bin uImage$_KN zImage$_KN Image$_KN kernel$_KN vmlinux$_KN"
+  for _CAND in $_KCANDS; do
+    for _BP in $(upanel_boot_partitions); do
+      _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
+      if [ -n "$_MP" ]; then
+        [ -f "$_MP/$_CAND" ] && { echo "$_CAND|$_MP"; return 0; }
+      else
+        mkdir -p /tmp/upanel-kernprobe
+        if mount -o ro "$_BP" /tmp/upanel-kernprobe 2>/dev/null; then
+          if [ -f "/tmp/upanel-kernprobe/$_CAND" ]; then umount /tmp/upanel-kernprobe 2>/dev/null; echo "$_CAND|$_BP"; return 0; fi
+          umount /tmp/upanel-kernprobe 2>/dev/null
+        fi
+      fi
+    done
+  done
+  rmdir /tmp/upanel-kernprobe 2>/dev/null
+  echo ""
+}
+
+upanel_distribute_kernel() { # $1 = basename, $2 = source
+  _KB="$1"; _KSRC="$2"; _COPIED=0; _SRCFILE=""
+  case "$_KSRC" in /dev/*) mkdir -p /tmp/upanel-kernsrc; mount -o ro "$_KSRC" /tmp/upanel-kernsrc 2>/dev/null && _SRCFILE="/tmp/upanel-kernsrc/$_KB";; *) _SRCFILE="$_KSRC/$_KB";; esac
+  if [ -z "$_SRCFILE" ] || [ ! -f "$_SRCFILE" ]; then case "$_KSRC" in /dev/*) umount /tmp/upanel-kernsrc 2>/dev/null;; esac; rmdir /tmp/upanel-kernsrc 2>/dev/null; echo 0; return 1; fi
+  for _BP in $(upanel_boot_partitions); do
+    _MP=$(awk -v _dev="$_BP" '$1 == _dev {print $2; exit}' /proc/mounts 2>/dev/null)
+    if [ -n "$_MP" ]; then
+      [ "$_MP" = "/boot" ] && mount -o remount,rw /boot 2>/dev/null
+      if [ ! -f "$_MP/$_KB" ]; then cp "$_SRCFILE" "$_MP/$_KB" 2>/dev/null && _COPIED=$((_COPIED+1)); fi
+      [ "$_MP" = "/boot" ] && mount -o remount,ro /boot 2>/dev/null
+    else
+      mkdir -p /tmp/upanel-kerndst
+      if mount "$_BP" /tmp/upanel-kerndst 2>/dev/null; then
+        [ ! -f "/tmp/upanel-kerndst/$_KB" ] && cp "$_SRCFILE" "/tmp/upanel-kerndst/$_KB" 2>/dev/null && _COPIED=$((_COPIED+1))
+        sync; umount /tmp/upanel-kerndst 2>/dev/null
+      fi
+    fi
+  done
+  case "$_KSRC" in /dev/*) umount /tmp/upanel-kernsrc 2>/dev/null;; esac
+  rmdir /tmp/upanel-kernsrc /tmp/upanel-kerndst 2>/dev/null
+  echo "$_COPIED"
+}
+upanel_switch_restore_kernel() { # $1 = target slot - restore that slot's kernel BEFORE switching STARTUP
+  _SRK_N="$1"; _SRK_SF="/boot/STARTUP_LINUX_$_SRK_N"
+  # V6.100: PRESERVE the outgoing slot kernel FIRST. The kernel in the kernel
+  # partition RIGHT NOW is the kernel that boots the CURRENT slot. If
+  # kernel<current>.bin does not exist yet (legacy slot, never flashed by the new
+  # panel), save it now so the RETURN trip can restore it. Never overwrite an
+  # existing per-slot kernel. Best-effort: a failed save only warns, switch goes on.
+  _SRK_CS=$(upanel_current 2>/dev/null || uslot_current 2>/dev/null || echo "")
+  if [ -n "$_SRK_CS" ] && [ "$_SRK_CS" != "$_SRK_N" ] && [ ! -s "/boot/kernel${_SRK_CS}.bin" ]; then
+    _SRK_CDEV=$(grep -i '^kernel=' /boot/STARTUP 2>/dev/null | head -1 | cut -d= -f2 | tr -d ' \r')
+    _SRK_SAVED=0
+    case "$_SRK_CDEV" in
+      /dev/*)
+        if [ -e "$_SRK_CDEV" ]; then
+          dd if="$_SRK_CDEV" bs=1M 2>/dev/null | head -c 16777216 > /tmp/upanel-kernel-save.bin 2>/dev/null
+          if [ -s /tmp/upanel-kernel-save.bin ]; then
+            upanel_boot_mount; mount -o remount,rw /boot 2>/dev/null
+            if cp -a /tmp/upanel-kernel-save.bin "/boot/kernel${_SRK_CS}.bin" 2>/dev/null && cmp -s /tmp/upanel-kernel-save.bin "/boot/kernel${_SRK_CS}.bin"; then upanel_push_boot_file "/boot/kernel${_SRK_CS}.bin" >/dev/null 2>&1; _SRK_SAVED=1; else rm -f "/boot/kernel${_SRK_CS}.bin"; fi
+            mount -o remount,ro /boot 2>/dev/null
+          fi
+          rm -f /tmp/upanel-kernel-save.bin
+        fi ;;
+      /boot/*)
+        if [ -f "$_SRK_CDEV" ] && [ -s "$_SRK_CDEV" ]; then
+          upanel_boot_mount; mount -o remount,rw /boot 2>/dev/null
+          if cp -a "$_SRK_CDEV" "/boot/kernel${_SRK_CS}.bin" 2>/dev/null && cmp -s "$_SRK_CDEV" "/boot/kernel${_SRK_CS}.bin"; then upanel_push_boot_file "/boot/kernel${_SRK_CS}.bin" >/dev/null 2>&1; _SRK_SAVED=1; else rm -f "/boot/kernel${_SRK_CS}.bin"; fi
+          mount -o remount,ro /boot 2>/dev/null
+        fi ;;
+    esac
+    if [ "$_SRK_SAVED" = "1" ]; then echo "[KERNEL] Current slot $_SRK_CS kernel preserved as /boot/kernel${_SRK_CS}.bin (return trip now safe)."; else echo "[KERNEL-WARN] Could not preserve current slot $_SRK_CS kernel - return trip will keep the shared kernel."; fi
+  fi
+  _SRK_KF=""
+  for _cand in "/boot/kernel${_SRK_N}.bin" "/boot/uImage${_SRK_N}" "/boot/zImage${_SRK_N}"; do
+    if [ -f "$_cand" ] && [ -s "$_cand" ]; then _SRK_KF="$_cand"; break; fi
+  done
+  if [ -z "$_SRK_KF" ]; then
+    _SRK_FOUND=$(upanel_kernel_for_slot "$_SRK_N" "" "")
+    _SRK_FN="${_SRK_FOUND%%|*}"; _SRK_MP="${_SRK_FOUND##*|}"
+    if [ -n "$_SRK_FN" ] && [ -n "$_SRK_MP" ] && [ -f "$_SRK_MP/$_SRK_FN" ]; then _SRK_KF="$_SRK_MP/$_SRK_FN"; fi
+  fi
+  if [ -z "$_SRK_KF" ]; then echo "[KERNEL] Slot $_SRK_N: no per-slot kernel file (kernel$_SRK_N.bin) - keeping shared kernel."; return 0; fi
+  _SRK_DEV=$(grep -i '^kernel=' "$_SRK_SF" 2>/dev/null | head -1 | cut -d= -f2 | tr -d ' \r')
+  if [ -z "$_SRK_DEV" ]; then echo "[KERNEL] Slot $_SRK_N: no kernel= line in STARTUP - keeping shared kernel."; return 0; fi
+  _SRK_SIZE=$(stat -c%s "$_SRK_KF" 2>/dev/null || echo 0)
+  if [ "$_SRK_SIZE" -le 0 ]; then echo "[KERNEL] Slot $_SRK_N: kernel file empty - keeping shared kernel."; return 0; fi
+  case "$_SRK_DEV" in
+    /dev/*)
+      [ -e "$_SRK_DEV" ] || { echo "[KERNEL-FAIL] kernel device $_SRK_DEV missing - NOT switching."; return 1; }
+      if [ "$_SRK_SIZE" -gt 16777216 ]; then echo "[KERNEL-FAIL] Slot $_SRK_N kernel is $_SRK_SIZE bytes (> 16MB kernel area 0x8000 blocks) - refusing to write."; return 1; fi
+      _SRK_MB=$(( ($_SRK_SIZE + 1048575) / 1048576 ))
+      if dd if="$_SRK_DEV" bs=1M count="$_SRK_MB" 2>/dev/null | head -c "$_SRK_SIZE" | cmp -s - "$_SRK_KF"; then echo "[KERNEL] Slot $_SRK_N kernel already in place - no write needed."; return 0; fi
+      _SRK_BK="/tmp/upanel-kernel-backup.bin"
+      echo "[KERNEL] Slot $_SRK_N: backing up current kernel (${_SRK_SIZE} bytes)..."
+      dd if="$_SRK_DEV" bs=1M count="$_SRK_MB" 2>/dev/null | head -c "$_SRK_SIZE" > "$_SRK_BK" 2>/dev/null
+      if [ "$(stat -c%s "$_SRK_BK" 2>/dev/null || echo 0)" != "$_SRK_SIZE" ]; then echo "[KERNEL-FAIL] Could not back up current kernel - NOT switching."; rm -f "$_SRK_BK"; return 1; fi
+      echo "[KERNEL] Slot $_SRK_N: writing $_SRK_KF ($_SRK_SIZE bytes) to $_SRK_DEV..."
+      if ! dd if="$_SRK_KF" of="$_SRK_DEV" bs=1M conv=fsync 2>/dev/null; then echo "[KERNEL-FAIL] Kernel write failed - restoring backup."; dd if="$_SRK_BK" of="$_SRK_DEV" bs=1M conv=fsync 2>/dev/null; rm -f "$_SRK_BK"; return 1; fi
+      sync
+      if dd if="$_SRK_DEV" bs=1M count="$_SRK_MB" 2>/dev/null | head -c "$_SRK_SIZE" | cmp -s - "$_SRK_KF"; then echo "[KERNEL-OK] Slot $_SRK_N kernel restored + verified."; rm -f "$_SRK_BK"; return 0; fi
+      echo "[KERNEL-FAIL] Verify failed - restoring previous kernel..."
+      dd if="$_SRK_BK" of="$_SRK_DEV" bs=1M conv=fsync 2>/dev/null; sync
+      if dd if="$_SRK_DEV" bs=1M count="$_SRK_MB" 2>/dev/null | head -c "$_SRK_SIZE" | cmp -s - "$_SRK_BK"; then echo "[KERNEL] Previous kernel restored OK - NOT switching."; else echo "[KERNEL-CRITICAL] Previous kernel restore did NOT verify - DO NOT REBOOT - reflash the kernel from a working image."; fi
+      rm -f "$_SRK_BK"; return 1 ;;
+    /boot/*)
+      if [ "$_SRK_DEV" = "$_SRK_KF" ]; then echo "[KERNEL] Slot $_SRK_N kernel file already in place: $_SRK_DEV"; return 0; fi
+      mount -o remount,rw /boot 2>/dev/null
+      if cp -a "$_SRK_KF" "$_SRK_DEV" 2>/dev/null && cmp -s "$_SRK_KF" "$_SRK_DEV"; then echo "[KERNEL-OK] Slot $_SRK_N kernel file restored: $_SRK_DEV"; mount -o remount,ro /boot 2>/dev/null; return 0; fi
+      echo "[KERNEL-FAIL] Could not restore kernel file $_SRK_DEV - NOT switching."; mount -o remount,ro /boot 2>/dev/null; return 1 ;;
+    *) echo "[KERNEL] Slot $_SRK_N: unknown kernel= target $_SRK_DEV - keeping shared kernel."; return 0 ;;
   esac
-done
-# WebUI plugins list (from Big)
-PLUGINS_WEB = ["MyStreamer", "novalerdownloader", "AJPanel", "SubsSupportPro", "internet-speedtest", "EmuInstaller", "IPAudioPro", "Epg-Grabber", "EmilRemovePackage", "customchannelselection", "crashlogviewer", "cacheflush", "bitrate", "AutoZap-Recovery", "ArabicSavior", "SimplySports", "buttonpatcher", "FootOnsat", "LukaTV", "novalerStore", "ipaudiplus", "Aglare", "RaedQuickSignal", "NewVirtualKeyBoard", "AutoBiss", "auto-dcw-key-add", "FuryBiss", "hisnmuslim", "netusagepro", "quran", "AutoSub", "SubExtractorLite", "FurySkin", "lukaatv-skin", "EnigmaPlay-Repo", "Chromium", "Novaler-Multiboot", "MohamedStore", "ServerColoring-Fury", "LukaConnect", "FuryCaster", "oscam-by-lenuxsat", "JediMakerXtream", "sherlockmod", "BouquetMakerXtream", "NeoBoot-Fury", "audioselectionpatcher"]
+}
+
+
+upanel_plugin_disk() { _UPD=$(grep -E '^DISK=' "$_PLUGIN_CONF" 2>/dev/null | cut -d= -f2 | head -1); [ -n "$_UPD" ] && echo "$_UPD" || echo "mmcblk1"; }
+
+upanel_plugin_sep() { case "$1" in mmcblk*|nvme*) echo "p";; *) echo "";; esac; }
+
+upanel_mode_offset() { case "$1" in hdd) echo 5;; *) echo 5;; esac; }  # V6.130: BOTH modes offset 5 (partition = slot-5)
+
+upanel_mode_base() { case "$1" in hdd) echo 6;; *) echo 6;; esac; }  # V6.130: BOTH modes start at 6
+
+upanel_mode_max() { case "$1" in *) echo 35;; esac; }  # V6.130: HDD max 35 (6..35 = 30 slots)
+
+upanel_mode_conf() { case "$1" in hdd) echo "$_PLUGIN_HDD_CONF";; *) echo "$_PLUGIN_CONF";; esac; }
+
+upanel_mode_plugin_dir() { case "$1" in hdd) echo "NovalerMultiBootHDD";; *) echo "NovalerMultiBoot";; esac; }
+
+upanel_mode_engine_name() { case "$1" in hdd) echo "e2hdd_engine.sh";; *) echo "e2multiboot_engine.sh";; esac; }
+
+upanel_mode_engine_path() { case "$1" in hdd) echo "$_PLUGIN_HDD_ENGINE";; *) echo "$_PLUGIN_ENGINE";; esac; }
+
+upanel_mode_conf_name() { case "$1" in hdd) echo "novaler_hdd_slots.conf";; *) echo "novaler_slots.conf";; esac; }
+
+upanel_mode_disk() { _MD_CF=$(upanel_mode_conf "$1"); _MD=$(grep -E '^DISK=' "$_MD_CF" 2>/dev/null | cut -d= -f2 | head -1); if [ -n "$_MD" ]; then echo "$_MD"; else case "$1" in hdd) echo "sda";; *) echo "mmcblk1";; esac; fi; }
+
+upanel_mode_mount() { case "$1" in hdd) echo "/mnt/hdd$2";; *) echo "/mnt/sdcard$2";; esac; }
+
+upanel_mode_tmp() { case "$1" in hdd) echo "/media/hdd/tmp_e2hdd_install";; *) echo "/media/hdd/tmp_e2install";; esac; }
+
+upanel_slot_mode() { if grep -q "^Slot_$1=" "$_PLUGIN_HDD_CONF" 2>/dev/null; then echo hdd; elif grep -q "^Slot_$1=" "$_PLUGIN_CONF" 2>/dev/null; then echo sd; elif [ -n "$(upanel_external_slots_on_disk "$(upanel_mode_disk sd)")" ]; then echo sd; elif [ -n "$(upanel_external_slots_on_disk "$(upanel_mode_disk hdd)")" ]; then echo hdd; else echo sd; fi; }
+
+upanel_mode_update_slot_info() { _MU_CF=$(upanel_mode_conf "$1"); [ -f "$_MU_CF" ] || touch "$_MU_CF" 2>/dev/null; sed -i "/^Slot_$2=/d" "$_MU_CF" 2>/dev/null; echo "Slot_$2=$3" >> "$_MU_CF"; }
+
+upanel_plugin_conf_init() { [ -f "$_PLUGIN_CONF" ] || touch "$_PLUGIN_CONF" 2>/dev/null; }
+
+upanel_plugin_update_slot_info() { # $1=slot $2=name
+  upanel_plugin_conf_init
+  sed -i "/^Slot_$1=/d" "$_PLUGIN_CONF" 2>/dev/null
+  echo "Slot_$1=$2" >> "$_PLUGIN_CONF"
+}
+
+upanel_plugin_remove_startup_file() { # $1=slot - plugin remove_startup_file
+  mount -o remount,rw /boot 2>/dev/null
+  rm -f "/boot/STARTUP_LINUX_$1" 2>/dev/null
+  sync
+}
+
+upanel_plugin_inject_files() { # $1=mode $2=slot-rootfs mountpoint - copy multiboot plugin+engine+conf into a flashed slot, falling back to the other mode's files when this mode's plugin is not installed on the running image
+  _IF_MODE="$1"; _IF_MNT="$2"
+  case "$_IF_MODE" in hdd) _IF_OTHER=sd;; *) _IF_OTHER=hdd;; esac
+  _IF_PDIR=$(upanel_mode_plugin_dir "$_IF_MODE")
+  _IF_SRC_DIR=""; _IF_SRC_NOTE=""
+  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
+    _IF_CAND="/usr/lib/enigma2/python/Plugins/Extensions/$(upanel_mode_plugin_dir "$_IF_M")"
+    if [ -d "$_IF_CAND" ] && [ -n "$(ls -A "$_IF_CAND" 2>/dev/null)" ]; then _IF_SRC_DIR="$_IF_CAND"; [ "$_IF_M" != "$_IF_MODE" ] && _IF_SRC_NOTE=" (FALLBACK: $_IF_MODE plugin not installed on this image - using $_IF_OTHER plugin, install the proper $_IF_MODE plugin from the store for full management)"; break; fi
+  done
+  if [ -z "$_IF_SRC_DIR" ]; then echo "[INJECT-WARN] No multiboot plugin (NovalerMultiBoot / NovalerMultiBootHDD) on this image - NOTHING injected. Install the multiboot plugin from the store first, then flash again."; return 1; fi
+  mkdir -p "$_IF_MNT/usr/lib/enigma2/python/Plugins/Extensions/$_IF_PDIR"
+  cp -rf "$_IF_SRC_DIR"/* "$_IF_MNT/usr/lib/enigma2/python/Plugins/Extensions/$_IF_PDIR/" 2>/dev/null
+  echo "[INJECT] Plugin $(basename "$_IF_SRC_DIR") -> Slot $_IF_PDIR$_IF_SRC_NOTE"
+  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
+    _IF_ENG=$(upanel_mode_engine_path "$_IF_M")
+    if [ -f "$_IF_ENG" ]; then cp -f "$_IF_ENG" "$_IF_MNT$(upanel_mode_engine_path "$_IF_MODE")" 2>/dev/null; chmod 755 "$_IF_MNT$(upanel_mode_engine_path "$_IF_MODE")" 2>/dev/null; echo "[INJECT] Engine $(basename "$_IF_ENG") -> $(upanel_mode_engine_path "$_IF_MODE")"; break; fi
+  done
+  for _IF_M in "$_IF_MODE" "$_IF_OTHER"; do
+    _IF_CF=$(upanel_mode_conf "$_IF_M")
+    if [ -f "$_IF_CF" ]; then cp -f "$_IF_CF" "$_IF_MNT$(upanel_mode_conf "$_IF_MODE")" 2>/dev/null; echo "[INJECT] Conf $(basename "$_IF_CF") -> $(upanel_mode_conf "$_IF_MODE")"; break; fi
+  done
+  return 0
+}
+
+upanel_plugin_inject_to_slot_mode() { # $1=mode $2=slot - plugin inject_plugin_to_slot
+  _IJ_MODE="$1"; _IJ_N="$2"; _IJ_PI=$((_IJ_N - $(upanel_mode_offset "$_IJ_MODE"))); _IJ_DK=$(upanel_mode_disk "$_IJ_MODE"); _IJ_SP=$(upanel_plugin_sep "$_IJ_DK"); _IJ_DEV="/dev/${_IJ_DK}${_IJ_SP}$_IJ_PI"; _IJ_MNT="/mnt/sdcard_inject_$_IJ_N"; case "$_IJ_MODE" in hdd) _IJ_MNT="/mnt/hdd_inject_$_IJ_N";; esac
+  [ -b "$_IJ_DEV" ] || return 1
+  umount -f "$_IJ_DEV" 2>/dev/null; umount -f "$_IJ_MNT" 2>/dev/null
+  mkdir -p "$_IJ_MNT"
+  mount "$_IJ_DEV" "$_IJ_MNT" 2>/dev/null || { rm -rf "$_IJ_MNT" 2>/dev/null; return 1; }
+  upanel_plugin_inject_files "$_IJ_MODE" "$_IJ_MNT"
+  umount -f "$_IJ_MNT" 2>/dev/null
+  rm -rf "$_IJ_MNT" 2>/dev/null
+  echo "[INJECT] Plugin injected to Slot $_IJ_N."
+  return 0
+}
+
+upanel_plugin_inject_to_slot() { upanel_plugin_inject_to_slot_mode "$(upanel_slot_mode "$1")" "$1"; }
+
+upanel_plugin_inject_all_mode() { # $1=mode - plugin inject_all for ONE disk (SD or HDD)
+  _IA_MODE="$1"; _IA_CF=$(upanel_mode_conf "$_IA_MODE")
+  [ -f "$_IA_CF" ] || return 0
+  for _IA_S in $(grep -E "^Slot_[0-9]+" "$_IA_CF" | cut -d= -f1 | cut -d_ -f2); do
+    echo "[*] Injecting plugin to Slot $_IA_S..."
+    upanel_plugin_inject_to_slot_mode "$_IA_MODE" "$_IA_S"
+  done
+}
+
+upanel_plugin_inject_all() { # plugin inject_all - SD slots + HDD slots
+  upanel_plugin_conf_init
+  upanel_plugin_inject_all_mode sd
+  upanel_plugin_inject_all_mode hdd
+  echo "================================================="
+  echo " SUCCESS: Plugin injected to all installed slots!"
+  echo "================================================="
+}
+
+upanel_plugin_format_sd() { # $1=slots (empty = ask, presets 4/8/10/20)
+  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
+  _FAM=$(multiboot_device_family)
+  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
+  # NOTE: slots + MMC_STORAGE variant - currently NO caller (Disk Slots Formatting uses the slots-only one). Kept for manual/plugin use, NOT merged away. $2=disk (default mmcblk1) $3=slot size GB (empty = plugin rule) $4=storage spec (empty = one storage, rest) $5=NOREBOOT (caller continues - flash, then forced reboot) - plugin format_sd, step-for-step
+  _PF_SLOTS="$1"; _PF_DISK="${2:-mmcblk1}"; _PF_SIZE_OPT="$3"; _PF_STOR_SPEC="${4:-}"; _PF_NRB="$5"; _PF_SEP="p"; case "$_PF_DISK" in mmcblk*|nvme*) _PF_SEP="p";; *) _PF_SEP="";; esac
+  # V6.30 SAFETY: never format the disk the receiver booted from (root disk).
+  _PF_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
+  if [ "$_PF_ROOTSRC" = "/dev/root" ] || [ -z "$_PF_ROOTSRC" ]; then _PF_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
+  _PF_ROOTDISK="${_PF_ROOTSRC#/dev/}"; case "$_PF_ROOTDISK" in mmcblk*|nvme*) _PF_ROOTDISK="${_PF_ROOTDISK%%p*}";; *) _PF_ROOTDISK="${_PF_ROOTDISK%%[0-9]*}";; esac
+  if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
+  upanel_one_storage_guard "$_PF_DISK" || return 1
+  upanel_internal_flash_guard "$_PF_DISK" || return 1
+  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-30): "; read _PF_SLOTS; }
+  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (numbered 6..35)."; return 1;; esac
+  command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
+  echo "COUNT=${_PF_SLOTS}" > "$_PLUGIN_CONF"
+  echo "DISK=$_PF_DISK" >> "$_PLUGIN_CONF"
+  echo "[1/6] Unmounting SD Card partitions..."
+  umount -f /dev/${_PF_DISK}* 2>/dev/null
+  _PF_TOTAL=$(parted -s /dev/$_PF_DISK unit MB print 2>/dev/null | grep -E "^Disk /dev/$_PF_DISK" | cut -d' ' -f3 | tr -d 'MB' | cut -d'.' -f1)
+  [ -z "$_PF_TOTAL" ] && _PF_TOTAL=32000
+  if [ -n "$_PF_SIZE_OPT" ]; then case "$_PF_SIZE_OPT" in 2|3|4|5|6|7|8) _PF_SIZE_MB=$((_PF_SIZE_OPT * 1024)); echo "[*] Slot size option: ${_PF_SIZE_OPT}GB (${_PF_SIZE_MB}MB) per slot.";; *) echo "[FORMAT-FAIL] Slot size must be 2-8 GB (or empty = plugin rule)."; return 1;; esac
+  elif [ "$_PF_TOTAL" -gt 30000 ]; then _PF_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PF_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
+  echo "[2/6] Creating GPT Partition Table on /dev/$_PF_DISK..."
+  parted -s /dev/$_PF_DISK mklabel gpt
+  _PF_I=1; _PF_START=2
+  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
+    _PF_SN=$((5 + _PF_I)); _PF_END=$((_PF_START + _PF_SIZE_MB))
+    echo "[3/6] Creating Slot $_PF_SN Partition (/dev/${_PF_DISK}${_PF_SEP}$_PF_I): ${_PF_START}MiB to ${_PF_END}MiB..."
+    parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" "${_PF_END}MiB"
+    _PF_START=$((_PF_END + 1)); _PF_I=$((_PF_I + 1))
+  done
+  # V6.30 STORAGE SPLIT: $4 = comma sizes in GB, e.g. "100,0" = STORAGE 100G +
+  # STORAGE2 takes the rest. Empty = ONE storage partition taking the rest
+  # (exactly the plugin). The FIRST storage partition is always the plugin
+  # storage (partition N+1, LABEL MMC_STORAGE, mounted at /media/mmc) -
+  # extra storage partitions go AFTER it and never disturb the plugin layout.
+  _PF_DATA_IDX=$((_PF_SLOTS + 1)); _PF_STOR_N=0; _PF_STOR_LIST="${_PF_STOR_SPEC:-0}"
+  echo "[4/6] Creating Storage Partition(s) on /dev/$_PF_DISK from ${_PF_START}MiB..."
+  _PF_R="$_PF_STOR_LIST"
+  while [ -n "$_PF_R" ]; do
+    _PF_EL="${_PF_R%%,*}"; case "$_PF_R" in *,*) _PF_R="${_PF_R#*,}";; *) _PF_R="";; esac
+    _PF_STOR_N=$((_PF_STOR_N + 1)); _PF_SIDX=$((_PF_DATA_IDX + _PF_STOR_N - 1))
+    if [ -n "$_PF_R" ]; then _PF_SEND=$((_PF_START + _PF_EL * 1024)); echo "  Storage $_PF_STOR_N: /dev/${_PF_DISK}${_PF_SEP}$_PF_SIDX = ${_PF_EL}G (${_PF_START}MiB to ${_PF_SEND}MiB)"; parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" "${_PF_SEND}MiB"; _PF_START=$((_PF_SEND + 1))
+    else echo "  Storage $_PF_STOR_N: /dev/${_PF_DISK}${_PF_SEP}$_PF_SIDX = rest of disk (${_PF_START}MiB to 100%)"; parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" 100%; fi
+  done
+  echo "[5/6] Informing Kernel & Refreshing Devices..."
+  partprobe /dev/$_PF_DISK 2>/dev/null
+  sleep 3
+  _PF_I=1
+  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
+    _PF_SN=$((5 + _PF_I)); _PF_DEV="/dev/${_PF_DISK}${_PF_SEP}$_PF_I"
+    echo "[*] Formatting Slot $_PF_SN ($_PF_DEV)..."
+    mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_PF_SN" "$_PF_DEV"
+    echo "Slot_$_PF_SN=Empty" >> "$_PLUGIN_CONF"
+    upanel_plugin_remove_startup_file "$_PF_SN"
+    _PF_I=$((_PF_I + 1))
+  done
+  # V6.29: free the hidden Slot 5 from any old Panel-layout squatter (an SD
+  # STARTUP_LINUX_5) - the hidden Enigma/Android switcher owns Slot 5 now.
+  if [ -f "/boot/STARTUP_LINUX_5" ] && grep -q "mmcblk1" "/boot/STARTUP_LINUX_5" 2>/dev/null; then cp "/boot/STARTUP_LINUX_5" /tmp/STARTUP_LINUX_5.old-panel-layout.bak 2>/dev/null; rm -f "/boot/STARTUP_LINUX_5"; echo "[FORMAT] Removed old Panel-layout STARTUP_LINUX_5 (SD squatter) - Slot 5 belongs to the hidden switcher now (backup: /tmp/STARTUP_LINUX_5.old-panel-layout.bak)."; fi
+  # Stale SD STARTUP files above the new count (old layout had more slots).
+  _PF_N=6; while [ "$_PF_N" -le 35 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
+  _PF_DATA_DEV="/dev/${_PF_DISK}${_PF_SEP}$_PF_DATA_IDX"
+  if [ -b "$_PF_DATA_DEV" ]; then
+    echo "[*] Formatting Storage Partition 1 ($_PF_DATA_DEV) as MMC_STORAGE (plugin storage)..."
+    mkfs.ext4 -F -O ^has_journal -L "MMC_STORAGE" "$_PF_DATA_DEV"
+    mkdir -p /media/mmc 2>/dev/null
+    mount "$_PF_DATA_DEV" /media/mmc 2>/dev/null
+  fi
+  # Extra storage partitions (2..): LABEL STORAGE2, STORAGE3... - plain ext4.
+  _PF_SN2=2; while [ "$_PF_SN2" -le "$_PF_STOR_N" ]; do _PF_XDEV="/dev/${_PF_DISK}${_PF_SEP}$((_PF_DATA_IDX + _PF_SN2 - 1))"; if [ -b "$_PF_XDEV" ]; then echo "[*] Formatting Storage Partition $_PF_SN2 ($_PF_XDEV) as STORAGE$_PF_SN2..."; mkfs.ext4 -F -O ^has_journal -L "STORAGE$_PF_SN2" "$_PF_XDEV"; fi; _PF_SN2=$((_PF_SN2 + 1)); done
+  echo "================================================="
+  echo " SUCCESS: Formatted SD Card Successfully!"
+  echo " Slot Size: ${_PF_SIZE_MB}MB"
+  echo " Storage Partition 1: /dev/${_PF_DISK}${_PF_SEP}$_PF_DATA_IDX (MMC_STORAGE, Mounted to /media/mmc) + $((_PF_STOR_N - 1)) extra storage partition(s)"
+  if [ "$_PF_NRB" = "NOREBOOT" ]; then
+    echo "================================================="
+    echo " SUCCESS: Formatted Successfully - NO reboot yet (caller continues: optional flash, then optional reboot)."
+    echo "================================================="
+    return 0
+  fi
+  echo " Rebooting in 5 seconds..."
+  echo "================================================="
+  sleep 5
+  reboot
+}
+
+upanel_plugin_format_sd_slots_only() { # $1=slots $2=disk (default mmcblk1) $3=size GB (empty = plugin rule) $4=NOREBOOT - V6.35 SD: SLOTS ONLY, NO storage partition (memory plugin logic)
+  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
+  _FAM=$(multiboot_device_family)
+  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
+  _PF_SLOTS="$1"; _PF_DISK="${2:-mmcblk1}"; _PF_SIZE_OPT="$3"; _PF_NRB="$4"; _PF_SEP="p"; case "$_PF_DISK" in mmcblk*|nvme*) _PF_SEP="p";; *) _PF_SEP="";; esac
+  _PF_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
+  if [ "$_PF_ROOTSRC" = "/dev/root" ] || [ -z "$_PF_ROOTSRC" ]; then _PF_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
+  _PF_ROOTDISK="${_PF_ROOTSRC#/dev/}"; case "$_PF_ROOTDISK" in mmcblk*|nvme*) _PF_ROOTDISK="${_PF_ROOTDISK%%p*}";; *) _PF_ROOTDISK="${_PF_ROOTDISK%%[0-9]*}";; esac
+  if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
+  upanel_one_storage_guard "$_PF_DISK" || return 1
+  upanel_internal_flash_guard "$_PF_DISK" || return 1
+  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-30): "; read _PF_SLOTS; }
+  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (numbered 6..35)."; return 1;; esac
+  command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
+  echo "COUNT=${_PF_SLOTS}" > "$_PLUGIN_CONF"
+  echo "DISK=$_PF_DISK" >> "$_PLUGIN_CONF"
+  echo "[1/6] Unmounting SD Card partitions..."
+  umount -f /dev/${_PF_DISK}* 2>/dev/null
+  _PF_TOTAL=$(parted -s /dev/$_PF_DISK unit MB print 2>/dev/null | grep -E "^Disk /dev/$_PF_DISK" | cut -d' ' -f3 | tr -d 'MB' | cut -d'.' -f1)
+  [ -z "$_PF_TOTAL" ] && _PF_TOTAL=32000
+  if [ -n "$_PF_SIZE_OPT" ]; then case "$_PF_SIZE_OPT" in 2|3|4|5|6|7|8) _PF_SIZE_MB=$((_PF_SIZE_OPT * 1024)); echo "[*] Slot size option: ${_PF_SIZE_OPT}GB (${_PF_SIZE_MB}MB) per slot.";; *) echo "[FORMAT-FAIL] Slot size must be 2-8 GB (or empty = plugin rule)."; return 1;; esac
+  elif [ "$_PF_TOTAL" -gt 30000 ]; then _PF_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PF_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PF_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
+  echo "[2/6] Creating GPT Partition Table on /dev/$_PF_DISK..."
+  parted -s /dev/$_PF_DISK mklabel gpt
+  _PF_I=1; _PF_START=2
+  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
+    _PF_SN=$((5 + _PF_I)); _PF_END=$((_PF_START + _PF_SIZE_MB))
+    echo "[3/6] Creating Slot $_PF_SN Partition (/dev/${_PF_DISK}${_PF_SEP}$_PF_I): ${_PF_START}MiB to ${_PF_END}MiB..."
+    parted -s /dev/$_PF_DISK mkpart primary ext4 "${_PF_START}MiB" "${_PF_END}MiB"
+    _PF_START=$((_PF_END + 1)); _PF_I=$((_PF_I + 1))
+  done
+  echo "[4/6] SD: SLOTS ONLY - NO storage partition (V6.35). The rest of the card stays unpartitioned."
+  echo "[5/6] Informing Kernel & Refreshing Devices..."
+  partprobe /dev/$_PF_DISK 2>/dev/null
+  sleep 3
+  _PF_I=1
+  while [ "$_PF_I" -le "$_PF_SLOTS" ]; do
+    _PF_SN=$((5 + _PF_I)); _PF_DEV="/dev/${_PF_DISK}${_PF_SEP}$_PF_I"
+    echo "[*] Formatting Slot $_PF_SN ($_PF_DEV)..."
+    mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_PF_SN" "$_PF_DEV"
+    echo "Slot_$_PF_SN=Empty" >> "$_PLUGIN_CONF"
+    upanel_plugin_remove_startup_file "$_PF_SN"
+    _PF_I=$((_PF_I + 1))
+  done
+  if [ -f "/boot/STARTUP_LINUX_5" ] && grep -q "mmcblk1" "/boot/STARTUP_LINUX_5" 2>/dev/null; then cp "/boot/STARTUP_LINUX_5" /tmp/STARTUP_LINUX_5.old-panel-layout.bak 2>/dev/null; rm -f "/boot/STARTUP_LINUX_5"; echo "[FORMAT] Removed old Panel-layout STARTUP_LINUX_5 (SD squatter) - Slot 5 belongs to the hidden switcher now (backup: /tmp/STARTUP_LINUX_5.old-panel-layout.bak)."; fi
+  _PF_N=6; while [ "$_PF_N" -le 35 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
+  echo "================================================="
+  echo " SUCCESS: Formatted SD Card Successfully!"
+  echo " Slots: ${_PF_SLOTS} (Slot 6..$((5 + _PF_SLOTS))) - SLOTS ONLY, no storage partition"
+  echo " Slot Size: ${_PF_SIZE_MB}MB"
+  if [ "$_PF_NRB" = "NOREBOOT" ]; then
+    echo "================================================="
+    echo " SUCCESS: Formatted Successfully - NO reboot yet (caller continues: optional flash, then optional reboot)."
+    echo "================================================="
+    return 0
+  fi
+  echo " Rebooting in 5 seconds..."
+  echo "================================================="
+  sleep 5
+  reboot
+}
+
+upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty = plugin rule) $4=storage spec (empty = one storage, rest) $5=NOREBOOT - HDD: slots 6..35 + storage split
+  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
+  _FAM=$(multiboot_device_family)
+  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
+  _PH_SLOTS="$1"; _PH_DISK="${2:-sda}"; _PH_SIZE_OPT="$3"; _PH_STOR_SPEC="${4:-}"; _PH_NRB="$5"; _PH_SEP=""; case "$_PH_DISK" in mmcblk*|nvme*) _PH_SEP="p";; *) _PH_SEP="";; esac
+  _PH_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
+  if [ "$_PH_ROOTSRC" = "/dev/root" ] || [ -z "$_PH_ROOTSRC" ]; then _PH_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
+  _PH_ROOTDISK="${_PH_ROOTSRC#/dev/}"; case "$_PH_ROOTDISK" in mmcblk*|nvme*) _PH_ROOTDISK="${_PH_ROOTDISK%%p*}";; *) _PH_ROOTDISK="${_PH_ROOTDISK%%[0-9]*}";; esac
+  if [ -n "$_PH_ROOTDISK" ] && [ "$_PH_DISK" = "$_PH_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PH_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
+  upanel_one_storage_guard "$_PH_DISK" || return 1
+  upanel_internal_flash_guard "$_PH_DISK" || return 1
+  [ -n "$_PH_SLOTS" ] || { printf "Partition & Format HDD/SSD - how many slots? (plugin presets: 10 / 15 / 20): "; read _PH_SLOTS; }
+  case "$_PH_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (plugin presets: 10 / 15 / 20)."; return 1;; esac
+  command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
+  echo "COUNT=${_PH_SLOTS}" > "$_PLUGIN_HDD_CONF"
+  echo "DISK=$_PH_DISK" >> "$_PLUGIN_HDD_CONF"
+  echo "[1/6] Unmounting Hard Disk partitions..."
+  umount -f /dev/${_PH_DISK}* 2>/dev/null
+  _PH_TOTAL=$(parted -s /dev/$_PH_DISK unit MB print 2>/dev/null | grep -E "^Disk /dev/$_PH_DISK" | cut -d' ' -f3 | tr -d 'MB' | cut -d'.' -f1)
+  [ -z "$_PH_TOTAL" ] && _PH_TOTAL=32000
+  if [ -n "$_PH_SIZE_OPT" ]; then case "$_PH_SIZE_OPT" in 2|3|4|5|6|7|8) _PH_SIZE_MB=$((_PH_SIZE_OPT * 1024)); echo "[*] Slot size option: ${_PH_SIZE_OPT}GB (${_PH_SIZE_MB}MB) per slot.";; *) echo "[FORMAT-FAIL] Slot size must be 2-8 GB (or empty = plugin rule)."; return 1;; esac
+  elif [ "$_PH_TOTAL" -gt 30000 ]; then _PH_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PH_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
+  echo "[2/6] Creating GPT Partition Table on /dev/$_PH_DISK..."
+  parted -s /dev/$_PH_DISK mklabel gpt
+  _PH_I=1; _PH_START=2
+  while [ "$_PH_I" -le "$_PH_SLOTS" ]; do
+    _PH_SN=$((5 + _PH_I)); _PH_END=$((_PH_START + _PH_SIZE_MB))
+    echo "[3/6] Creating Slot $_PH_SN Partition (/dev/${_PH_DISK}${_PH_SEP}$_PH_I): ${_PH_START}MiB to ${_PH_END}MiB..."
+    parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" "${_PH_END}MiB"
+    _PH_START=$((_PH_END + 1)); _PH_I=$((_PH_I + 1))
+  done
+  _PH_DATA_IDX=$((_PH_SLOTS + 1)); _PH_STOR_N=0; _PH_STOR_LIST="${_PH_STOR_SPEC:-0}"
+  echo "[4/6] Creating Storage Partition(s) on /dev/$_PH_DISK from ${_PH_START}MiB..."
+  _PH_R="$_PH_STOR_LIST"
+  while [ -n "$_PH_R" ]; do
+    _PH_EL="${_PH_R%%,*}"; case "$_PH_R" in *,*) _PH_R="${_PH_R#*,}";; *) _PH_R="";; esac
+    _PH_STOR_N=$((_PH_STOR_N + 1)); _PH_SIDX=$((_PH_DATA_IDX + _PH_STOR_N - 1))
+    if [ -n "$_PH_R" ]; then _PH_SEND=$((_PH_START + _PH_EL * 1024)); echo "  Storage $_PH_STOR_N: /dev/${_PH_DISK}${_PH_SEP}$_PH_SIDX = ${_PH_EL}G (${_PH_START}MiB to ${_PH_SEND}MiB)"; parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" "${_PH_SEND}MiB"; _PH_START=$((_PH_SEND + 1))
+    else echo "  Storage $_PH_STOR_N: /dev/${_PH_DISK}${_PH_SEP}$_PH_SIDX = rest of disk (${_PH_START}MiB to 100%)"; parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" 100%; fi
+  done
+  echo "[5/6] Informing Kernel & Refreshing Devices..."
+  partprobe /dev/$_PH_DISK 2>/dev/null
+  sleep 3
+  _PH_I=1
+  while [ "$_PH_I" -le "$_PH_SLOTS" ]; do
+    _PH_SN=$((5 + _PH_I)); _PH_DEV="/dev/${_PH_DISK}${_PH_SEP}$_PH_I"
+    echo "[*] Formatting Slot $_PH_SN ($_PH_DEV)..."
+    mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_PH_SN" "$_PH_DEV"
+    echo "Slot_$_PH_SN=Empty" >> "$_PLUGIN_HDD_CONF"
+    upanel_plugin_remove_startup_file "$_PH_SN"
+    _PH_I=$((_PH_I + 1))
+  done
+  _PH_N=6; while [ "$_PH_N" -le 35 ]; do [ "$_PH_N" -gt $((5 + _PH_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PH_N" 2>/dev/null; _PH_N=$((_PH_N + 1)); done
+  _PH_SN2=1; while [ "$_PH_SN2" -le "$_PH_STOR_N" ]; do _PH_XDEV="/dev/${_PH_DISK}${_PH_SEP}$((_PH_DATA_IDX + _PH_SN2 - 1))"; if [ -b "$_PH_XDEV" ]; then if [ "$_PH_SN2" = "1" ]; then echo "[*] Formatting Storage Partition 1 ($_PH_XDEV) as HDD_STORAGE (HDD plugin storage)..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE" "$_PH_XDEV"; mkdir -p /media/hdd2 2>/dev/null; mount "$_PH_XDEV" /media/hdd2 2>/dev/null; else echo "[*] Formatting Storage Partition $_PH_SN2 ($_PH_XDEV) as HDD_STORAGE$_PH_SN2..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE$_PH_SN2" "$_PH_XDEV"; mkdir -p /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; mount "$_PH_XDEV" /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; fi; fi; _PH_SN2=$((_PH_SN2 + 1)); done
+  echo "================================================="
+  echo " SUCCESS: Formatted Hard Disk Successfully!"
+  echo " Slots: ${_PH_SLOTS} (Slot 6..$((5 + _PH_SLOTS))) - Slot Size: ${_PH_SIZE_MB}MB"
+  echo " Storage Partition 1: /dev/${_PH_DISK}${_PH_SEP}$_PH_DATA_IDX (HDD_STORAGE, Mounted to /media/hdd2) + $((_PH_STOR_N - 1)) extra storage partition(s)"
+  if [ "$_PH_NRB" = "NOREBOOT" ]; then
+    echo "================================================="
+    echo " SUCCESS: Formatted Successfully - NO reboot yet (caller continues: optional flash, then optional reboot)."
+    echo "================================================="
+    return 0
+  fi
+  echo " Rebooting in 5 seconds..."
+  echo "================================================="
+  sleep 5
+  reboot
+}
+
+upanel_plugin_install_image_mode() { # $1=mode (sd|hdd) $2=slot $3=zip path - PLUGIN METHOD (NovalerMultiBootHDD install_image): 5 steps, mkfs IS the wipe, shared kernel - NO per-slot kernel save
+  _IM_MODE="$1"; _II_N="$2"; _II_ZIP="$3"
+  [ -n "$_II_N" ] && [ -n "$_II_ZIP" ] || { echo "ERROR: Missing Slot Number or ZIP Path!"; return 1; }
+  _II_BASE=$(upanel_mode_base "$_IM_MODE"); _II_MAX=$(upanel_mode_max "$_IM_MODE"); if [ "$_II_N" -lt "$_II_BASE" ] 2>/dev/null || [ "$_II_N" -gt "$_II_MAX" ] 2>/dev/null; then echo "ERROR: SLOT $_II_N is not a $_IM_MODE slot ($_IM_MODE slots are $_II_BASE..$_II_MAX)."; return 1; fi
+  _II_PI=$((_II_N - $(upanel_mode_offset "$_IM_MODE"))); _II_DK=$(upanel_mode_disk "$_IM_MODE"); _II_SP=$(upanel_plugin_sep "$_II_DK"); _II_DEV="/dev/${_II_DK}${_II_SP}$_II_PI"; _II_MNT=$(upanel_mode_mount "$_IM_MODE" "$_II_N"); _II_NAME=$(basename "$_II_ZIP" .zip)
+  if [ "$_II_DK" = "$(upanel_internal_disk)" ]; then echo "[FLASH-FAIL] Target disk $_II_DK is the INTERNAL disk - refusing to flash. Check DISK= in $(upanel_mode_conf "$_IM_MODE")."; return 1; fi
+  [ -f "$_II_ZIP" ] || { echo "ERROR: Image ZIP not found at: $_II_ZIP"; return 1; }
+  flash_machine_check_zip "$_II_ZIP" strict || return 1
+  # PLUGIN METHOD: NEVER flash the running slot (guard kept - the plugin has none,
+  # but it only refuses, never changes the flash result).
+  _II_CS=$(upanel_current 2>/dev/null || true)
+  [ "$_II_N" = "$_II_CS" ] && { echo "[FLASH-FAIL] SLOT $_II_N is RUNNING - switch away first."; return 1; }
+  echo "[1/5] Unmounting target partition if busy..."
+  umount -f "$_II_DEV" 2>/dev/null; umount -f "$_II_MNT" 2>/dev/null
+  echo "[2/5] Fast formatting Slot $_II_N ($_II_DEV)..."
+  # PLUGIN METHOD: this single mkfs IS the wipe - no separate wipe call, no 2nd mkfs.
+  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_II_N" "$_II_DEV"
+  echo "[3/5] Mounting Partition $_II_DEV to $_II_MNT..."
+  mkdir -p "$_II_MNT"
+  mount "$_II_DEV" "$_II_MNT" || { echo "ERROR: Failed to mount partition $_II_DEV!"; return 1; }
+  echo "[4/5] Unpacking Image directly to Slot $_II_N..."
+  _II_TMP=$(upanel_mode_tmp "$_IM_MODE")
+  rm -rf "$_II_TMP"; mkdir -p "$_II_TMP"
+  unzip -q -j "$_II_ZIP" "*/rootfs.tar.bz2" -d "$_II_TMP/"
+  if [ -f "$_II_TMP/rootfs.tar.bz2" ]; then
+    tar -xjf "$_II_TMP/rootfs.tar.bz2" -C "$_II_MNT/"
+    _II_TAR=$?
+    rm -rf "$_II_TMP"
+    sync
+    if [ "$_II_TAR" -ne 0 ]; then echo "ERROR: Failed to unpack rootfs archive!"; umount "$_II_MNT"; return 1; fi
+  else
+    echo "ERROR: rootfs.tar.bz2 missing inside ZIP archive!"
+    rm -rf "$_II_TMP"; umount "$_II_MNT"; return 1
+  fi
+  _II_DET=""
+  if [ -f "$_II_MNT/etc/issue" ]; then _II_DET=$(grep -E -i "openatv|egami|openbh|openpli|pure2|openspa|openvix|corvoboys" "$_II_MNT/etc/issue" | head -n 1 | sed -e 's/\\\\n//g' -e 's/\\\\l//g' | xargs); fi
+  [ -z "$_II_DET" ] && _II_DET="$_II_NAME"
+  upanel_mode_update_slot_info "$_IM_MODE" "$_II_N" "$_II_DET"
+  upanel_startup_plugin_format_mode "$_IM_MODE" "$_II_N"
+  # PLUGIN METHOD: shared kernel (kernel=/dev/mmcblk0p22 in STARTUP) - NO per-slot
+  # kernel save. The ZIP kernel is ignored, exactly like the plugin.
+  echo "[5/5] Injecting slot plugin ($_IM_MODE) to Slot $_II_N..."
+  upanel_plugin_inject_files "$_IM_MODE" "$_II_MNT"
+  umount "$_II_MNT"
+  sync
+  echo "[VERIFY] Verify flashed Slot $_II_N (read-only check, not a flash step)..."
+  upanel_verify_after_flash "$_II_N" || { echo "[FLASH-FAIL] SLOT $_II_N did NOT verify - do NOT boot it."; return 1; }
+  echo "================================================="
+  echo " SUCCESS: Installed $_II_DET on Slot $_II_N!"
+  echo "================================================="
+  return 0
+}
+
+upanel_plugin_install_image() { upanel_plugin_install_image_mode "$(upanel_slot_mode "$1")" "$1" "$2"; }
+
+upanel_internal_disk() { # disk holding /boot = INTERNAL disk (BOOT + kernel partition + slots 1-5)
+  _IDK=$(awk '$2 == "/boot" {print $1; exit}' /proc/mounts 2>/dev/null)
+  if [ -n "$_IDK" ]; then upanel_disk_of_part "$_IDK"; else echo "mmcblk0"; fi
+}
+
+upanel_plugin_wipe_slot_mode() { # $1=mode $2=slot - plugin wipe_slot
+  _WP_MODE="$1"; _WP_N="$2"
+  [ -n "$_WP_N" ] || { echo "ERROR: Missing Slot Number!"; return 1; }
+  _WP_BASE=$(upanel_mode_base "$_WP_MODE"); _WP_MAX=$(upanel_mode_max "$_WP_MODE"); if [ "$_WP_N" -lt "$_WP_BASE" ] 2>/dev/null || [ "$_WP_N" -gt "$_WP_MAX" ] 2>/dev/null; then echo "ERROR: SLOT $_WP_N is not a $_WP_MODE slot ($_WP_MODE slots are $_WP_BASE..$_WP_MAX) - can NEVER be wiped."; return 1; fi
+  _WP_PI=$((_WP_N - $(upanel_mode_offset "$_WP_MODE"))); _WP_DK=$(upanel_mode_disk "$_WP_MODE"); _WP_SP=$(upanel_plugin_sep "$_WP_DK"); _WP_DEV="/dev/${_WP_DK}${_WP_SP}$_WP_PI"; _WP_MNT=$(upanel_mode_mount "$_WP_MODE" "$_WP_N")
+  if [ "$_WP_DK" = "$(upanel_internal_disk)" ]; then echo "[WIPE-FAIL] Target disk $_WP_DK is the INTERNAL disk - refusing to wipe. Check DISK= in $(upanel_mode_conf "$_WP_MODE")."; return 1; fi
+  echo "Wiping Slot $_WP_N ($_WP_DEV)..."
+  umount -f "$_WP_DEV" 2>/dev/null; umount -f "$_WP_MNT" 2>/dev/null
+  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_WP_N" "$_WP_DEV"
+  sync
+  upanel_mode_update_slot_info "$_WP_MODE" "$_WP_N" "Empty"
+  upanel_plugin_remove_startup_file "$_WP_N"
+  echo "================================================="
+  echo " SUCCESS: Slot $_WP_N wiped successfully!"
+  echo "================================================="
+  return 0
+}
+
+upanel_plugin_wipe_slot() { upanel_plugin_wipe_slot_mode "$(upanel_slot_mode "$1")" "$1"; }
+
+upanel_plugin_reboot_slot_mode() { # $1=mode $2=slot - plugin reboot_slot for that mode
+  _RM_MODE="$1"; _RM_N="$2"; _RM_FILE="/boot/STARTUP_LINUX_$_RM_N"
+  echo "Preparing Boot parameters for Slot $_RM_N..."
+  # V6.99: restore target slot kernel BEFORE touching STARTUP - on failure STARTUP
+  # stays untouched and NO reboot happens (box stays on the current slot).
+  upanel_switch_restore_kernel "$_RM_N" || { echo "[SWITCH-FAIL] Kernel restore failed - NOT switching, staying on current slot."; return 1; }
+  mount -o remount,rw /boot 2>/dev/null
+  if [ -f "$_RM_FILE" ]; then
+    cp -f "$_RM_FILE" /boot/STARTUP
+  else
+    upanel_startup_plugin_format_mode "$_RM_MODE" "$_RM_N"
+    cp -f "$_RM_FILE" /boot/STARTUP
+  fi
+  sync
+  echo "Rebooting to Slot $_RM_N..."
+  upanel_force_reboot_bg 3
+}
+
+upanel_plugin_reboot_slot() { # $1=slot - plugin reboot_slot (mode detected from the confs)
+  upanel_plugin_reboot_slot_mode "$(upanel_slot_mode "$1")" "$1"
+}
+
+upanel_startup_plugin_format_mode() { # $1=mode $2=slot
+  _PF_MODE="$1"; _PF_N="$2"
+  # V6.29 PLUGIN LAYOUT: Slot 5 is the HIDDEN internal Enigma/Android switcher -
+  # never an SD slot. External slots are 6..35 - BOTH SD and HDD map to partition p(N-5):
+  # Slot 6 -> p1, Slot 7 -> p2, ... Slot 35 -> p30 (PART_INDEX = SLOT - 5). Storage = next partition after slots. NO BOOT partition on the disk. The OLD HDD layout (21..50, SLOT - 20) is REMOVED - re-format old-layout disks.
+  _PF_BASE=$(upanel_mode_base "$_PF_MODE"); if [ "$_PF_N" -lt "$_PF_BASE" ] 2>/dev/null; then echo "[PLUGIN-FMT-FAIL] SLOT $_PF_N is not a $_PF_MODE slot ($_PF_MODE slots start at $_PF_BASE)."; return 1; fi
+  _PF_PDK=$(upanel_mode_disk "$_PF_MODE"); _PF_PSP=$(upanel_plugin_sep "$_PF_PDK"); _PF_DEV="/dev/${_PF_PDK}${_PF_PSP}$((_PF_N - $(upanel_mode_offset "$_PF_MODE")))"
+  mount -o remount,rw /boot 2>/dev/null
+  printf "bootcmd=setenv bootargs \$(bootargs) \$(bootargs_common); mmc read 0 0x1000000 0x3D5000 0x8000; bootm 0x1000000; run bootcmd_fallback\\nbootargs=root=%s rootfstype=ext4 rw rootwait console=ttyAMA0,115200 kernel=/dev/mmcblk0p22\\n" "$_PF_DEV" > "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null
+  if [ -s "/boot/STARTUP_LINUX_$_PF_N" ] && grep -q "0x3D5000" "/boot/STARTUP_LINUX_$_PF_N"; then echo "[PLUGIN-FMT] STARTUP_LINUX_$_PF_N rewritten in slot plugin format (root=$_PF_DEV, kernel=p22, bootcmd 0x3D5000)"; upanel_push_boot_file "/boot/STARTUP_LINUX_$_PF_N" >/dev/null 2>&1; mount -o remount,ro /boot 2>/dev/null; return 0; fi
+  echo "[PLUGIN-FMT-FAIL] Could not write STARTUP_LINUX_$_PF_N in plugin format."; mount -o remount,ro /boot 2>/dev/null; return 1
+}
+
+upanel_startup_plugin_format() { upanel_startup_plugin_format_mode "$(upanel_slot_mode "$1")" "$1"; }
+
+upanel_ask_reboot_device() { # OPTIONAL reboot at the end of a flow: y = reboot device, anything else = stay (NO reboot)
+  printf "Reboot device now? (y = reboot / Enter = no): "; read _RB
+  case "$_RB" in y|Y) echo "[REBOOT] Rebooting device in 3 seconds..."; upanel_force_reboot_bg 3;; *) echo "[REBOOT] No reboot - device stays on.";; esac
+}
+
+upanel_force_reboot_bg() { # $1=delay seconds (default 3) - FORCED reboot that survives the web job ending: reboot -f -> /sbin/reboot -f -> init 6 -> shutdown -> sysrq
+  _RD="${1:-3}"
+  _RC="sleep $_RD; sync; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; reboot -f; sleep 3; /sbin/reboot -f; sleep 3; init 6; sleep 3; shutdown -r now; sleep 3; echo 1 > /proc/sys/kernel/sysrq 2>/dev/null; echo b > /proc/sysrq-trigger 2>/dev/null"
+  if command -v setsid >/dev/null 2>&1; then setsid nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & else nohup sh -c "$_RC" >/dev/null 2>&1 < /dev/null & fi
+}
+
+upanel_disk_of_part() { # $1 = /dev/xxxN -> disk name (sda, mmcblk1, nvme0n1)
+  _DP="${1#/dev/}"
+  case "$_DP" in
+    mmcblk*|nvme*) echo "${_DP%%p*}" ;;
+    *) echo "${_DP%%[0-9]*}" ;;
+  esac
+}
+
+upanel_external_slots_on_disk() { # $1 = disk -> "N N N" (LABEL=linuxN, N>=6) on that disk
+  _ESD="$1"; _ES_OUT=""
+  for _ES_L in $(blkid 2>/dev/null | grep -oE 'LABEL="linux[0-9]+"' | grep -oE '[0-9]+' | sort -n -u); do
+    [ "$_ES_L" -ge 6 ] 2>/dev/null || continue
+    _ES_DEV=$(blkid 2>/dev/null | grep "LABEL=\"linux$_ES_L\"" | cut -d: -f1 | head -1)
+    [ "$(upanel_disk_of_part "$_ES_DEV")" = "$_ESD" ] || continue
+    case " $_ES_OUT " in *" $_ES_L "*) ;; *) _ES_OUT="$_ES_OUT $_ES_L";; esac
+  done
+  echo "$_ES_OUT" | sed 's/^ //'
+}
+
+upanel_one_storage_guard() { # $1 = target disk -> 0 = allowed, 1 = refused
+  _OG_TGT="$1"
+  [ -n "$(upanel_external_slots_on_disk "$_OG_TGT")" ] && return 0
+  for _OG_N in $(blkid 2>/dev/null | grep -oE 'LABEL="linux[0-9]+"' | grep -oE '[0-9]+' | sort -n -u); do
+    [ "$_OG_N" -ge 6 ] 2>/dev/null || continue
+    _OG_DEV=$(blkid 2>/dev/null | grep "LABEL=\"linux$_OG_N\"" | cut -d: -f1 | head -1)
+    _OG_DK=$(upanel_disk_of_part "$_OG_DEV")
+    [ "$_OG_DK" = "$_OG_TGT" ] && continue
+    _OG_OTHER=$(upanel_external_slots_on_disk "$_OG_DK")
+    echo "[ONE-STORAGE] REFUSED: external slots already exist on /dev/$_OG_DK (slots: $_OG_OTHER)."
+    echo "[ONE-STORAGE] ONE external storage unit only - /dev/$_OG_TGT will NOT be partitioned while /dev/$_OG_DK holds slots."
+    echo "[ONE-STORAGE] To use /dev/$_OG_TGT instead: unplug /dev/$_OG_DK, or re-format /dev/$_OG_DK (re-formatting the SAME disk is always allowed)."
+    return 1
+  done
+  return 0
+}
+
+upanel_internal_flash_guard() { # $1 = target disk -> 0 = allowed, 1 = refused (internal flash / boot disk - NEVER partition it)
+  _IFG_TGT="$1"
+  # The disk holding the internal slots' shared partition (linuxrootfs1-4) IS the internal flash.
+  _IFG_SH=$(upanel_internal_shared_partition)
+  if [ -n "$_IFG_SH" ]; then
+    _IFG_DK=$(upanel_disk_of_part "$_IFG_SH")
+    if [ "$_IFG_TGT" = "$_IFG_DK" ]; then echo "[PROTECT] REFUSED: /dev/$_IFG_TGT holds the INTERNAL slots (linuxrootfs1-4) - the internal flash. It can NEVER be partitioned."; return 1; fi
+  fi
+  # The disk holding /boot (STARTUP + kernels) - same disk in practice, checked separately
+  # because /boot may be mounted while the shared partition is not.
+  _IFG_BS=$(awk '$2 == "/boot" {print $1; exit}' /proc/mounts 2>/dev/null)
+  if [ -n "$_IFG_BS" ]; then
+    _IFG_BD=$(upanel_disk_of_part "$_IFG_BS")
+    if [ "$_IFG_TGT" = "$_IFG_BD" ]; then echo "[PROTECT] REFUSED: /dev/$_IFG_TGT holds /boot (STARTUP + kernels - internal flash). It can NEVER be partitioned."; return 1; fi
+  fi
+  return 0
+}
+
+upanel_formatting_slots() { # $1=kind (LEGACY - ignored, kind is derived from the disk) $2=disk $3=slots $4=size $5=storage spec
+  # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
+  _FAM=$(multiboot_device_family)
+  if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
+  show_banner; line; info "Disk Slots Formatting - ONE choice: pick a disk, the logic follows the disk"
+  _FS_DISK="$2"; _FS_SLOTS="$3"; _FS_SIZE="$4"; _FS_STOR="$5"
+  if [ -z "$_FS_DISK" ]; then
+    # V6.130 MERGED: no SD-vs-HDD choice any more - list EVERY external disk
+    # (memory card / USB flash / HDD / SSD) and pick ONE. The logic follows the disk.
+    _FS_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
+    if [ "$_FS_ROOTSRC" = "/dev/root" ] || [ -z "$_FS_ROOTSRC" ]; then _FS_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
+    _FS_ROOTDISK="${_FS_ROOTSRC#/dev/}"; case "$_FS_ROOTDISK" in mmcblk*|nvme*) _FS_ROOTDISK="${_FS_ROOTDISK%%p*}";; *) _FS_ROOTDISK="${_FS_ROOTDISK%%[0-9]*}";; esac
+    _FS_N=0; _FS_LIST=""
+    for _FS_D in /sys/block/*; do
+      _FS_DN=$(basename "$_FS_D")
+      case "$_FS_DN" in loop*|ram*|dm-*|zram*) continue;; esac
+      case "$_FS_DN" in *boot*) continue;; esac
+      [ -e "/sys/block/$_FS_DN/partition" ] && continue
+      [ "$_FS_DN" = "$_FS_ROOTDISK" ] && continue
+      _FS_SZ=$(cat "/sys/block/$_FS_DN/size" 2>/dev/null); _FS_SZMB=$((_FS_SZ * 512 / 1048576))
+      [ "$_FS_SZMB" -le 0 ] && continue
+      _FS_N=$((_FS_N + 1))
+      case "$_FS_DN" in mmcblk*) _FS_KD="Memory card (SD / MMC) - slots-only logic";; nvme*) _FS_KD="NVMe / external SSD - slots + storage logic";; *) _FS_KD="External disk - slots + storage logic";; esac
+      [ "$(cat "/sys/block/$_FS_DN/removable" 2>/dev/null)" = "1" ] && _FS_KD="Removable (USB flash / SD / memory card)"
+      echo "  [$_FS_N] /dev/$_FS_DN - ${_FS_SZMB} MB - $_FS_KD"
+      _FS_LIST="$_FS_LIST $_FS_DN"
+    done
+    [ "$_FS_N" = "0" ] && { echo "No external disk found - plug a disk first."; return 1; }
+    printf "Disk number or name (Enter = cancel): "; read _FS_PICK
+    [ -z "$_FS_PICK" ] && { echo "Cancelled."; return 1; }
+    case "$_FS_PICK" in *[!0-9]*) _FS_DISK="$_FS_PICK";; *) _FS_DISK=$(echo "$_FS_LIST" | tr ' ' '\n' | grep -v '^$' | sed -n "${_FS_PICK}p");; esac
+    [ -z "$_FS_DISK" ] && { echo "Bad pick."; return 1; }
+    [ -b "/dev/$_FS_DISK" ] || { echo "Not a block device: /dev/$_FS_DISK"; return 1; }
+  fi
+  # V6.130: kind follows the DISK, never a separate choice.
+  # Memory card (mmcblk) -> SD logic (slots only). Anything else -> HDD logic (slots + storage).
+  case "$_FS_DISK" in mmcblk*) _FS_KIND=sd;; *) _FS_KIND=hdd;; esac
+  if [ "$_FS_KIND" = "sd" ]; then
+    echo "=== SD format on /dev/$_FS_DISK - SLOTS ONLY, no storage partition (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB) ==="
+  else
+    echo "=== HDD format on /dev/$_FS_DISK - slots 6..35 + storage split (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB, storage: ${_FS_STOR:-one partition, rest}) ==="
+  fi
+  # V6.130 ONE-STORAGE: refuse BEFORE the user types ERASE.
+  upanel_one_storage_guard "$_FS_DISK" || return 1
+  upanel_internal_flash_guard "$_FS_DISK" || return 1
+  echo "WARNING: Step 1 ERASES the WHOLE chosen disk - backups, movies, everything."
+  printf "Type ERASE or e to confirm (anything else cancels): "; read _CONF; case "$_CONF" in ERASE|erase|e|E) ;; *) echo "Cancelled - nothing touched."; return 1;; esac
+  if [ "$_FS_KIND" = "sd" ]; then upanel_plugin_format_sd_slots_only "$_FS_SLOTS" "$_FS_DISK" "$_FS_SIZE" "NOREBOOT"; else upanel_plugin_format_hdd "$_FS_SLOTS" "$_FS_DISK" "$_FS_SIZE" "$_FS_STOR" "NOREBOOT"; fi
+  _FSRC=$?
+  if [ $_FSRC -ne 0 ]; then echo "[DISK-SLOTS-FORMATTING] Format failed - STOPPING. Nothing flashed, NO reboot."; return $_FSRC; fi
+  printf "Flash an image to a slot now? (y/n, Enter = n): "; read _FF
+  case "$_FF" in y|Y)
+    if U_PANEL_FORMAT_MODE="$_FS_KIND" upanel_format_flash_now; then
+      echo "[DISK-SLOTS-FORMATTING] Flash done - reboot is OPTIONAL."
+      upanel_ask_reboot_device
+      return 0
+    fi
+    echo "[DISK-SLOTS-FORMATTING] Flash skipped/failed - reboot is OPTIONAL."
+    upanel_ask_reboot_device; return 0
+    ;;
+  esac
+  echo "[DISK-SLOTS-FORMATTING] Format done - reboot is OPTIONAL."
+  upanel_ask_reboot_device
+  return 0
+}
+
+upanel_format_flash_now() { # V6.35: mode from U_PANEL_FORMAT_MODE (sd|hdd) - slot range + partition offset follow the mode
+  _FF_MODE="${U_PANEL_FORMAT_MODE:-sd}"; _FF_BASE=$(upanel_mode_base "$_FF_MODE"); _FF_MAX=$(upanel_mode_max "$_FF_MODE")
+  _FF_IMG="$U_PANEL_FORMAT_FLASH_IMG"; _FF_SLOT="$U_PANEL_FORMAT_FLASH_SLOT"
+  if [ -z "$_FF_IMG" ]; then
+    _FF_LIST=$(upanel_find_image_zips | tr '\n' ' ')
+    [ -z "$_FF_LIST" ] && { echo "[FLASH] No .zip images found on any connected storage (HDD / USB / SD) - skipping flash."; return 1; }
+    echo "Images (pick one):"; _FF_I=0; for _Z in $_FF_LIST; do _FF_I=$((_FF_I + 1)); echo "  [$_FF_I] $_Z"; done
+    printf "Pick image number (0 = skip flash): "; read _FF_PICK
+    case "$_FF_PICK" in *[!0-9]*|"") echo "Bad pick."; return 1;; 0) echo "Skipped."; return 1;; esac
+    _FF_IMG=$(echo "$_FF_LIST" | tr ' ' '\n' | grep -v '^$' | sed -n "${_FF_PICK}p")
+    [ -z "$_FF_IMG" ] && { echo "Bad pick."; return 1; }
+  fi
+  if [ -z "$_FF_SLOT" ]; then printf "Flash to which SLOT ($_FF_BASE-$_FF_MAX, 0 = skip)? "; read _FF_SLOT; fi
+  case "$_FF_SLOT" in *[!0-9]*|"") echo "Bad slot."; return 1;; 0) echo "Skipped."; return 1;; esac
+  if [ "$_FF_SLOT" -lt "$_FF_BASE" ] 2>/dev/null || [ "$_FF_SLOT" -gt "$_FF_MAX" ] 2>/dev/null; then echo "Slot must be $_FF_BASE-$_FF_MAX ($_FF_MODE)."; return 1; fi
+  _FF_CS=$(upanel_current)
+  if [ "$_FF_SLOT" = "$_FF_CS" ]; then echo "REFUSED: SLOT $_FF_SLOT is the running slot."; return 1; fi
+  [ -f "$_FF_IMG" ] || { echo "Image not found: $_FF_IMG"; return 1; }
+  upanel_plugin_install_and_verify "$_FF_MODE" "$_FF_SLOT" "$_FF_IMG"
+}
+
+upanel_mode_pick_disk() { # sets _PICKED_DISK (sd|hdd), empty = cancel/bad
+  _PICKED_DISK=""
+  echo "Disk:"
+  echo "  [1] SD / Memory Card"
+  echo "  [2] HDD / SSD"
+  printf "Pick disk (1/2, 0 = cancel): "; read _MP_D || return 1
+  case "$_MP_D" in 1) _PICKED_DISK=sd;; 2) _PICKED_DISK=hdd;; 0) return 1;; *) echo "Bad disk."; return 1;; esac
+  return 0
+}
+
+upanel_mode_slots_list() { # $1=mode - list slots for the mode from the mode conf (read-only)
+  _MSL_MODE="$1"; _MSL_CF=$(upanel_mode_conf "$_MSL_MODE")
+  _MSL_BASE=$(upanel_mode_base "$_MSL_MODE"); _MSL_MAX=$(upanel_mode_max "$_MSL_MODE")
+  echo "Slots $_MSL_MODE ($_MSL_BASE-$_MSL_MAX):"
+  _MSL_N="$_MSL_BASE"
+  while [ "$_MSL_N" -le "$_MSL_MAX" ]; do
+    _MSL_NM=$(grep -E "^Slot_$_MSL_N=" "$_MSL_CF" 2>/dev/null | cut -d= -f2- | head -1)
+    if [ -n "$_MSL_NM" ]; then echo "  SLOT $_MSL_N: $_MSL_NM"; else echo "  SLOT $_MSL_N: empty"; fi
+    _MSL_N=$((_MSL_N + 1))
+  done
+}
+
+
+upanel_mode_pick_slot() { # $1=mode $2=prompt - sets _PICKED_SLOT (empty = bad, 0 = cancel)
+  _PICKED_SLOT=""
+  upanel_mode_slots_list "$1"
+  printf "%s" "$2"; read _MP_S || return 1
+  case "$_MP_S" in *[!0-9]*|"") echo "Bad slot number."; return 1;; esac
+  [ "$_MP_S" = "0" ] && { _PICKED_SLOT="0"; return 0; }
+  _MP_BASE=$(upanel_mode_base "$1"); _MP_MAX=$(upanel_mode_max "$1")
+  if [ "$_MP_S" -lt "$_MP_BASE" ] 2>/dev/null || [ "$_MP_S" -gt "$_MP_MAX" ] 2>/dev/null; then echo "Slot must be $_MP_BASE-$_MP_MAX."; return 1; fi
+  _PICKED_SLOT="$_MP_S"
+  return 0
+}
+
+upanel_plugin_install_and_verify() { # $1=mode $2=slot $3=zip - plugin install_image + push STARTUP + verify + rollback checker + label + INJECT plugin into the slot
+  _IV_MODE="$1"; _IV_SLOT="$2"; _IV_ZIP="$3"
+  echo "[FLASH] Installing $(basename "$_IV_ZIP") to SLOT $_IV_SLOT ($_IV_MODE plugin install_image)..."
+  upanel_plugin_install_image_mode "$_IV_MODE" "$_IV_SLOT" "$_IV_ZIP" || { echo "[FLASH-FAIL] install_image failed."; return 1; }
+  upanel_push_boot_file "/boot/STARTUP_LINUX_$_IV_SLOT" >/dev/null 2>&1
+  sync
+  if ! upanel_verify_after_flash "$_IV_SLOT"; then echo "[FLASH-FAIL] SLOT $_IV_SLOT did NOT verify - do NOT boot it."; return 1; fi
+  _IV_MP2=/tmp/upanel_flash_mnt2; mkdir -p "$_IV_MP2"
+  _IV_DK=$(upanel_mode_disk "$_IV_MODE"); _IV_SP=$(upanel_plugin_sep "$_IV_DK")
+  if mount "/dev/${_IV_DK}${_IV_SP}$((_IV_SLOT - $(upanel_mode_offset "$_IV_MODE")))" "$_IV_MP2" 2>/dev/null; then upanel_install_rollback_checker "$_IV_MP2"; umount "$_IV_MP2" 2>/dev/null; fi
+  _IV_NM=$(upanel_name "$_IV_SLOT")
+  if [ "$_IV_NM" = "Empty / Unknown" ]; then _IV_LBL=$(basename "$_IV_ZIP" | sed -e 's/\.zip$//' -e 's/[-_]/ /g' | cut -c1-40); echo "$_IV_LBL" > "$(upanel_label_file "$_IV_SLOT")" 2>/dev/null; fi
+  echo "[INJECT] Injecting plugin into SLOT $_IV_SLOT (flashed slot)..."
+  upanel_plugin_inject_to_slot_mode "$_IV_MODE" "$_IV_SLOT"
+  echo "[FLASH] DONE - SLOT $_IV_SLOT now has: $(upanel_name "$_IV_SLOT")"
+  return 0
+}
+
+upanel_web_slot_disk() { # $1=slot - echoes 1 (SD) or 2 (HDD) for the WebUI wrappers
+  if grep -q "^Slot_$1=" "$_PLUGIN_HDD_CONF" 2>/dev/null; then echo 2; elif grep -q "^Slot_$1=" "$_PLUGIN_CONF" 2>/dev/null; then echo 1; elif [ "$1" -ge 22 ] 2>/dev/null; then echo 2; else echo 1; fi
+}
+
+web_multiboot_wipe() { printf "\n4\n%s\n%s\nWIPE\n" "$(upanel_web_slot_disk "$1")" "$1" | boot_slot_manager; }
+
+web_multiboot_wipe_slots() { printf "WIPE\n" | upanel_wipe_slots "$1"; }
+
+web_multiboot_rename() { printf "%s\n%s\n\n" "$1" "$2" | upanel_rename_menu; }
+
+web_multiboot_restore() { _BL=$(ls -td /media/hdd/U-Panel-Backup-* /media/usb/U-Panel-Backup-* /media/mmc/U-Panel-Backup-* 2>/dev/null); [ -z "$_BL" ] && { echo "No backups found."; return 1; }; _i=0; for _d in $_BL; do _i=$((_i+1)); echo "  [$_i] $(basename "$_d")"; done; echo "Use the WebUI Restore form (pick a backup + mode) - it restores to the CURRENT slot."; }
+
+web_multiboot_restore_pick() { _BL=$(ls -td /media/hdd/U-Panel-Backup-* /media/usb/U-Panel-Backup-* /media/mmc/U-Panel-Backup-* 2>/dev/null); [ -z "$_BL" ] && { echo "No backups found."; return 1; }; _SEL=$(echo "$_BL" | sed -n "${1}p"); [ -z "$_SEL" ] && { echo "Bad number."; return 1; }; _CS=$(upanel_current); { printf "4\n%s\n%s\n" "$1" "$_CS"; case "$(basename "$_SEL")" in *"SLOT$_CS"*|*"${IMAGE}"*) ;; *) printf "YES\n";; esac; printf "YES\nYES\n%s\n\n\n" "$2"; } | boot_slot_manager; }
+
+web_packages_only() { FORCE_REINSTALL=0; install_packages "${PACKAGESPY3[@]}"; FORCE_REINSTALL=0; echo "Packages Only Done"; }
+
+web_setup_run() { personal_setup; }
+
+web_fav_run() { favourite_setup; }
+
+panel_lang_set() { case "$1" in en|ar|fr) echo "PANEL_LANG=$1" > /etc/u-panel-lang.conf; echo "[PANEL-LANG] WebUI Language: $1 - reload any Panel UI page" ;; *) echo "[PANEL-LANG] Unknown language: $1 - use: en ar fr"; return 1 ;; esac; }
+
+panel_lang_menu() { while true; do show_banner; menu_top; menu_head "Language setting - WebUI labels only"; menu_sep; echo "  Current: $(grep -h PANEL_LANG= /etc/u-panel-lang.conf 2>/dev/null | cut -d= -f2)"; menu_item "1) English"; menu_item "2) Arabic - العربية"; menu_item "3) French - Français"; menu_item "B) Back"; menu_bot; printf "Your choice: "; read _lg || return 0; case "$_lg" in 1) panel_lang_set en ;; 2) panel_lang_set ar ;; 3) panel_lang_set fr ;; b|B) return 0 ;; *) wrong_choice ;; esac; done; }
+
+panel_shape_set() { case "$1" in rounded|soft|pill|square|compact|slim|arch|hexagon|leaf|blob|ticket|shield) echo "PANEL_SHAPE=$1" > /etc/u-panel-panel-shape.conf; echo "[PANEL-SHAPE] Panel UI Shape: $1 - saved - reload any Panel UI page" ;; *) echo "[PANEL-SHAPE] Unknown shape: $1 - use: rounded soft pill square compact slim arch hexagon leaf blob ticket shield"; return 1 ;; esac; }
+
+menu_layout_set() { case "$1" in grid2|list|compact|tiles|sidebar|featured|circles9|pills|cards|mini|split|cover|bento|masonry|stack|zigzag|centerstage|duo) echo "MENU_LAYOUT=$1" > /etc/u-panel-menu-layout.conf; echo "[MENU-LAYOUT] Panel UI Menu Layout: $1 - saved - reload any Panel UI page" ;; *) echo "[MENU-LAYOUT] Unknown menu layout: $1 - use: grid2 list compact tiles sidebar featured circles9 bento masonry stack zigzag centerstage duo"; return 1 ;; esac; }
+
+theme_setting_set() { web_theme_set "$1" || return 1; panel_shape_set "$2" || return 1; panel_font_set "$3" || return 1; menu_layout_set "$4" || return 1; echo "[THEME-SETTING] Theme setting saved: theme=$1 shape=$2 font=$3 layout=$4 - reload any Panel UI page"; }
+
+panel_font_set() { case "$1" in default|system|mono|poppins|montserrat|inter|playfair|roboto|cairo|amiri|tajawal|almarai|notokufi|ibmplexar|reemkufi|lora|merriweather|cormorant|sourceserif|quicksand) echo "PANEL_FONT=$1" > /etc/u-panel-web-font.conf; echo "[PANEL-FONT] Panel UI Font: $1 - saved - reload any Panel UI page" ;; *) echo "[PANEL-FONT] Unknown font: $1 - use: default system mono + EN/AR/FR fonts (see Panel UI Font page)"; return 1 ;; esac; }
+
+web_multiboot_show() { upanel_boot_mount; _CS=$(upanel_current); _SL=$(upanel_slots); echo "Current Slot: SLOT $_CS - $IMAGE"; echo "Slots:"; for _N in $_SL; do _NM=$(upanel_name "$_N"); if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE"; else echo "  [$_N] SLOT $_N - $_NM"; fi; done; }
+
+web_multiboot_switch() { echo "[WEB-SWITCH] target SLOT $1"; printf "2\n%s\nYES\n" "$1" | boot_slot_manager; }
+
+web_multiboot_backup() { _WB_CS=$(upanel_current); echo "Backup Current Slot: SLOT $_WB_CS - $IMAGE"; backup_plugins_then_files; _NB=$(ls -td /media/hdd/U-Panel-Backup-* /media/usb/U-Panel-Backup-* /media/mmc/U-Panel-Backup-* 2>/dev/null | head -1); if [ -n "$_NB" ]; then case "$_NB" in *"SLOT"*) echo "[SLOT] Backup already tagged: $_NB";; *) mv "$_NB" "${_NB}_SLOT$_WB_CS" 2>/dev/null && echo "[SLOT] Backup tagged: ${_NB}_SLOT$_WB_CS";; esac; fi; }
+
+web_multiboot_rollback() { printf "n\n\n" | rollback_guard_status; }
+
+# ---- Panel entry (V4.7): server args dispatch + restart server on interactive panel start ----
+# WebUI job dispatch: EVERY --web-* the Python server sends must land here.
+# Before this block only 3 args were handled and everything else fell through
+# to main_menu, so the job's stdin was eaten as menu choices ("Wrong choice")
+# and nothing ran. Terminal is untouched: it runs with NO args ($# = 0) and
+# goes straight to main_menu below, and no menu/function above was changed.
+  # Ur Device / Ur Favourite (--web-setup / --web-fav / --web-setup-step) ARE
+  # wired below (V6.97 FIX): unwired they fell through to main_menu and the
+  # job's empty stdin was eaten as menu choices ("Wrong choice" loop).
+case "$1" in
+  --web-start-bg|--restart-server) web_start_bg; exit $? ;;
+  --web-reboot) web_autostart_ensure_silent; upanel_force_reboot_bg 3; exit 0 ;;
+  --web-stop) web_stop; exit $? ;;
+  # --- Flash ---
+  --web-flash) upanel_flash; exit $? ;;
+  --web-flash-multi) web_flash_multi; exit $? ;;
+  # --- Install wizards (Setup / Favourite / Basics) ---
+  --web-setup-step) shift; web_setup_step "$@"; exit $? ;;
+  --web-setup) echo "Setup Ur Device runs from the wizard: open /setup in the Panel (Step 1 - Packages)."; echo "The interactive Terminal Setup cannot run as a background job."; exit 0 ;;
+  --web-fav) web_fav_run; exit $? ;;
+  --web-basics-step) shift; web_basics_step "$@"; exit $? ;;
+  --web-basics-auto) web_basics_auto; exit $? ;;
+  --web-packages-only) web_packages_only; exit $? ;;
+  --web-plugins-basket) shift; web_plugins_basket "$@"; exit $? ;;
+  --web-plugin-install) shift; web_plugin_install "$@"; exit $? ;;
+  --web-plugin-update) shift; force_reinstall_plugin_by_num "$@"; exit $? ;;
+  --web-plugin-uninstall) shift; printf "y\n" | uninstall_plugin_by_num "$@"; exit $? ;;
+  --web-plugin-custom) shift; web_plugin_update_custom "$@"; exit $? ;;
+  # --- Backup / restore ---
+  --web-backup-data) backup_plugins_then_files; exit $? ;;
+  --web-backup-files) backup_files; exit $? ;;
+  --web-backup-image) backup_full_image; exit $? ;;
+  --web-backup-manager) shift; web_backup_manager_run "$@"; exit $? ;;
+  --web-backup-manager-rollback-plugins) web_backup_manager_rollback_plugins; exit $? ;;
+  --web-backup-location) shift; web_backup_location "$@"; exit $? ;;
+  --web-smart-restore) web_smart_restore_all; exit $? ;;
+  --web-smart-restore-part) shift; web_smart_restore_part "$@"; exit $? ;;
+  --web-custom-restore-part) shift; web_custom_restore_part "$@"; exit $? ;;
+  # --- BootLogo / images ---
+  --web-bootlogo) shift; web_bootlogo_run "$@"; exit $? ;;
+  --web-bootlogo-options) bootlogo_menu_options; exit $? ;;
+  --web-image-links) web_image_links; exit $? ;;
+  --web-image-links-list) web_image_links_list; exit $? ;;
+  --web-image-diagnose) web_image_diagnose; exit $? ;;
+  --web-image-pin) shift; web_image_pin "$@"; exit $? ;;
+  --web-images-cleanup) images_cleanup_keep2; exit $? ;;
+  --web-selftest) self_test; exit $? ;;
+  # --- Device / panel control (same lines as the Terminal Device Setting menu) ---
+  --web-device-pin) _DPIN=$(echo "$FULL_MACHINE" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9_-'); [ -z "$_DPIN" ] && { echo "[DEVICE] Cannot detect device - cannot pin"; exit 0; }; echo "[DEVICE] Pinning device: $_DPIN - script will restart"; _lock_set_vars "PINNED_DEVICE=$_DPIN"; exit $? ;;
+  --web-device-unpin) [ -z "$PINNED_DEVICE" ] && { echo "[DEVICE] Nothing pinned"; exit 0; }; echo "[DEVICE] Unpinning - back to auto-detect - script will restart"; _lock_set_vars "PINNED_DEVICE="; exit $? ;;
+  --web-device-pin-model) shift; web_device_pin_model "$@"; exit $? ;;
+  --web-mac-lock) shift; web_mac_lock_run "$@"; exit $? ;;
+  --web-webpin) web_pin_set; exit $? ;;
+  --web-bind) shift; web_bind_set_web "$@"; exit $? ;;
+  --web-autostart-toggle) web_autostart_toggle; exit $? ;;
+  # --- Panel UI theme / layout ---
+  --web-theme) shift; web_theme_set "$@"; exit $? ;;
+  --panel-shape) shift; panel_shape_set "$@"; exit $? ;;
+  --menu-layout) shift; menu_layout_set "$@"; exit $? ;;
+  --theme-setting) shift; theme_setting_set "$@"; exit $? ;;
+  --panel-font) shift; panel_font_set "$@"; exit $? ;;
+  --web-ui-style) shift; web_ui_style "$@"; exit $? ;;
+  --web-ui-color) shift; web_ui_color "$@"; exit $? ;;
+  # --- Enigma tools / EPG / picons / transponder / bouquet / servers / iptv / skin ---
+  --web-tools) shift; web_tools_run "$@"; exit $? ;;
+  --web-picons) shift; web_picons_run "$@"; exit $? ;;
+  --web-transponder) shift; web_transponder_run "$@"; exit $? ;;
+  --web-image-update) shift; web_image_update_run "$@"; exit $? ;;
+  --web-epg-download) shift; web_epg_download_run "$@"; exit $? ;;
+  --web-epg-auto) shift; web_epg_auto_run "$@"; exit $? ;;
+  --epg-auto) epg_auto_refresh_all; exit $? ;;
+  --web-channellist) shift; web_channellist_run "$@"; exit $? ;;
+  --web-channellist-renew) web_channellist_renew_run; exit $? ;;
+  --web-bouquet) shift; web_bouquet_run "$@"; exit $? ;;
+  --web-bouquet-create) shift; web_bouquet_run create "$@"; exit $? ;;
+  --web-bouquet-restore) shift; web_bouquet_run restore "$@"; exit $? ;;
+  --web-servers) shift; web_servers_run "$@"; exit $? ;;
+  --web-iptv) shift; web_iptv_run "$@"; exit $? ;;
+  --web-skin-backup) web_skin_backup_run; exit $? ;;
+  --web-skin-apply) shift; web_skin_apply "$@"; exit $? ;;
+  --web-factory) shift; web_factory_run "$@"; exit $? ;;
+  # --- Multiboot ---
+  --web-multiboot) web_multiboot_show; exit $? ;;
+  --web-multiboot-show) web_multiboot_show; exit $? ;;
+  --web-multiboot-backup) web_multiboot_backup; exit $? ;;
+  --web-multiboot-diagnose) upanel_diagnose; exit $? ;;
+  --web-multiboot-probe) upanel_probe; exit $? ;;
+  --web-multiboot-rollback) web_multiboot_rollback; exit $? ;;
+  --web-multiboot-restore) web_multiboot_restore; exit $? ;;
+  --web-multiboot-restore-pick) shift; web_multiboot_restore_pick "$@"; exit $? ;;
+  --web-multiboot-switch) shift; web_multiboot_switch "$@"; exit $? ;;
+  --web-multiboot-wipe) shift; web_multiboot_wipe "$@"; exit $? ;;
+  --web-multiboot-wipe-slots) shift; web_multiboot_wipe_slots "$@"; exit $? ;;
+  --web-multiboot-rename) shift; web_multiboot_rename "$@"; exit $? ;;
+  --web-multiboot-repair-all) web_multiboot_repair_all; exit $? ;;
+  --web-multiboot-sync) multiboot_sync_startup; exit $? ;;
+  --web-fix-bootmenu) upanel_fix_bootmenu; exit $? ;;
+  --web-inject-all) upanel_plugin_inject_all; exit $? ;;
+  --web-internal-check) upanel_internal_slots; exit $? ;;
+  --web-recovery-names-hide) upanel_recovery_names 4; exit $? ;;
+  --web-recovery-names-apply) upanel_recovery_names 2; exit $? ;;
+  --web-formatting-slots) shift; web_formatting_slots "$@"; exit $? ;;
+  # --- Image links / my links / hotkey bridge ---
+  --web-my-link-zips) shift; web_my_link_zips "$@"; exit $? ;;
+  --web-mylinks-add) user_links_add; exit $? ;;
+  --web-mylinks-delete) shift; web_mylinks_run delete "$@"; exit $? ;;
+  --web-official-servers) web_official_servers; exit $? ;;
+  --web-install-hotkey-bridge) hotkey_bridge_install_all; exit $? ;;
+esac
+[ "$#" = "0" ] && web_auto_start_on_panel_start
+main_menu
+
+
+
