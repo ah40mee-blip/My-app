@@ -45,6 +45,12 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <activity
+            android:name=".KeyboardActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- FileProvider متشال مؤقتا عشان البناء يعدي من غير ملف file_paths.xml -->
         <!-- لما تضيف file_paths.xml في res/xml رجعه تاني من الملف القديم -->
 
