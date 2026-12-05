@@ -227,9 +227,27 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
             }
             val b1 = glassBtn("Enter U-Panel") { onEnterPanel() }
-            val b2 = glassBtn("Share Files with Ur Device") { openFileManager() }
-            val b3 = glassBtn("Enter Terminal") { openTerminal() }
-            threeBtns.addView(b1); threeBtns.addView(b2); threeBtns.addView(b3)
+            // Enigma Tools: زرار واحد بدل زرارين - توفير مساحة في الكارت
+            // لما تدوس عليه بيفتح تحته: الفايل مانجر + الترمينال - وتدوس تاني يقفلهم
+            val toolsSub = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; visibility = View.GONE
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+            }
+            val toolsBtn = glassBtn("🧰  Enigma Tools  ▾") {}
+            toolsBtn.setOnClickListener {
+                if (toolsSub.visibility == View.VISIBLE) {
+                    toolsSub.visibility = View.GONE
+                    toolsBtn.text = "🧰  Enigma Tools  ▾"
+                } else {
+                    toolsSub.visibility = View.VISIBLE
+                    toolsBtn.text = "🧰  Enigma Tools  ▴"
+                }
+            }
+            val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
+            val b3 = glassBtn("💻  Enter Terminal") { openTerminal() }
+            toolsSub.addView(b2); toolsSub.addView(b3)
+            val b4 = glassBtn("⌨️  Keyboard") { openKeyboard() }
+            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub); threeBtns.addView(b4)
             // فوق الكارت: Start Ur Enigma Experience - يظهر مع الكارت لما تختار جهاز
             val startLabel = TextView(this).apply { text = "Start Ur Enigma Experience"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE }
             sv.addView(startLabel)
@@ -416,6 +434,9 @@ class MainActivity : AppCompatActivity() {
     }
     private fun openTerminal() {
         val i = Intent(this, TerminalActivity::class.java); i.putExtra("ip", ip); startActivity(i)
+    }
+    private fun openKeyboard() {
+        val i = Intent(this, KeyboardActivity::class.java); i.putExtra("ip", ip); startActivity(i)
     }
     private var dotsJob: Runnable? = null
     private fun startDots() {
