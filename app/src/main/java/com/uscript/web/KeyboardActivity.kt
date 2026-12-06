@@ -50,6 +50,8 @@ class KeyboardActivity : AppCompatActivity() {
 
     // محاولة تشغيل السيرفر أوتوماتيك مرة واحدة لما الشاشة تتفتح (V5)
     private var autoStartTried = false
+    // محاولة تانية بعد 4 ثواني لو الأولى فشلت (ممكن السيرفر لسه بيقوم)
+    private var autoRetryTried = false
 
     // اللغة: EN-GB | EN-AU | AR | FR
     private var lang = "EN-GB"
@@ -832,9 +834,11 @@ class KeyboardActivity : AppCompatActivity() {
         return try {
             val c = URL("http://$ip:$port").openConnection() as HttpURLConnection
             c.connectTimeout = 1500; c.readTimeout = 1500; c.instanceFollowRedirects = true
-            if (c.responseCode !in 200..499) return false
-            val body = try { c.inputStream.bufferedReader().use { it.readText().take(8192) } } catch (e: Exception) { "" }
-            body.contains("U-Panel", true) || body.contains("U-Script", true) || body.contains("U Panel", true) || body.contains("upanel", true)
+            val code = c.responseCode
+            c.disconnect()
+            // أي رد من بورت 8080 معناه السيرفر شغال - قبل كده كان بيشترط كلمة U-Panel في الصفحة
+            // فكان بيقول Server Off غلط حتى والسيرفر شغال
+            code in 200..499
         } catch (e: Exception) { false }
     }
 
@@ -842,13 +846,27 @@ class KeyboardActivity : AppCompatActivity() {
         statusText.text = "Starting Server..."
         startServerBtn.visibility = View.GONE
         Thread {
-            val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
+            // الباسورد: جرّب كل المفاتيح اللي ممكن التطبيق يكون حافظ بيها باسورد الروت
+            // عشان لو المفتاح مختلف كان بيدخل باسورد غلط و SSH بيفشل من غير ما نعرف
+            val pwPrefs = getSharedPreferences("uscript_prefs", MODE_PRIVATE)
+            val pw = pwPrefs.getString("root_pw", null)?.takeIf { it.isNotEmpty() }
+                ?: pwPrefs.getString("password", null)?.takeIf { it.isNotEmpty() }
+                ?: pwPrefs.getString("pass", null)?.takeIf { it.isNotEmpty() }
+                ?: pwPrefs.getString("ssh_pw", null)?.takeIf { it.isNotEmpty() }
+                ?: pwPrefs.getString("root_password", null)?.takeIf { it.isNotEmpty() }
+                ?: "root"
             val (ok, err) = ScriptInstaller.restartServer(this, ip, pw)
             handler.post {
                 if (!ok) {
                     Toast.makeText(this, err, Toast.LENGTH_LONG).show()
-                    statusText.text = "Server Off"
+                    // سبب الفشل يفضل ظاهر في الشاشة بدل "Server Off" بس - صوّره وابعتها
+                    statusText.text = "Server Off: ${err.take(50)}"
                     startServerBtn.visibility = View.VISIBLE
+                    // محاولة تانية بعد 4 ثواني (ممكن السيرفر كان لسه بيقوم)
+                    if (!autoRetryTried) {
+                        autoRetryTried = true
+                        handler.postDelayed({ startServer() }, 4000)
+                    }
                     return@post
                 }
                 Thread {

@@ -254,9 +254,10 @@ class MainActivity : AppCompatActivity() {
             }
             val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
             val b3 = glassBtn("💻  Enter Terminal") { openTerminal() }
-            toolsSub.addView(b2); toolsSub.addView(b3)
             val b4 = glassBtn("⌨️  Keyboard") { openKeyboard() }
-            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub); threeBtns.addView(b4)
+            val b5 = glassBtn("🎮  Remote") { openRemote() }
+            toolsSub.addView(b2); toolsSub.addView(b3); toolsSub.addView(b4); toolsSub.addView(b5)
+            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub)
             // فوق الكارت: Start Ur Enigma Experience - يظهر مع الكارت لما تختار جهاز
             val startLabel = TextView(this).apply { text = "Start Ur Enigma Experience"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE }
             sv.addView(startLabel)
@@ -446,6 +447,9 @@ class MainActivity : AppCompatActivity() {
     }
     private fun openKeyboard() {
         val i = Intent(this, KeyboardActivity::class.java); i.putExtra("ip", ip); startActivity(i)
+    }
+    private fun openRemote() {
+        val i = Intent(this, RemoteActivity::class.java); i.putExtra("ip", ip); startActivity(i)
     }
     private var dotsJob: Runnable? = null
     private fun startDots() {
