@@ -229,20 +229,28 @@ class MainActivity : AppCompatActivity() {
             val b1 = glassBtn("Enter U-Panel") { onEnterPanel() }
             // Enigma Tools: زرار واحد بدل زرارين - توفير مساحة في الكارت
             // لما تدوس عليه بيفتح تحته: الفايل مانجر + الترمينال - وتدوس تاني يقفلهم
+            // ملحوظة: glassBtn بيرجّع FrameLayout جواه الزرار الحقيقي - مش TextView
+            // فالليبل بيتجاب من جوه الغلاف، والتبديل بيتم في onClick بتاع glassBtn نفسه
+            // (OnTouchListener بتاعه بيستهلك اللمسة، فـ setOnClickListener مش هتشتغل)
             val toolsSub = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; visibility = View.GONE
                 setPadding(dp(8), dp(4), dp(8), dp(4))
             }
-            val toolsBtn = glassBtn("🧰  Enigma Tools  ▾") {}
-            val toolsLabel = toolsBtn as TextView  // glassBtn بيرجّع View - لازم كاست عشان نغير النص
-            toolsBtn.setOnClickListener {
+            var toolsLabel: TextView? = null
+            val toolsBtn = glassBtn("🧰  Enigma Tools  ▾") {
                 if (toolsSub.visibility == View.VISIBLE) {
                     toolsSub.visibility = View.GONE
-                    toolsLabel.text = "🧰  Enigma Tools  ▾"
+                    toolsLabel?.text = "🧰  Enigma Tools  ▾"
                 } else {
                     toolsSub.visibility = View.VISIBLE
-                    toolsLabel.text = "🧰  Enigma Tools  ▴"
+                    toolsLabel?.text = "🧰  Enigma Tools  ▴"
                 }
+            }
+            // دور على الزرار الحقيقي جوه غلاف glassBtn (FrameLayout: لمعة + زرار)
+            val toolsWrap = toolsBtn as FrameLayout
+            for (i in 0 until toolsWrap.childCount) {
+                val c = toolsWrap.getChildAt(i)
+                if (c is TextView) { toolsLabel = c; break }
             }
             val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
             val b3 = glassBtn("💻  Enter Terminal") { openTerminal() }
