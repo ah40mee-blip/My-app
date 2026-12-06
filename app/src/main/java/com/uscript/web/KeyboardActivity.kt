@@ -48,6 +48,9 @@ class KeyboardActivity : AppCompatActivity() {
     private lateinit var engineRow: LinearLayout
     private lateinit var typedTextView: TextView
 
+    // محاولة تشغيل السيرفر أوتوماتيك مرة واحدة لما الشاشة تتفتح (V5)
+    private var autoStartTried = false
+
     // اللغة: EN-GB | EN-AU | AR | FR
     private var lang = "EN-GB"
     private var shift = false
@@ -138,7 +141,15 @@ class KeyboardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ip = intent.getStringExtra("ip")?.takeIf { it.isNotEmpty() } ?: "192.168.1.45"
+        // الـ IP: اللي جاي من الشاشة اللي فاتت الأول، ولو مجاش يتجاب من المحفوظ عند التطبيق
+        // عشان لو التطبيق واصل للرسيفر الكيبورد يوصل لنفس الـ IP مش الافتراضي
+        val prefs = getSharedPreferences("uscript_prefs", MODE_PRIVATE)
+        ip = intent.getStringExtra("ip")?.takeIf { it.isNotEmpty() }
+            ?: prefs.getString("ip", null)?.takeIf { it.isNotEmpty() }
+            ?: prefs.getString("last_ip", null)?.takeIf { it.isNotEmpty() }
+            ?: prefs.getString("device_ip", null)?.takeIf { it.isNotEmpty() }
+            ?: prefs.getString("receiver_ip", null)?.takeIf { it.isNotEmpty() }
+            ?: "192.168.1.45"
 
         // الخلفية: أسود سادة - من غير تمويجة
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#000000")) }
@@ -211,7 +222,7 @@ class KeyboardActivity : AppCompatActivity() {
         typedBox.addView(typedRow)
         col.addView(typedBox)
 
-        // ===== المستطيل الزجاجي الدارك: زراير إضافية فوق (محركات + توقعات + ريموت) - وزن 0.7 =====
+        // ===== المستطيل الزجاجي الدارك: زراير إضافية فوق (محركات + توقعات) - وزن 0.5 (صغّر) =====
         // زجاجي دارك زي كارت الاختيارات: تدرج أبيض بهتان + حد أبيض بهتان
         val buttonsGlass = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable(
@@ -222,7 +233,7 @@ class KeyboardActivity : AppCompatActivity() {
                 setStroke(dp(1), Color.parseColor("#44FFFFFF"))
             }
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.5f).apply {
                 bottomMargin = dp(8)
             }
         }
@@ -253,33 +264,9 @@ class KeyboardActivity : AppCompatActivity() {
         predictScroll.addView(predictRow)
         buttonsCol.addView(predictScroll)
 
-        // ===== 5) صف الريموت =====
-        val remoteScroll = HorizontalScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) }
-        }
-        val remoteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        // زراير الريموت: ملمومة (48x42) + لمسة ألوان بسيطة (حد ملوّن خفيف)
-        fun remoteKey(label: String, color: Int = Color.WHITE, border: Int = color, action: () -> Unit) {
-            remoteRow.addView(glossyKey(label, color) { action() }.apply {
-                background = tintedBg(border)
-                layoutParams = LinearLayout.LayoutParams(dp(48), dp(42)).apply { rightMargin = dp(4) }
-            })
-        }
-        remoteKey("Menu", Color.WHITE, Color.parseColor("#888888")) { sendRc("MENU") }
-        remoteKey("◀", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("LEFT") }
-        remoteKey("▲", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("UP") }
-        remoteKey("OK", Color.parseColor("#FFDD55"), Color.parseColor("#FFDD55")) { sendRc("OK") }
-        remoteKey("▼", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("DOWN") }
-        remoteKey("▶", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("RIGHT") }
-        remoteKey("Exit", Color.parseColor("#FF9999"), Color.parseColor("#FF6666")) { sendRc("EXIT") }
-        remoteKey("R", Color.parseColor("#FF4444")) { sendRc("RED") }
-        remoteKey("G", Color.parseColor("#44FF66")) { sendRc("GREEN") }
-        remoteKey("B", Color.parseColor("#44AAFF")) { sendRc("BLUE") }
-        remoteKey("Y", Color.parseColor("#FFDD00")) { sendRc("YELLOW") }
-        remoteScroll.addView(remoteRow)
-        buttonsCol.addView(remoteScroll)
+        // الريموت اتنقل جوه مربع الكيبورد (صفين فوق بعض) - شوف buildRemoteRows() تحت
 
-        // ===== 6) الكيبورد - خلفية باهتة رمادي بنفسجي تكسر الأسود - وزن 1 = تلت الشاشة بالظبط =====
+        // ===== 6) الكيبورد - خلفية باهتة رمادي بنفسجي تكسر الأسود - وزن 1.2 (كبّر) =====
         val keysGlass = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -289,7 +276,7 @@ class KeyboardActivity : AppCompatActivity() {
                 setStroke(dp(1), Color.parseColor("#44FFFFFF"))
             }
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.2f).apply {
                 bottomMargin = dp(8)
             }
         }
@@ -387,13 +374,56 @@ class KeyboardActivity : AppCompatActivity() {
     }
 
     // ===== بناء الكيبورد حسب الوضع =====
+    // أول صفين في مربع الكيبورد هما زراير الريموت (فوق بعض) وبعدهم الحروف
     private fun rebuildKeys() {
         keysBox.removeAllViews()
+        keysBox.addView(remoteKeysRow(listOf(
+            Triple("Menu", Color.WHITE, "MENU"),
+            Triple("◀", Color.parseColor("#8FBFFF"), "LEFT"),
+            Triple("▲", Color.parseColor("#8FBFFF"), "UP"),
+            Triple("▼", Color.parseColor("#8FBFFF"), "DOWN"),
+            Triple("▶", Color.parseColor("#8FBFFF"), "RIGHT"),
+            Triple("OK", Color.parseColor("#FFDD55"), "OK")
+        )))
+        keysBox.addView(remoteKeysRow(listOf(
+            Triple("Exit", Color.parseColor("#FF9999"), "EXIT"),
+            Triple("R", Color.parseColor("#FF4444"), "RED"),
+            Triple("G", Color.parseColor("#44FF66"), "GREEN"),
+            Triple("B", Color.parseColor("#44AAFF"), "BLUE"),
+            Triple("Y", Color.parseColor("#FFDD00"), "YELLOW")
+        )))
         when (mode) {
             "EMOJI" -> buildEmojiKeys()
             "SYMBOLS" -> buildSymbolKeys()
             else -> buildLetterKeys()
         }
+    }
+
+    // صف زراير ريموت جوه الكيبورد - أصغر من صف الحروف (وزن 0.7) + لمسة ألوان
+    private fun remoteKeysRow(items: List<Triple<String, Int, String>>): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f).apply { bottomMargin = dp(3) }
+        }
+        for ((label, textColor, code) in items) {
+            val border = when (code) {
+                "MENU" -> Color.parseColor("#888888")
+                "OK" -> Color.parseColor("#FFDD55")
+                "EXIT" -> Color.parseColor("#FF6666")
+                "UP", "DOWN", "LEFT", "RIGHT" -> Color.parseColor("#5B9BFF")
+                else -> textColor
+            }
+            val btn = glossyKey(label, textColor) { sendRc(code) }.apply {
+                background = tintedBg(border)
+                textSize = 15f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    rightMargin = dp(3); leftMargin = dp(3)
+                }
+            }
+            row.addView(btn)
+        }
+        return row
     }
 
     // الصف بيمدّد زرايره عشان تملا ارتفاعه
@@ -760,7 +790,13 @@ class KeyboardActivity : AppCompatActivity() {
                 c.connectTimeout = 2000; c.readTimeout = 2000; c.requestMethod = "GET"
                 c.responseCode
                 c.disconnect()
-            } catch (e: Exception) { handler.post { statusText.text = "Disconnected" } }
+            } catch (e: Exception) {
+                handler.post {
+                    statusText.text = "Disconnected"
+                    // حاول تفحص الاتصال تاني لوحده (هيشغّل السيرفر لو لسه مشتغلش)
+                    checkServer()
+                }
+            }
         }.start()
     }
 
@@ -781,6 +817,12 @@ class KeyboardActivity : AppCompatActivity() {
                     }
                     statusText.text = "Server Off"
                     startServerBtn.visibility = View.VISIBLE
+                    // أول مرة السيرفر يطلع واقف: حاول تشغّله أوتوماتيك بدل ما تستنى الزرار
+                    if (!autoStartTried) {
+                        autoStartTried = true
+                        statusText.text = "Starting Server..."
+                        startServer()
+                    }
                 }
             }
         }.start()
