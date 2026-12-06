@@ -13,7 +13,8 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import androidx.appcompat.app.AppCompatActivity
 import java.net.HttpURLConnection
 import java.net.URL
@@ -62,7 +63,7 @@ class KeyboardActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     // زر جلوسي أسود - نفس ستايل الريموت
-    private fun glossyKey(text: String, textColor: Int = Color.WHITE, onClick: () -> Unit): Button {
+    private fun glossyKey(text: CharSequence, textColor: Int = Color.WHITE, onClick: () -> Unit): Button {
         return Button(this).apply {
             this.text = text
             setTextColor(textColor)
@@ -100,6 +101,38 @@ class KeyboardActivity : AppCompatActivity() {
             cornerRadius = dp(16).toFloat()
             setStroke(dp(2), Color.parseColor("#FF2E9A"))
         }
+    }
+
+    // زرار مميز بحد ملوّن خفيف (CAPS فوشيا - Shift أزرق - Enter أخضر - مسح أحمر...)
+    private fun tintedBg(border: Int): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))
+        ).apply {
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(2), border)
+        }
+    }
+
+    private fun specialKey(text: String, border: Int, onClick: () -> Unit): Button {
+        return glossyKey(text, border) { onClick() }.apply { background = tintedBg(border) }
+    }
+
+    // لوجو محرك البحث بألوانه الحقيقية (من غير صور)
+    private fun engineLogo(code: String): SpannableString {
+        val text = when (code) { "BING" -> "bing"; "ELCINEMA" -> "elCinema"; "TDMB" -> "TDMb"; else -> "Google" }
+        val s = SpannableString(text)
+        val colors: List<Int> = when (code) {
+            // Google: أزرق - أحمر - أصفر - أزرق - أخضر - أحمر
+            "GOOGLE" -> listOf(0xFF4285F4.toInt(), 0xFFEA4335.toInt(), 0xFFFBBC05.toInt(), 0xFF4285F4.toInt(), 0xFF34A853.toInt(), 0xFFEA4335.toInt())
+            "BING" -> listOf(0xFF00A4EF.toInt(), 0xFF00A4EF.toInt(), 0xFF00A4EF.toInt(), 0xFF00A4EF.toInt())
+            "ELCINEMA" -> listOf(0xFFFF6A00.toInt(), 0xFFFF6A00.toInt(), 0xFFFF6A00.toInt(), 0xFFFF6A00.toInt(), 0xFFFF6A00.toInt(), 0xFFFF6A00.toInt(), 0xFFFF6A00.toInt(), 0xFFFF6A00.toInt())
+            else -> listOf(0xFFFFFFFF.toInt(), 0xFF4CC9F0.toInt(), 0xFFFF2E9A.toInt(), 0xFFFFDD00.toInt())
+        }
+        for (i in text.indices) {
+            s.setSpan(ForegroundColorSpan(colors[i % colors.size]), i, i + 1, SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return s
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -195,7 +228,7 @@ class KeyboardActivity : AppCompatActivity() {
         // زراير المستطيل اللي فوق هتتضاف جوه buttonsCol مش جوه col
         val buttonsCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
         buttonsGlass.addView(buttonsCol)
@@ -224,18 +257,20 @@ class KeyboardActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) }
         }
         val remoteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun remoteKey(label: String, color: Int = Color.WHITE, action: () -> Unit) {
+        // زراير الريموت: ملمومة (48x42) + لمسة ألوان بسيطة (حد ملوّن خفيف)
+        fun remoteKey(label: String, color: Int = Color.WHITE, border: Int = color, action: () -> Unit) {
             remoteRow.addView(glossyKey(label, color) { action() }.apply {
-                layoutParams = LinearLayout.LayoutParams(dp(56), dp(48)).apply { rightMargin = dp(6) }
+                background = tintedBg(border)
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(42)).apply { rightMargin = dp(4) }
             })
         }
-        remoteKey("Menu") { sendRc("MENU") }
-        remoteKey("◀") { sendRc("LEFT") }
-        remoteKey("▲") { sendRc("UP") }
-        remoteKey("OK") { sendRc("OK") }
-        remoteKey("▼") { sendRc("DOWN") }
-        remoteKey("▶") { sendRc("RIGHT") }
-        remoteKey("Exit") { sendRc("EXIT") }
+        remoteKey("Menu", Color.WHITE, Color.parseColor("#888888")) { sendRc("MENU") }
+        remoteKey("◀", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("LEFT") }
+        remoteKey("▲", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("UP") }
+        remoteKey("OK", Color.parseColor("#FFDD55"), Color.parseColor("#FFDD55")) { sendRc("OK") }
+        remoteKey("▼", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("DOWN") }
+        remoteKey("▶", Color.parseColor("#8FBFFF"), Color.parseColor("#5B9BFF")) { sendRc("RIGHT") }
+        remoteKey("Exit", Color.parseColor("#FF9999"), Color.parseColor("#FF6666")) { sendRc("EXIT") }
         remoteKey("R", Color.parseColor("#FF4444")) { sendRc("RED") }
         remoteKey("G", Color.parseColor("#44FF66")) { sendRc("GREEN") }
         remoteKey("B", Color.parseColor("#44AAFF")) { sendRc("BLUE") }
@@ -243,11 +278,11 @@ class KeyboardActivity : AppCompatActivity() {
         remoteScroll.addView(remoteRow)
         buttonsCol.addView(remoteScroll)
 
-        // ===== 6) الكيبورد - مستطيل زجاجي دارك زيه زي اللي فوق - وزن 1 = تلت الشاشة بالظبط =====
+        // ===== 6) الكيبورد - خلفية باهتة رمادي بنفسجي تكسر الأسود - وزن 1 = تلت الشاشة بالظبط =====
         val keysGlass = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))
+                intArrayOf(Color.parseColor("#2A2438"), Color.parseColor("#14111F"))
             ).apply {
                 cornerRadius = dp(20).toFloat()
                 setStroke(dp(1), Color.parseColor("#44FFFFFF"))
@@ -337,12 +372,12 @@ class KeyboardActivity : AppCompatActivity() {
         engineRow.removeAllViews()
         val engines = listOf("GOOGLE" to "Google", "BING" to "Bing", "ELCINEMA" to "elCinema", "TDMB" to "TDMb")
         for ((code, label) in engines) {
-            val btn = glossyKey(label) {
+            val btn = glossyKey(engineLogo(code)) {
                 engine = code
                 rebuildEngineRow()
                 scheduleFetch()
             }.apply {
-                textSize = 13f
+                textSize = 15f
                 if (code == engine) background = activeBg()
                 layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
             }
@@ -435,8 +470,8 @@ class KeyboardActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
-        // اللغة: EN-GB -> EN-AU -> عربي -> فرنسي
-        val langBtn = glossyKey(lang) {
+        // اللغة: EN-GB -> EN-AU -> عربي -> فرنسي - حد أصفر
+        val langBtn = specialKey(lang, Color.parseColor("#FFDD00")) {
             lang = when (lang) { "EN-GB" -> "EN-AU"; "EN-AU" -> "AR"; "AR" -> "FR"; else -> "EN-GB" }
             shift = false
             rebuildKeys()
@@ -444,8 +479,8 @@ class KeyboardActivity : AppCompatActivity() {
             textSize = 12f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3) }
         }
-        // Caps Lock - ثابت لحد ما تدوسه تاني
-        val capsBtn = glossyKey("CAPS") {
+        // Caps Lock - ثابت لحد ما تدوسه تاني - حد فوشيا
+        val capsBtn = specialKey("CAPS", Color.parseColor("#FF7AC0")) {
             capsLock = !capsLock
             shift = false
             rebuildKeys()
@@ -454,16 +489,16 @@ class KeyboardActivity : AppCompatActivity() {
             if (capsLock) background = activeBg()
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        // Shift - حرف واحد بس ويرجع لوحده
-        val shiftBtn = glossyKey("⇧") {
+        // Shift - حرف واحد بس ويرجع لوحده - حد أزرق
+        val shiftBtn = specialKey("⇧", Color.parseColor("#44AAFF")) {
             shift = !shift
             rebuildKeys()
         }.apply {
             if (shift) background = activeBg()
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        // رموز
-        val symBtn = glossyKey("?123") { mode = "SYMBOLS"; symPage = 1; rebuildKeys() }.apply {
+        // رموز - حد بنفسجي
+        val symBtn = specialKey("?123", Color.parseColor("#AA88FF")) { mode = "SYMBOLS"; symPage = 1; rebuildKeys() }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
@@ -472,17 +507,17 @@ class KeyboardActivity : AppCompatActivity() {
             textSize = 20f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        // مسافة
-        val spaceBtn = glossyKey("Space") { typeChar(" ") }.apply {
+        // مسافة - حد رمادي مزرق
+        val spaceBtn = specialKey("Space", Color.parseColor("#7788AA")) { typeChar(" ") }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 2f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        // مسح حرف
-        val delBtn = glossyKey("⌫") { deleteOne() }.apply {
+        // مسح حرف - حد أحمر
+        val delBtn = specialKey("⌫", Color.parseColor("#FF6666")) { deleteOne() }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        // Enter
-        val enterBtn = glossyKey("⏎") {
+        // Enter - حد أخضر
+        val enterBtn = specialKey("⏎", Color.parseColor("#44FF88")) {
             sendRc("ENTER")
             typedBuffer.clear()
             refreshTypedBox()
@@ -519,11 +554,11 @@ class KeyboardActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
-        val abcBtn = glossyKey("ABC") { mode = "LETTERS"; rebuildKeys() }.apply {
+        val abcBtn = specialKey("ABC", Color.parseColor("#AA88FF")) { mode = "LETTERS"; rebuildKeys() }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3) }
         }
-        val pageBtn = glossyKey(if (symPage == 1) "2/2" else "1/2") {
+        val pageBtn = specialKey(if (symPage == 1) "2/2" else "1/2", Color.parseColor("#AA88FF")) {
             symPage = if (symPage == 1) 2 else 1
             rebuildKeys()
         }.apply {
@@ -534,14 +569,14 @@ class KeyboardActivity : AppCompatActivity() {
             textSize = 20f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        val spaceBtn = glossyKey("Space") { typeChar(" ") }.apply {
+        val spaceBtn = specialKey("Space", Color.parseColor("#7788AA")) { typeChar(" ") }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 2f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        val delBtn = glossyKey("⌫") { deleteOne() }.apply {
+        val delBtn = specialKey("⌫", Color.parseColor("#FF6666")) { deleteOne() }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        val enterBtn = glossyKey("⏎") {
+        val enterBtn = specialKey("⏎", Color.parseColor("#44FF88")) {
             sendRc("ENTER")
             typedBuffer.clear()
             refreshTypedBox()
@@ -575,22 +610,22 @@ class KeyboardActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
-        val abcBtn = glossyKey("ABC") { mode = "LETTERS"; rebuildKeys() }.apply {
+        val abcBtn = specialKey("ABC", Color.parseColor("#AA88FF")) { mode = "LETTERS"; rebuildKeys() }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3) }
         }
-        val symBtn = glossyKey("?123") { mode = "SYMBOLS"; symPage = 1; rebuildKeys() }.apply {
+        val symBtn = specialKey("?123", Color.parseColor("#AA88FF")) { mode = "SYMBOLS"; symPage = 1; rebuildKeys() }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        val spaceBtn = glossyKey("Space") { typeChar(" ") }.apply {
+        val spaceBtn = specialKey("Space", Color.parseColor("#7788AA")) { typeChar(" ") }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 2f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        val delBtn = glossyKey("⌫") { deleteOne() }.apply {
+        val delBtn = specialKey("⌫", Color.parseColor("#FF6666")) { deleteOne() }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
-        val enterBtn = glossyKey("⏎") {
+        val enterBtn = specialKey("⏎", Color.parseColor("#44FF88")) {
             sendRc("ENTER")
             typedBuffer.clear()
             refreshTypedBox()
