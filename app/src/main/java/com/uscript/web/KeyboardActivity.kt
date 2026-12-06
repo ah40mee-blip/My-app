@@ -803,7 +803,8 @@ class KeyboardActivity : AppCompatActivity() {
     }
 
     private fun checkServer() {
-        statusText.text = "Connecting..."
+        // اعرض الـ IP اللي بنحاول عليه - عشان تقارنه بالـ IP اللي شغال في المتصفح
+        statusText.text = "Connecting... $ip"
         Thread {
             val up = isUPanelOn()
             handler.post {
@@ -817,7 +818,7 @@ class KeyboardActivity : AppCompatActivity() {
                     statusDot.background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Color.parseColor("#FF4444"))
                     }
-                    statusText.text = "Server Off"
+                    statusText.text = "Server Off ($ip)"
                     startServerBtn.visibility = View.VISIBLE
                     // أول مرة السيرفر يطلع واقف: حاول تشغّله أوتوماتيك بدل ما تستنى الزرار
                     if (!autoStartTried) {
@@ -860,7 +861,7 @@ class KeyboardActivity : AppCompatActivity() {
                 if (!ok) {
                     Toast.makeText(this, err, Toast.LENGTH_LONG).show()
                     // سبب الفشل يفضل ظاهر في الشاشة بدل "Server Off" بس - صوّره وابعتها
-                    statusText.text = "Server Off: ${err.take(50)}"
+                    statusText.text = "Server Off: ${err.take(40)} | $ip"
                     startServerBtn.visibility = View.VISIBLE
                     // محاولة تانية بعد 4 ثواني (ممكن السيرفر كان لسه بيقوم)
                     if (!autoRetryTried) {
