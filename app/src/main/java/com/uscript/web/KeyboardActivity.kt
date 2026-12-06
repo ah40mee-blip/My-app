@@ -52,6 +52,8 @@ class KeyboardActivity : AppCompatActivity() {
     private var autoStartTried = false
     // محاولة تانية بعد 4 ثواني لو الأولى فشلت (ممكن السيرفر لسه بيقوم)
     private var autoRetryTried = false
+    // لو /key رجّع 404: السيرفر اللي على الرسيفر قديم ومفيهوش الكتابة - ريستارت مرة واحدة بس
+    private var keyRestartTried = false
 
     // اللغة: EN-GB | EN-AU | AR | FR
     private var lang = "EN-GB"
@@ -779,8 +781,17 @@ class KeyboardActivity : AppCompatActivity() {
                 val enc = URLEncoder.encode(text, "UTF-8")
                 val c = URL("http://$ip:$port/key?text=$enc").openConnection() as HttpURLConnection
                 c.connectTimeout = 2000; c.readTimeout = 2000; c.requestMethod = "GET"
-                c.responseCode
+                val code = c.responseCode
                 c.disconnect()
+                // 404 معناه السيرفر اللي شغال على الرسيفر قديم ومفيهوش مسار /key
+                // فالكتابة مش هتوصل أبدًا - اعمل ريستارت مرة واحدة عشان يزرع السيرفر الجديد
+                if (code == 404 && !keyRestartTried) {
+                    keyRestartTried = true
+                    handler.post {
+                        statusText.text = "Old server - restarting..."
+                        startServer()
+                    }
+                }
             } catch (e: Exception) { handler.post { statusText.text = "Disconnected" } }
         }.start()
     }

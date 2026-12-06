@@ -227,37 +227,9 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
             }
             val b1 = glassBtn("Enter U-Panel") { onEnterPanel() }
-            // Enigma Tools: زرار واحد بدل زرارين - توفير مساحة في الكارت
-            // لما تدوس عليه بيفتح تحته: الفايل مانجر + الترمينال - وتدوس تاني يقفلهم
-            // ملحوظة: glassBtn بيرجّع FrameLayout جواه الزرار الحقيقي - مش TextView
-            // فالليبل بيتجاب من جوه الغلاف، والتبديل بيتم في onClick بتاع glassBtn نفسه
-            // (OnTouchListener بتاعه بيستهلك اللمسة، فـ setOnClickListener مش هتشتغل)
-            val toolsSub = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; visibility = View.GONE
-                setPadding(dp(8), dp(4), dp(8), dp(4))
-            }
-            var toolsLabel: TextView? = null
-            val toolsBtn = glassBtn("🧰  Enigma Tools  ▾") {
-                if (toolsSub.visibility == View.VISIBLE) {
-                    toolsSub.visibility = View.GONE
-                    toolsLabel?.text = "🧰  Enigma Tools  ▾"
-                } else {
-                    toolsSub.visibility = View.VISIBLE
-                    toolsLabel?.text = "🧰  Enigma Tools  ▴"
-                }
-            }
-            // دور على الزرار الحقيقي جوه غلاف glassBtn (FrameLayout: لمعة + زرار)
-            val toolsWrap = toolsBtn as FrameLayout
-            for (i in 0 until toolsWrap.childCount) {
-                val c = toolsWrap.getChildAt(i)
-                if (c is TextView) { toolsLabel = c; break }
-            }
-            val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
-            val b3 = glassBtn("💻  Enter Terminal") { openTerminal() }
-            val b4 = glassBtn("⌨️  Keyboard") { openKeyboard() }
-            val b5 = glassBtn("🎮  Remote") { openRemote() }
-            toolsSub.addView(b2); toolsSub.addView(b3); toolsSub.addView(b4); toolsSub.addView(b5)
-            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub)
+            val b2 = glassBtn("Share Files with Ur Device") { openFileManager() }
+            val b3 = glassBtn("Enter Terminal") { openTerminal() }
+            threeBtns.addView(b1); threeBtns.addView(b2); threeBtns.addView(b3)
             // فوق الكارت: Start Ur Enigma Experience - يظهر مع الكارت لما تختار جهاز
             val startLabel = TextView(this).apply { text = "Start Ur Enigma Experience"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE }
             sv.addView(startLabel)
@@ -445,12 +417,6 @@ class MainActivity : AppCompatActivity() {
     private fun openTerminal() {
         val i = Intent(this, TerminalActivity::class.java); i.putExtra("ip", ip); startActivity(i)
     }
-    private fun openKeyboard() {
-        val i = Intent(this, KeyboardActivity::class.java); i.putExtra("ip", ip); startActivity(i)
-    }
-    private fun openRemote() {
-        val i = Intent(this, RemoteActivity::class.java); i.putExtra("ip", ip); startActivity(i)
-    }
     private var dotsJob: Runnable? = null
     private fun startDots() {
         var n = 0
@@ -465,11 +431,8 @@ class MainActivity : AppCompatActivity() {
             val c = java.net.URL("http://$ip:$port").openConnection() as java.net.HttpURLConnection
             c.connectTimeout = 1500; c.readTimeout = 1500; c.instanceFollowRedirects = true
             if (c.responseCode !in 200..499) return false
-            // 8080 ده بورت U-Panel نفسه - أي رد منه معناه السيرفر شغال
-            // قبل كده كان بيشترط كلمة U-Panel في الصفحة فكان بيقول واقف غلط
-            if (port == 8080) return true
             val body = try { c.inputStream.bufferedReader().use { it.readText().take(8192) } } catch (e: Exception) { "" }
-            // بورت 80 بس هو اللي لازم الصفحة نفسها تقول إنها U-Panel - عشان نميّزه عن OpenWebif
+            // لازم الصفحة نفسها تقول إنها U-Panel - مش أي صفحة بترد 200
             body.contains("U-Panel", true) || body.contains("U-Script", true) || body.contains("U Panel", true) || body.contains("upanel", true) || body.contains("U-Panel Control", true)
         } catch (e: Exception) { false }
     }
@@ -482,33 +445,21 @@ class MainActivity : AppCompatActivity() {
         return null
     }
     // ===== منطق زرار Enter U-Panel - مدمج فيه Restart Server =====
-    // لو السيرفر شغال أصلًا (بيفتح في المتصفح): ادخل عليه على طول من غير ريستارت
-    // لو واقف فعلًا: اعمل ريستارت (ازرع + اقتل القديم + شغّل الجديد) وبعدين ادخل
+    // كل دوسة على Enter بتعمل:
+    // 1) تزرع السيرفر الجديد (اللي في assets) على الرسيفر - يغطي على القديم
+    // 2) تقتل السيرفر القديم غصب عنه - حتى لو شغال (fuser -k 8080 + pkill -9)
+    // 3) تشغل السيرفر الجديد
+    // 4) تمسح كاش الـ WebView عشان يقرا الجديد مش القديم
+    // 5) تدخل على http://IP:8080
+    // مفيش "لو شغال ادخل على طول" - كل مرة ريستارت، عشان لما ترفع سيرفر جديد التطبيق يقراه
     // ومفيش reboot للرسيفر - الريستارت للسيرفر بس
     private fun onEnterPanel() {
         // موسيقى البانل مش هتشتغل هنا - هتشتغل من openPanel عشان تظبط على أنيميشن الترحيب بالظبط
         fadeTo(connectingView, listOf(searchView))
         startBarAnim(); startDots(); startPhrases(); startCardPhrases()
-        connectingText.text = "Connecting..."
+        connectingText.text = "Restarting Server..."
         Thread {
-            // لو السيرفر شغال أصلًا (بيفتح في المتصفح) - متقتلهوش ومتعملش ريستارت، ادخل عليه على طول
-            // قبل كده كان بيعمل ريستارت كل مرة، ولو الريستارت فشل كان بيرجع لشاشة البحث والبانل مبيفتحش
-            if (isUPanelOn(8080)) {
-                handler.post {
-                    stopDots(); phrasesActive = false; connectingText.text = "Connecting"
-                    try { webView.clearCache(true); webView.clearHistory(); android.webkit.CookieManager.getInstance().removeAllCookies(null); android.webkit.CookieManager.getInstance().flush() } catch (e: Exception) {}
-                    panelPort = 8080; openPanel()
-                }
-                return@Thread
-            }
-            handler.post { connectingText.text = "Restarting Server..." }
-            val pwPrefs = getSharedPreferences("uscript_prefs", MODE_PRIVATE)
-            val pw = pwPrefs.getString("root_pw", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("password", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("pass", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("ssh_pw", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("root_password", null)?.takeIf { it.isNotEmpty() }
-                ?: "root"
+            val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
             val (ok, err) = ScriptInstaller.restartServer(this, ip, pw)
             handler.post {
                 stopDots(); phrasesActive = false; connectingText.text = "Connecting"
