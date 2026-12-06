@@ -13,7 +13,7 @@
 # AutoScript Essentials + System Tools copied verbatim from original U-Script
 # V3.1 + U-Script Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Script Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
-_SCRIPT_VERSION="V 4.6"
+_SCRIPT_VERSION="V 4.10"
 # V4.0 UI: Banner H (Gold outer / Cyan inner) + Menu 3 (arrow) + Font 4 Nimbus Sans
 # V4.1: Banner H adaptive - width follows terminal (44..70), rows split when values do not fit - fixes wrap on narrow SSH (phone)
 # V4.2: Device Setting - Choose ur device Brand (Brand -> Model -> Pin) + Type machine slug manually
@@ -32,7 +32,7 @@ LOCK_MAC_PIN_ENABLED="0"
 LOCK_MAC_PIN_HASH=""
 LOCK_PIN_ENABLED="1"
 LOCK_PIN_HASH="828d569ae716afe97b9beb6c171f5f062af2f59da34cdb1d7d6fd38230b703cf"
-LOCK_SCRIPT_HASH="c7cee6c1a31978bed13a503caafaf09d3addfc3560bd1fbae10df251c6848069"
+LOCK_SCRIPT_HASH="848334aa8cdda2de008050706346a71634ddfa2dce3a2c3cd421373e3b688aeb"
 PINNED_DEVICE=""
 # --- V21.1: backup destination - NO prompt at startup ---
 # Startup is silent: saved value if it exists, else /media/hdd default.
@@ -443,15 +443,45 @@ enigma_setting_menu() {
   if _lock_is_temp; then
     while true; do show_banner; menu_top; menu_head "U-Script Setting"; menu_sep
       echo "  This copy: Device Setting + Lock By Mac can be changed - Owner PIN is locked - MAC Lock has its OWN PIN"
-      menu_item "1) Device Setting"; menu_item "2) Lock By Mac (every change needs PIN)"; menu_item "B) Back"; menu_bot
+      menu_item "1) Device Setting"; menu_item "2) Lock By Mac (every change needs PIN)"; menu_item "3) Self-Test"; menu_item "4) Panel Control"; menu_item "5) Theme setting"; menu_item "6) Language setting"; menu_item "B) Back"; menu_bot
       printf "Your choice: "; read _es
-      case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; b|B) return 0 ;; *) wrong_choice ;; esac
+      case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; 3) self_test ;; 4) web_control_menu ;; 5) theme_setting_menu ;; 6) panel_lang_menu ;; b|B) return 0 ;; *) wrong_choice ;; esac
     done
   fi
   while true; do show_banner; menu_top; menu_head "U-Script Setting"; menu_sep
-    menu_item "1) Device Setting"; menu_item "2) Lock By Mac"; menu_item "3) Owner PIN"; menu_item "M) Main Menu"; menu_bot
+    menu_item "1) Device Setting"; menu_item "2) Lock By Mac"; menu_item "3) Owner PIN"; menu_item "4) Self-Test"; menu_item "5) Panel Control"; menu_item "6) Theme setting"; menu_item "7) Language setting"; menu_item "M) Main Menu"; menu_bot
     printf "Your choice: "; read _es
-    case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; 3) owner_pin_menu ;; m|M) return 0 ;; *) wrong_choice ;; esac
+    case "$_es" in 1) device_setting_menu ;; 2) lock_mac_menu ;; 3) owner_pin_menu ;; 4) self_test ;; 5) web_control_menu ;; 6) theme_setting_menu ;; 7) panel_lang_menu ;; m|M) return 0 ;; *) wrong_choice ;; esac
+  done
+}
+# --- U-Panel Setting helpers (terminal mirrors WebUI /setting) ---
+# Numbered picker: $1=title $2=word list $3=setter fn $4=current value
+pick_setting() {
+  while true; do show_banner; menu_top; menu_head "$1"; menu_sep
+    echo "  Current: ${4:-<default>}"
+    _i=0; for _w in $2; do _i=$((_i+1)); menu_item "$_i) $_w"; done
+    menu_item "B) Back"; menu_bot
+    printf "Your choice: "; read _pk || return 0
+    case "$_pk" in b|B) return 0 ;; esac
+    case "$_pk" in *[!0-9]*|"") wrong_choice; continue ;; esac
+    _i=0; _sel=""; for _w in $2; do _i=$((_i+1)); [ "$_i" = "$_pk" ] && _sel="$_w"; done
+    [ -z "$_sel" ] && { wrong_choice; continue; }
+    "$3" "$_sel"; printf "Press ENTER... "; read _b; return 0
+  done
+}
+theme_setting_menu() {
+  while true; do show_banner; menu_top; menu_head "Theme setting"; menu_sep
+    echo "  Terminal: Style=$UI_STYLE / Color=$UI_COLOR"
+    echo "  Panel: Shape=$(grep -h PANEL_SHAPE= /etc/u-panel-panel-shape.conf 2>/dev/null | cut -d= -f2) / Font=$(grep -h PANEL_FONT= /etc/u-panel-web-font.conf 2>/dev/null | cut -d= -f2) / Layout=$(grep -h MENU_LAYOUT= /etc/u-panel-menu-layout.conf 2>/dev/null | cut -d= -f2)"
+    menu_item "1) Terminal UI Style"; menu_item "2) Terminal UI Color"; menu_item "3) Panel Shape"; menu_item "4) Panel Font"; menu_item "5) Panel Menu Layout"; menu_item "B) Back"; menu_bot
+    printf "Your choice: "; read _th || return 0
+    case "$_th" in
+      1) ui_style_menu ;;
+      2) ui_color_menu ;;
+      3) pick_setting "Panel Shape" "rounded soft pill square compact slim arch hexagon leaf blob ticket shield" panel_shape_set "$(grep -h PANEL_SHAPE= /etc/u-panel-panel-shape.conf 2>/dev/null | cut -d= -f2)" ;;
+      4) pick_setting "Panel Font" "default system mono poppins montserrat inter playfair roboto cairo amiri tajawal almarai notokufi ibmplexar reemkufi lora merriweather cormorant sourceserif quicksand" panel_font_set "$(grep -h PANEL_FONT= /etc/u-panel-web-font.conf 2>/dev/null | cut -d= -f2)" ;;
+      5) pick_setting "Panel Menu Layout" "grid2 list compact tiles sidebar featured circles9 pills cards mini split cover bento masonry stack zigzag centerstage duo" menu_layout_set "$(grep -h MENU_LAYOUT= /etc/u-panel-menu-layout.conf 2>/dev/null | cut -d= -f2)" ;;
+      b|B) return 0 ;; *) wrong_choice ;; esac
   done
 }
 # ================= END V4.0 LOCK ENGINE =================
@@ -847,7 +877,7 @@ detect_image() {
     *openesi*) echo "OpenESI"; return 0 ;;
     *dreamos*|*dreambox*os*|*dream*os*) echo "DreamOS"; return 0 ;;
     *dreambox*) echo "DreamOS"; return 0 ;;
-    *) echo "[WARN] Unknown image - please choose:" >&2; echo "1) OpenATV  2) OpenPLi  3) OpenViX  4) OpenBH  5) OpenSPA  6) PurE2  7) TeamBlue  8) Egami" >&2; printf "Your choice [1]: " >&2; read _ic < /dev/tty 2>/dev/null || read _ic; case "$_ic" in 2) echo "OpenPLi (PLi)" ;; 3) echo "OpenViX (VIX)" ;; 4) echo "OpenBH (BH)" ;; 5) echo "OpenSPA (SPA)" ;; 6) echo "PurE2 (PUR)" ;; 7) echo "TeamBlue (TeamBlue)" ;; 8) echo "Egami" ;; *) echo "OpenATV (ATV)" ;; esac ;;
+    *) echo "[WARN] Unknown image - please choose:" >&2; echo "1) OpenATV  2) OpenPLi  3) OpenViX  4) OpenBH  5) OpenSPA  6) PurE2  7) TeamBlue  8) Egami" >&2; printf "Your choice [1]: " >&2; read _ic < /dev/tty 2>/dev/null || _ic=1; # V4.7 DISPATCH: NEVER fall back to stdin here - detect_image runs top-level BEFORE the dispatch, so a stdin read here would eat a WebUI job's first input line (and block if stdin is a pipe). No tty = default OpenATV. case "$_ic" in 2) echo "OpenPLi (PLi)" ;; 3) echo "OpenViX (VIX)" ;; 4) echo "OpenBH (BH)" ;; 5) echo "OpenSPA (SPA)" ;; 6) echo "PurE2 (PUR)" ;; 7) echo "TeamBlue (TeamBlue)" ;; 8) echo "Egami" ;; *) echo "OpenATV (ATV)" ;; esac ;;
   esac
 }
 # V22.7: DreamOS = apt/dpkg image (no opkg). Detect from IMAGE, /etc files, or apt present + opkg absent.
@@ -1240,16 +1270,27 @@ offline_install_pkg() {
   echo "  [OFFLINE] Installing from cache: $_F"; opkg install --force-reinstall --force-depends "$_F" 2>&1 | tail -n 2; return 0
 }
 
+upanel_verify_pkg() { # $1=package - verify it is REALLY installed (opkg status / dpkg), not just rc=0 from opkg install
+  if is_installed "$1"; then echo "  [VERIFY-OK] $1 installed"; return 0; fi
+  echo "  [VERIFY-FAIL] $1 NOT installed - feed/cache install did not stick"; return 1; }
+upanel_verify_plugin() { # $1=plugin name - verify it landed (Extensions dir / skin dir / opkg entry), names compared with punctuation stripped
+  _VP="$1"; _VP_KEY=$(echo "$_VP" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
+  for _VP_D in $(ls /usr/lib/enigma2/python/Plugins/Extensions/ 2>/dev/null); do _VP_DK=$(echo "$_VP_D" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9'); case "$_VP_KEY" in "$_VP_DK"*) echo "  [VERIFY-OK] $1 installed (Extensions/$_VP_D)"; return 0;; esac; case "$_VP_DK" in "$_VP_KEY"*) echo "  [VERIFY-OK] $1 installed (Extensions/$_VP_D)"; return 0;; esac; done
+  for _VP_D in $(ls /usr/share/enigma2/ 2>/dev/null); do _VP_DK=$(echo "$_VP_D" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9'); case "$_VP_KEY" in "$_VP_DK"*) echo "  [VERIFY-OK] $1 installed (skin $_VP_D)"; return 0;; esac; case "$_VP_DK" in "$_VP_KEY"*) echo "  [VERIFY-OK] $1 installed (skin $_VP_D)"; return 0;; esac; done
+  if opkg list-installed 2>/dev/null | grep -qi -F "$_VP"; then echo "  [VERIFY-OK] $1 installed (opkg)"; return 0; fi
+  if opkg list-installed 2>/dev/null | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9\n' | grep -q -F "$_VP_KEY"; then echo "  [VERIFY-OK] $1 installed (opkg, stripped)"; return 0; fi
+  echo "  [VERIFY-FAIL] $1 NOT installed - installer ran but nothing landed"; return 1; }
 install_packages() {
   setup_reboot_guard "Packages"
+  _PKG_FAIL=""
   line; info "Installing Packages..."
   echo "[Packages] Python: $PYTHON_V - Image: $IMAGE"
   if offline_is_on; then
     echo "[OFFLINE] Packages - NO opkg update, NO feed - installing ONLY from offline-cache/*.ipk"
     for PACKAGE in $PACKAGESPY3; do
-      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; fi
+      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; upanel_verify_pkg "$PACKAGE" || _PKG_FAIL="$_PKG_FAIL $PACKAGE"; fi
     done
-    sync; ok "Packages (OFFLINE) Done - cached only, no net - No Reboot"; return 0
+    sync; [ -n "$_PKG_FAIL" ] && echo "[VERIFY] FAILED packages:$_PKG_FAIL"; ok "Packages (OFFLINE) Done - cached only, no net - No Reboot"; return 0
   fi
   # V23.0 CACHE-DIAG-FIX: (1) BusyBox od -A unsupported -> python3 magic check, (2) opkg files on OpenATV has NO leading space -> parse ^/ lines, (3) FootOnSat via secure_fetch 3 tries + curl fallback, (4) cache logs opkg update rc + one sample download error.
 # V22.9 NO-BACKUP-SUBMENU: Backup submenu removed. Main menu: 5) Backup Ur Data (= old All), 6) Backup Ur Files (= files only). Renumbered 7-12.
@@ -1266,16 +1307,16 @@ install_packages() {
   if [ "$_PKG_ONLINE" != "1" ]; then
     echo "[SMART-FALLBACK] Packages - opkg update FAILED (no net / feed down) - continuing from offline-cache/*.ipk"
     for PACKAGE in $PACKAGESPY3; do
-      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; fi
+      if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else offline_install_pkg "$PACKAGE" || true; upanel_verify_pkg "$PACKAGE" || _PKG_FAIL="$_PKG_FAIL $PACKAGE"; fi
     done
-    sync; ok "Packages (SMART-FALLBACK, cache) Done - No Reboot"; return 0
+    sync; [ -n "$_PKG_FAIL" ] && echo "[VERIFY] FAILED packages:$_PKG_FAIL"; ok "Packages (SMART-FALLBACK, cache) Done - No Reboot"; return 0
   fi
   echo "Python3 image - Using PACKAGESPY3 (V20: PY2 branch removed - PY2 exits at startup)"
   for PACKAGE in $PACKAGESPY3; do
-    if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else echo "Installing package $PACKAGE..."; opkg_with_retry "$PACKAGE" || { echo "  [SMART-FALLBACK] $PACKAGE feed install failed - trying cache"; offline_install_pkg "$PACKAGE" || true; }; echo "Done: $PACKAGE"; fi
+    if is_installed "$PACKAGE"; then echo "Package $PACKAGE already installed, skipping..."; else echo "Installing package $PACKAGE..."; opkg_with_retry "$PACKAGE" || { echo "  [SMART-FALLBACK] $PACKAGE feed install failed - trying cache"; offline_install_pkg "$PACKAGE" || true; }; upanel_verify_pkg "$PACKAGE" || _PKG_FAIL="$_PKG_FAIL $PACKAGE"; echo "Done: $PACKAGE"; fi
   done
   sync
-  ok "Packages Installed - No Reboot"
+  [ -n "$_PKG_FAIL" ] && echo "[VERIFY] FAILED packages:$_PKG_FAIL"; ok "Packages Installed - No Reboot"
 }
 PLUGINS="MyStreamer LukaConnect Novaler-Downloader AJPanel SubsSupport SubsSupportPro EmuInstaller IPAudioPro Epg-plugin CustomChannelSelection Crashlogviewer Cacheflush Bitrate AutoZap-Recovery ArabicSavior SimplySports Buttonpatcher FootOnSat LukaTV NovalerStore IPAudioPlus Aglare RaedQuickSignal NewVirtualKeyBoard AutoBiss auto-dcw-key-add FuryBiss HisnMuslim Netusagepro Quran Myhits Oscam-by-LinuxSat AutoSub SubExtractorLite FurySkin LukaATV-Skin JediMakerXtream EnigmaPlay-Repo Chromium Novaler-Multiboot MohamedStore ServerColoring-Fury Sherlockmod BouquetMakerXtream NeoBoot-Fury FuryCaster audioselectionpatcher EPGTranslator"
 CAT_STREAMING="1 2 16 18 19 31 37 39 44 46"
@@ -1300,19 +1341,27 @@ toggle_plugin() {
   if is_selected $N; then NEW=""; for x in $SELECTED_ALL; do [ "$x" != "$N" ] && NEW="$NEW $x"; done; SELECTED_ALL=$(echo $NEW); echo "[-] Removed: [$N] $NAME"; else SELECTED_ALL="$SELECTED_ALL $N"; SELECTED_ALL=$(echo $SELECTED_ALL); echo "[+] Added: [$N] $NAME"; fi
 }
 show_basket() { if [ -z "$SELECTED_ALL" ]; then echo "Basket: Empty"; else echo "Basket: $(echo $SELECTED_ALL | wc -w) plugins - $SELECTED_ALL"; fi; }
-install_plugin_by_num() { log_msg "Install plugin num $1";
+epgtranslator_install() {
+  # V4.10: the old arm used a literal XXXX version in the URL (always 404). Discover the real .ipk name from the repo listing.
+  _EIPK=""
+  if secure_fetch "https://api.github.com/repos/ah40mee-blip/AllScript-Universal/contents/main" "/tmp/epgtr_api.json" "epgtranslator-api" ""; then _EIPK=$(grep -o -i '"name": *"[^"]*epgtranslator[^"]*\.ipk"' /tmp/epgtr_api.json 2>/dev/null | head -1 | cut -d'"' -f4); fi
+  rm -f /tmp/epgtr_api.json
+  if [ -n "$_EIPK" ]; then echo "  [EPGTranslator] found ipk in repo: $_EIPK"; secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/$_EIPK" "/tmp/$_EIPK" "$_EIPK" && opkg install "/tmp/$_EIPK" && rm -f "/tmp/$_EIPK" && return 0; echo "  [EPGTranslator] download/install of $_EIPK failed"; return 1; fi
+  echo "  [EPGTranslator] could not discover ipk name from repo listing - no install attempted (old XXXX URL was always 404)"; return 1; }
+install_plugin_by_num() { log_msg "Install plugin num $1"; _PI_SKIPPED=0; _PI_LAST_RC=0;
   setup_reboot_guard "Plugin $1"
   N=$1; NAME=$(echo "$PLUGINS" | cut -d' ' -f$N)
   case "$NAME" in
-    NeoBoot-Fury) if ! is_vuplus; then echo "[$N] $NAME Skipped - NeoBoot is Vu+ only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
-    Novaler-Multiboot) if ! is_multiboot_device; then echo "[$N] $NAME Skipped - Novaler-Multiboot is Novaler/Zgemma/Octagon only (this box: $BOX / $FULL_MACHINE)"; return 0; fi ;;
-    Novaler-Downloader|NovalerStore|IPAudioPlus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; return 0; fi ;;
+    NeoBoot-Fury) if ! is_vuplus; then echo "[$N] $NAME Skipped - NeoBoot is Vu+ only (this box: $BOX / $FULL_MACHINE)"; _PI_SKIPPED=1; return 0; fi ;;
+    Novaler-Multiboot) if ! is_multiboot_device; then echo "[$N] $NAME Skipped - Novaler-Multiboot is Novaler/Zgemma/Octagon only (this box: $BOX / $FULL_MACHINE)"; _PI_SKIPPED=1; return 0; fi ;;
+    Novaler-Downloader|NovalerStore|IPAudioPlus) if ! is_novaler; then echo "[$N] $NAME Skipped - Not Novaler"; _PI_SKIPPED=1; return 0; fi ;;
   esac
   [ "$NAME" = "Aglare" ] && NAME="$AGLARE"
   echo "------------------------------------------------------------"
+  _PI_HAS_INSTALLER=1
   echo "[$N/47] Installing $NAME... - Reboot Guard V4 ON"
   echo "------------------------------------------------------------"
-  case "$NAME" in
+  _PI_TRY=0; _PI_RUN_RC=1; while [ "$_PI_TRY" -lt 2 ] && [ "$_PI_RUN_RC" != "0" ]; do _PI_TRY=$((_PI_TRY+1)); _PI_HAS_INSTALLER=1; [ "$_PI_TRY" -gt 1 ] && echo "[$N/47] $NAME RETRY $_PI_TRY/2 - installer/verify failed last try, trying again..."; sleep 2; case "$NAME" in
     MyStreamer) secure_run "https://raw.githubusercontent.com/popking159/MyStreamer/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     LukaConnect) secure_run "https://raw.githubusercontent.com/popking159/LukaConnect/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     Novaler-Downloader) secure_run "https://raw.githubusercontent.com/popking159/novalerdownloader/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
@@ -1328,7 +1377,7 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     Bitrate) secure_run "https://raw.githubusercontent.com/emilnabil/download-plugins/refs/heads/main/bitrate/bitrate.sh" "bitrate.sh" ;;
     AutoZap-Recovery) secure_run "https://raw.githubusercontent.com/HBK2010/-AutoZap-Recovery-by-Ahmad-Alamri/main/installer.sh" "installer.sh" ;;
     ArabicSavior) secure_run "https://raw.githubusercontent.com/popking159/ArabicSavior/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    SimplySports) cd /usr/lib/enigma2/python/Plugins/Extensions && rm -rf SimplySports && secure_fetch_file "https://github.com/Ahmed-Mohammed-Abbas/SimplySports/archive/refs/heads/main.zip" "SimplySports.zip" "SimplySports.zip" && unzip -o SimplySports.zip && mv SimplySports-main SimplySports && rm -f SimplySports.zip; cd / ;;
+    SimplySports) cd /tmp && rm -rf SimplySports-main SimplySports.zip && secure_fetch_file "https://github.com/Ahmed-Mohammed-Abbas/SimplySports/archive/refs/heads/main.zip" "SimplySports.zip" "SimplySports.zip" && unzip -o SimplySports.zip && rm -rf /usr/lib/enigma2/python/Plugins/Extensions/SimplySports && mv SimplySports-main /usr/lib/enigma2/python/Plugins/Extensions/SimplySports && rm -f SimplySports.zip; cd / ;;
     Buttonpatcher) secure_run "https://raw.githubusercontent.com/popking159/buttonpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
     FootOnSat) secure_run "https://dreambox4u.com/emilnabil237/plugins/FootOnsat/installer.sh" "installer.sh" ;;
     LukaTV) secure_run "https://raw.githubusercontent.com/popking159/LukaTV/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
@@ -1361,9 +1410,12 @@ install_plugin_by_num() { log_msg "Install plugin num $1";
     NeoBoot-Fury) secure_run "https://raw.githubusercontent.com/islam-2412/neoboot/refs/heads/main/fury/installer.sh" "installer.sh" ;;
     FuryCaster) secure_run "https://raw.githubusercontent.com/islam-2412/FuryCaster/refs/heads/main/fury/installer.sh" "installer.sh" ;;
     audioselectionpatcher) secure_run "https://raw.githubusercontent.com/popking159/audioselectionpatcher/refs/heads/main/myinstaller.sh" "myinstaller.sh" ;;
-    EPGTranslator) secure_fetch_file "https://raw.githubusercontent.com/ah40mee-blip/AllScript-Universal/main/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" "/tmp/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" "enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" && opkg install "/tmp/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" && rm -f "/tmp/enigma2-plugin-extensions-epgtranslator_XXXX_all.ipk" ;;
-    *) echo "[$N/47] $NAME - No direct installer - Skipped" ;;
+    EPGTranslator) epgtranslator_install ;;
+    *) _PI_HAS_INSTALLER=0; echo "[$N/47] $NAME - No direct installer - Skipped" ;;
   esac
+  _PI_RUN_RC=$?; if [ "$_PI_HAS_INSTALLER" = "1" ]; then upanel_verify_plugin "$NAME" || { echo "[$N/47] $NAME VERIFY-FAILED - see [VERIFY-FAIL] above"; _PI_RUN_RC=1; }; fi
+  [ "$_PI_RUN_RC" != "0" ] && sleep 5; done
+  _PI_LAST_RC=$_PI_RUN_RC
   echo "[$N/47] $NAME Done - No Reboot"
 }
 uninstall_plugin_by_num() {
@@ -1454,8 +1506,11 @@ update_installed_plugins() {
     esac
   done
 }
-install_all_plugins() { i=1; for p in $PLUGINS; do install_plugin_by_num $i; i=$((i+1)); done; }
-install_selected_basket() { if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected"; return 0; fi; for n in $SELECTED_ALL; do install_plugin_by_num $n; done; }
+_plugin_name() { echo "$PLUGINS" | cut -d' ' -f$1; }
+_plugins_second_pass() { [ -z "$_PLUGIN_FAIL" ] && return 0; echo "===== PASS 2: retrying failed plugins:$_PLUGIN_FAIL ====="; _RETRY="$_PLUGIN_FAIL"; _PLUGIN_FAIL=""; for n in $_RETRY; do _PI_SKIPPED=0; install_plugin_by_num $n; if [ "$_PI_SKIPPED" = "1" ]; then _PLUGIN_SKIP="$_PLUGIN_SKIP $n"; elif [ "$_PI_LAST_RC" = "0" ]; then _PLUGIN_OK="$_PLUGIN_OK $n"; else _PLUGIN_FAIL="$_PLUGIN_FAIL $n"; fi; done; }
+_plugins_summary() { echo "===== PLUGINS SUMMARY ====="; echo "Installed OK:"; for n in $_PLUGIN_OK; do echo "  [OK] $n - $(_plugin_name $n)"; done; echo "Skipped (device-gated - NOT a failure):"; for n in $_PLUGIN_SKIP; do echo "  [SKIP] $n - $(_plugin_name $n)"; done; if [ -n "$_PLUGIN_FAIL" ]; then echo "STILL FAILED after all retries:"; for n in $_PLUGIN_FAIL; do echo "  [FAIL] $n - $(_plugin_name $n) - see [RUN-FAIL]/[HASH-FAIL]/[FETCH-FAIL] above for this plugin"; done; else echo "ALL PLUGINS INSTALLED (except device-gated skips)"; fi; }
+install_all_plugins() { _PLUGIN_FAIL=""; _PLUGIN_SKIP=""; _PLUGIN_OK=""; export U_PANEL_AUTO_REPIN=1; echo "[PLUGINS] Bulk install: AUTO_REPIN ON - a changed installer will be re-pinned (you started this install)"; i=1; for p in $PLUGINS; do _PI_SKIPPED=0; install_plugin_by_num $i; if [ "$_PI_SKIPPED" = "1" ]; then _PLUGIN_SKIP="$_PLUGIN_SKIP $i"; elif [ "$_PI_LAST_RC" = "0" ]; then _PLUGIN_OK="$_PLUGIN_OK $i"; else _PLUGIN_FAIL="$_PLUGIN_FAIL $i"; fi; i=$((i+1)); done; _plugins_second_pass; unset U_PANEL_AUTO_REPIN; _plugins_summary; }
+install_selected_basket() { if [ -z "$SELECTED_ALL" ]; then echo "No Plugins Selected"; return 0; fi; _PLUGIN_FAIL=""; _PLUGIN_SKIP=""; _PLUGIN_OK=""; export U_PANEL_AUTO_REPIN=1; echo "[PLUGINS] Basket install: AUTO_REPIN ON - a changed installer will be re-pinned (you started this install)"; for n in $SELECTED_ALL; do _PI_SKIPPED=0; install_plugin_by_num $n; if [ "$_PI_SKIPPED" = "1" ]; then _PLUGIN_SKIP="$_PLUGIN_SKIP $n"; elif [ "$_PI_LAST_RC" = "0" ]; then _PLUGIN_OK="$_PLUGIN_OK $n"; else _PLUGIN_FAIL="$_PLUGIN_FAIL $n"; fi; done; _plugins_second_pass; unset U_PANEL_AUTO_REPIN; _plugins_summary; }
 show_category_menu() {
   CAT_LIST="$1"; CAT_TITLE="$2"
   while true; do
@@ -2275,7 +2330,8 @@ show_summary() { line; echo "Summary - U-Script V20"; echo "Box: $BOX | Image: $
 
 
 
-show_banner; echo ""; echo "Box: $BOX"; echo "Image: $IMAGE"; echo "Python: $PYTHON_V - Folder Python: $PY_MM"; echo "Aglare: $AGLARE"; echo "Backup Group: $BK"; echo "Backup Folder: $BKDIR"; echo "Reboot Guard: V4 ON"; echo ""; line; echo "Press ENTER To Continue  |  Press e to End"; line; printf "Your choice: "; read _start; [ "$_start" = "e" ] && exit 0
+show_banner; echo ""; echo "Box: $BOX"; echo "Image: $IMAGE"; echo "Python: $PYTHON_V - Folder Python: $PY_MM"; echo "Aglare: $AGLARE"; echo "Backup Group: $BK"; echo "Backup Folder: $BKDIR"; echo "Reboot Guard: V4 ON"; echo ""; line; # V4.7 DISPATCH: the prompt below used to run on EVERY invocation - including sh SCRIPT --web-* jobs - and its read ATE the first stdin line of the job (the flash job input starts with an empty line, so the slot prompt then read the WRONG line). Interactive only now: no args = terminal, args = job.
+if [ "$#" = "0" ]; then echo "Press ENTER To Continue  |  Press e to End"; line; printf "Your choice: "; read _start; [ "$_start" = "e" ] && exit 0; fi
 
 # --- PERSONAL WRAPPERS - reuse original functions verbatim ---
 personal_setup() {
@@ -5674,10 +5730,6 @@ UI_TEXT = {
   "Back to Panel Menu": ("Back to Expert Menu", "رجوع لقائمة الخبراء", "Retour au menu Expert"),
   "Build With Basics": ("Build With Basics", "بناء بالأساسيات", "Construction avec les bases"),
   "Remote Control Settings": ("Remote Control Settings", "إعدادات الريموت", "Paramètres de la télécommande"),
-  "Fix NVKB typing": ("Fix NVKB typing", "إصلاح الكتابة في NVKB", "Corriger la saisie NVKB"),
-  "NVKB typing fix applied - Restart Enigma to activate it": ("NVKB typing fix applied - Restart Enigma to activate it", "تم إصلاح الكتابة في NVKB - اعمل Restart Enigma للتفعيل", "Correctif saisie NVKB appliqué - redémarrez Enigma pour l'activer"),
-  "NVKB typing fix: applied": ("NVKB typing fix: applied", "إصلاح كتابة NVKB: مفعّل", "Correctif saisie NVKB : appliqué"),
-  "NVKB typing fix: NOT applied": ("NVKB typing fix: NOT applied", "إصلاح كتابة NVKB: مش مفعّل - دوس Fix NVKB typing", "Correctif saisie NVKB : NON appliqué"),
   "Re-apply Remote Settings": ("Re-apply Remote Settings", "إعادة تطبيق إعدادات الريموت", "Réappliquer les paramètres"),
   "Restart Enigma": ("Restart Enigma", "ريستارت إنجما", "Redémarrer Enigma"),
   "Remote Profile": ("Remote Profile", "بروفايل الريموت", "Profil de télécommande"),
@@ -6411,7 +6463,7 @@ UI_TEXT.update({
   "Back to Multiboot Manager": ("Back to Multiboot Manager", "العودة لمدير المالتي بوت", "Retour au gestionnaire Multiboot"),
   "Back to slots": ("Back to slots", "العودة للسلوتات", "Retour aux slots"),
   "Slot 5 is protected": ("Slot 5 is protected", "السلوت 5 محمي", "Le slot 5 est protégé"),
-  "SLOT 5 is the hidden internal Enigma/Android switcher, not an image slot. External slots start at 6 - your old Slot 5 image is now Slot 6. Reformat with Disk Slots Formatting if the card still uses the old layout.": ("SLOT 5 is the hidden internal Enigma/Android switcher, not an image slot. External slots start at 6 - your old Slot 5 image is now Slot 6. Reformat with Disk Slots Formatting if the card still uses the old layout.", "السلوت 5 هو محوّل داخلي مخفي بين إنيجما وأندرويد، مش سلوت صورة. السلوتات الخارجية بتبدأ من 6 - صورة السلوت 5 القديمة بقت السلوت 6. أعد التنسيق من تهيئة سلوتات القرص لو الكارت لسه على التقسيم القديم.", "Le slot 5 est le sélecteur interne caché Enigma/Android, pas un slot d'image. Les slots externes commencent à 6 - votre ancienne image du slot 5 est maintenant le slot 6. Reformatez avec Formatage des slots du disque si la carte utilise encore l'ancien partitionnement."),
+  "SLOT 5 is the hidden internal Enigma/Android switcher, not an image slot. External slots start at 6 (SD) / 16 (HDD) - your old Slot 5 image is now Slot 6 (SD). Reformat with Disk Slots Formatting if the card still uses the old layout.": ("SLOT 5 is the hidden internal Enigma/Android switcher, not an image slot. External slots start at 6 (SD) / 16 (HDD) - your old Slot 5 image is now Slot 6 (SD). Reformat with Disk Slots Formatting if the card still uses the old layout.", "السلوت 5 هو محوّل داخلي مخفي بين إنيجما وأندرويد، مش سلوت صورة. السلوتات الخارجية بتبدأ من 6 (كارت) / 16 (هارد) - صورة السلوت 5 القديمة بقت السلوت 6 (كارت). أعد التنسيق من تهيئة سلوتات القرص لو الكارت لسه على التقسيم القديم.", "Le slot 5 est le sélecteur interne caché Enigma/Android, pas un slot d'image. Les slots externes commencent à 6 (SD) / 16 (HDD) - votre ancienne image du slot 5 est maintenant le slot 6 (SD). Reformatez avec Formatage des slots du disque si la carte utilise encore l'ancien partitionnement."),
   "Bad slot": ("Bad slot", "سلوت غير صحيح", "Mauvais slot"),
   "Pick a real slot - not the one you are running on.": ("Pick a real slot - not the one you are running on.", "اختار سلوت حقيقي - مش اللي انت شغال عليه.", "Choisissez un vrai slot - pas celui sur lequel vous tournez."),
   "Switch Slot + Reboot": ("Switch Slot + Reboot", "التبديل لسلوت + إعادة تشغيل", "Basculer de slot + Redémarrer"),
@@ -8060,48 +8112,6 @@ def _kbd_send_char(_ch, _lay="gb"):
         if not _kbd_press(_KBD_KEYCODES[_kn], _sh, _ag): return False
     return True
 
-def _nvkb_rc(_code):
-    # One remote-control key press through OpenWebif (numeric Linux key code).
-    import urllib.request as _u
-    for _url in ("http://127.0.0.1/web/remotecontrol?command=" + str(_code), "http://127.0.0.1/api/remotecontrol?command=" + str(_code)):
-        try:
-            with _u.urlopen(_url, timeout=5) as _r:
-                if _r.status in (200, 204): return True
-        except Exception: pass
-    return False
-
-def _kbd_send_nvkb(_ch, _lay="gb"):
-    # V6.113 FINAL: NVKB mode sends ONLY via OpenWebif remotecontrol
-    # (the remote path - the same path the panel remote uses). uinput is
-    # NOT used here: a uinput write "succeeds" even when Enigma never
-    # opened the device (it is created after Enigma started), so the char
-    # died silently AND the old RC fallback below it never ran. With the
-    # InputAsciiActions/gotAsciiCode keymap entries (Fix NVKB typing +
-    # Restart Enigma once) NVKB reads the remote-sent key.
-    _special = {"__BS__": 14, "__ENTER__": 28, "__LEFT__": 105, "__RIGHT__": 106, "__SPACE__": 57, "__TAB__": 15}
-    if _ch in _special: return _nvkb_rc(_special[_ch])
-    if _ch == " ": return _nvkb_rc(57)
-    _presses = _kbd_resolve(_ch, _lay)
-    if _presses is None:
-        if _ch in _KBD_AR:
-            _kn, _sh = _KBD_AR[_ch]; _presses = [(_kn, _sh, False)]
-        elif len(_ch) == 1 and _ch.isupper() and _ch.lower() in _KBD_KEYCODES:
-            _presses = [(_ch.lower(), True, False)]
-        elif _ch in _KBD_KEYCODES:
-            _presses = [(_ch, False, False)]
-        elif _ch in _KBD_SYM:
-            _kn, _sh = _KBD_SYM[_ch]; _presses = [(_kn, _sh, False)]
-        else:
-            return False
-    for _kn, _sh, _ag in _presses:
-        if _ag and not _nvkb_rc(100): return False
-        if _sh and not _nvkb_rc(42): return False
-        if not _nvkb_rc(_KBD_KEYCODES[_kn]): return False
-        if _sh and not _nvkb_rc(42): return False
-        if _ag and not _nvkb_rc(100): return False
-    return True
-
-
 ALERTS_FILE = os.environ.get("U_PANEL_ALERTS_FILE", "/etc/u-panel-epg-alerts.conf")
 
 def epg_fetch(ref, start, end):
@@ -8877,16 +8887,16 @@ class H(BaseHTTPRequestHandler):
             cs = current_slot(); slot = (q.get("slot") or [""])[0]; typed = (q.get("typed") or [""])[0]
             if not slot or typed.strip().upper() != "FLASH":
                 opts = ""
-                # V6.111: offer ALL slots 1-35 (SD 6-35 / HDD 6-35). multiboot_slots()
+                # V6.111: offer ALL slots 1-40 (SD/HDD 6..40 OLD). multiboot_slots()
                 # only lists slots that already have a STARTUP/label, so HDD slots you
                 # just partitioned were invisible and could never be picked.
-                for n in sorted(set(multiboot_slots()) | set(range(1, 36))):
+                for n in sorted(set(multiboot_slots()) | set(range(1, 41))):
                     if n == 5: opts += "<option value='5' disabled>SLOT 5 (hidden switcher - cannot flash)</option>"
                     elif str(n) == cs: opts += "<option value='%d' disabled>SLOT %d (running - cannot flash)</option>" % (n, n)
                     else: opts += "<option value='%d'>SLOT %d</option>" % (n, n)
                 body = "<h1>Flash Image to Slot</h1><div class='card'><b>%s</b><br><span class='small'>Current slot: %s - it cannot be flashed. The target slot will be ERASED completely.</span></div><form method='get' action='/images/flash'><input type='hidden' name='path' value='%s'><label class='small'>Target slot:</label><select name='slot' style='width:100%%;padding:14px;font-size:18px'>%s</select><label class='small'>Type FLASH to confirm:</label><input name='typed' placeholder='FLASH'><button class='danger'>FLASH NOW</button></form><a href='/images'>Cancel</a>" % (html.escape(ap), html.escape(cs), html.escape(ap), opts)
                 self.send_html(body); return
-            if slot == cs or not slot.isdigit() or not (1 <= int(slot) <= 35) or int(slot) == 5:
+            if slot == cs or not slot.isdigit() or not (1 <= int(slot) <= 40) or int(slot) == 5:
                 self.send_html("<h1>Bad slot</h1><a href='/images'>Back</a>", code=400); return
             jid = uuid.uuid4().hex[:8]
             JOBS[jid] = {"action": "flash-image", "kind": "flash", "flash_path": ap, "input": "\n%s\nFLASH\nn\n\n\n" % slot, "status": "starting", "output": "", "started": ""}
@@ -9962,7 +9972,7 @@ class H(BaseHTTPRequestHandler):
             import re as _re
             if not _re.match(r"^[A-Za-z0-9._+-]+$", pkg or ""): self.send_html("<h1>Bad package name</h1><a href='/plugins'>Back</a>", code=400); return
             jid = uuid.uuid4().hex[:8]
-            JOBS[jid] = {"action": "plugin-install", "kind": "shell", "shell": "opkg update; opkg install " + pkg, "status": "starting", "output": "", "started": ""}
+            JOBS[jid] = {"action": "plugin-install", "kind": "shell", "shell": "opkg update; opkg install " + pkg + "; if opkg list-installed " + pkg + " | grep -q .; then echo '[VERIFY-OK] ' + pkg + ' installed'; else echo '[VERIFY-FAIL] ' + pkg + ' NOT installed - check feed'; fi", "status": "starting", "output": "", "started": ""}
             threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
             self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
         if u.path == "/plugins/install-cmd":
@@ -10056,23 +10066,8 @@ class H(BaseHTTPRequestHandler):
                    "</style>") + "<style>.remotebox{background:#000000;border:1px solid rgba(255,255,255,.12);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}.remotebox .rgrid{gap:2px}.remotebox .rbtn{background:linear-gradient(180deg,#2a2a2a,#000000);border:1px solid rgba(255,255,255,.35);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -6px 10px rgba(0,0,0,.55),0 0 10px rgba(255,255,255,.10);color:#fff;font-weight:700;text-align:center;justify-content:center}.remotebox .rbtn::after{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));border-radius:24px 24px 0 0;pointer-events:none;z-index:0}.remotebox .c-ok{background:linear-gradient(180deg,#3a3a3a,#0a0a0a);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.14),0 0 12px rgba(255,255,255,.12)}.kbd-display{min-height:44px;padding:10px 12px;margin-bottom:6px;background:#000000;border:none;border-bottom:1px solid rgba(255,255,255,.12);border-radius:12px 12px 0 0;font-size:19px;word-break:break-all;white-space:pre-wrap;color:#fff}.kbd-note{font-size:12px;color:#ccc;margin:4px 2px 6px;line-height:1.5}button.rbtn{font-family:inherit;cursor:pointer}.kkey{padding:12px 1px;font-size:19px;font-weight:700}.kbgrid .rgrid{margin-top:2px !important;gap:2px !important}</style>"
             body = "<h1>Receiver Keyboard</h1>" + css + "<style>.kb-wide{margin-left:-10px;margin-right:-10px}.kb-wide .rgrid{gap:2px !important}.kb-wide .rbtn{border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -6px 10px rgba(0,0,0,.55),0 0 16px " + _glow + ",0 0 34px " + _glow + "}.kb-wide .rbtn::after{border-radius:14px 14px 0 0}.kb-wide .kkey{padding:12px 1px;font-size:19px;white-space:nowrap}.kb-wide .rckey{font-size:16px}</style>" + "<div class='remotebox kb-wide' style='margin-top:2px'>"
             body += "<div id='kbdecho' class='kbd-display' dir='auto'></div>"
-            body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا. اختار لغة الكيبورد اللي زي لغة كيبورد الرسيفر (EN-GB / EN-US / EN-AU / FR). لو الكيبورد اللي على الشاشة هو NewVirtualKeyBoard اختار وضع NewVirtualKeyBoard فوق. العربي بيكتب بس لو لغة كيبورد الرسيفر عربي.</div>"
-            _nvkb_fixed = False
-            try:
-                _km = open(REMOTE_KEYMAP_PATH).read()
-                _nvkb_fixed = ("InputAsciiActions" in _km and "gotAsciiCode" in _km)
-            except Exception:
-                _nvkb_fixed = False
-            body += "<div class='kbd-note'>" + (_tr("NVKB typing fix: applied") if _nvkb_fixed else _tr("NVKB typing fix: NOT applied")) + "</div>"
-            if not _nvkb_fixed:
-                body += "<form method='post' action='/keyboard/fix-nvkb'><button>" + _tr("Fix NVKB typing") + "</button></form>"
-            if _nvkb_fixed:
-                # V6.113: NVKB mode sends via remotecontrol - no uinput
-                # device needed. Keymap applies when Enigma starts.
-                body += "<div class='kbd-note'>وضع NVKB بيبعت عن طريق الريموت - لو الكتابة مش بتظهر دوس Restart Enigma مرة واحدة عشان الـ keymap يتطبق.</div>"
-                body += "<a href='/run?action=enigma-restart'>" + _tr("Restart Enigma") + "</a>"
+            body += "<div id='kbdstat' class='kbd-note'>افتح مربع نص على التليفزيون الاول (اي حقل كتابة)، وبعدين اكتب هنا. اختار لغة الكيبورد اللي زي لغة كيبورد الرسيفر (EN-GB / EN-US / EN-AU / FR). العربي بيكتب بس لو لغة كيبورد الرسيفر عربي.</div>"
             
-            body += "<div class='rgrid' style='grid-template-columns:1fr 1fr;margin-top:2px'><button type='button' class='rbtn laybtn c-ok' id='btn-mode-stock' data-mode='stock' style='font-size:13px;padding:10px 2px'>Stock</button><button type='button' class='rbtn laybtn' id='btn-mode-nvkb' data-mode='nvkb' style='font-size:13px;padding:10px 2px'>NewVirtualKeyBoard</button></div>"
             body += "<div class='rgrid' style='grid-template-columns:repeat(4,1fr);margin-top:2px'><button type='button' class='rbtn laybtn c-ok' id='btn-gb' data-lay='gb' style='font-size:13px;padding:10px 2px'>EN-GB</button><button type='button' class='rbtn laybtn' id='btn-us' data-lay='us' style='font-size:13px;padding:10px 2px'>EN-US</button><button type='button' class='rbtn laybtn' id='btn-au' data-lay='au' style='font-size:13px;padding:10px 2px'>EN-AU</button><button type='button' class='rbtn laybtn' id='btn-fr' data-lay='fr' style='font-size:13px;padding:10px 2px'>FR</button></div>"
             body += "<div id='kb-gb' class='kbgrid'>"
             for _lay in ["gb", "us", "au"]:
@@ -10115,7 +10110,7 @@ class H(BaseHTTPRequestHandler):
             body += "<div class='rgrid' style='grid-template-columns:1fr 1fr 1fr 1fr;margin-top:2px'><button type='button' class='rbtn kkey rckey' data-rc='398' style='color:#ef5350'>RED</button><button type='button' class='rbtn kkey rckey' data-rc='399' style='color:#66bb6a'>GREEN</button><button type='button' class='rbtn kkey rckey' data-rc='400' style='color:#ffee58'>YELLOW</button><button type='button' class='rbtn kkey rckey' data-rc='401' style='color:#42a5f5'>BLUE</button></div>"
             body += "<div class='rgrid' style='grid-template-columns:1fr;margin-top:2px'><button type='button' class='rbtn kkey' data-k='__CLEAR__'>مسح الشاشة</button></div>"
             body += "</div>"
-            body += "<script>var KBCAPS=false,KBLAY='gb',KBASE='gb',KBMODE='stock';var LATIN=['gb','us','au','fr'];function setLay(l){if(l==='num'){KBLAY='num';}else{KBLAY=l;KBASE=l;}['gb','us','au','fr','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===KBLAY?'block':'none');});['btn-gb','btn-us','btn-au','btn-fr','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+KBLAY);});refreshCaps();}function refreshCaps(){document.querySelectorAll('.kkey[data-k]').forEach(function(b){var k=b.dataset.k;if(k.indexOf('__')===0)return;if(/^[a-z\u00e0-\u00ff]$/.test(k)){b.textContent=KBCAPS?k.toUpperCase():k;}});}function setMode(m){KBMODE=m;var s=document.getElementById('btn-mode-stock'),n=document.getElementById('btn-mode-nvkb');if(s)s.classList.toggle('c-ok',m==='stock');if(n)n.classList.toggle('c-ok',m==='nvkb');}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;var lay=(KBLAY==='num'?KBASE:KBLAY);if(LATIN.indexOf(KBLAY)>=0&&KBCAPS&&/^[a-zà-ÿ]$/.test(ch))ch=ch.toUpperCase();var url=(KBMODE==='nvkb'?'/keyboard/nvkb?k='+encodeURIComponent(ch)+'&lay='+lay:'/keyboard/key?k='+encodeURIComponent(ch)+'&lay='+lay);fetch(url).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.classList.contains('shiftbtn')){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);refreshCaps();return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){if(b.dataset.mode){setMode(b.dataset.mode);return;}setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});refreshCaps();fetch('/keyboard/status').then(function(r){return r.json();}).then(function(j){var s=document.getElementById('kbdstat');if(s){s.textContent=j.ready?'الكيبورد جاهز - افتح مربع نص على التليفزيون واكتب.':'الكيبورد مش جاهز - /dev/uinput مش موجود على الرسيفر.';}}).catch(function(){});</script>"
+            body += "<script>var KBCAPS=false,KBLAY='gb',KBASE='gb';var LATIN=['gb','us','au','fr'];function setLay(l){if(l==='num'){KBLAY='num';}else{KBLAY=l;KBASE=l;}['gb','us','au','fr','ar','num'].forEach(function(x){var e=document.getElementById('kb-'+x);if(e)e.style.display=(x===KBLAY?'block':'none');});['btn-gb','btn-us','btn-au','btn-fr','btn-ar','btn-num'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('c-ok',id==='btn-'+KBLAY);});refreshCaps();}function refreshCaps(){document.querySelectorAll('.kkey[data-k]').forEach(function(b){var k=b.dataset.k;if(k.indexOf('__')===0)return;if(/^[a-z\u00e0-\u00ff]$/.test(k)){b.textContent=KBCAPS?k.toUpperCase():k;}});}function sendKey(c){if(c==='__CLEAR__'){var e0=document.getElementById('kbdecho');if(e0)e0.textContent='';return;}var ch=c;var lay=(KBLAY==='num'?KBASE:KBLAY);if(LATIN.indexOf(KBLAY)>=0&&KBCAPS&&/^[a-zà-ÿ]$/.test(ch))ch=ch.toUpperCase();var url='/keyboard/key?k='+encodeURIComponent(ch)+'&lay='+lay;fetch(url).then(function(r){return r.json();}).then(function(j){if(!j.ok){var s=document.getElementById('kbdstat');if(s)s.textContent='الكيبورد مش شغال على الرسيفر - اتأكد ان /dev/uinput موجود، او اعد تشغيل انيجما.';}}).catch(function(){});var e2=document.getElementById('kbdecho');if(!e2)return;if(ch==='__BS__'){e2.textContent=e2.textContent.slice(0,-1);}else if(ch==='__ENTER__'){e2.textContent+='⏎';}else if(ch==='__SPACE__'){e2.textContent+=' ';}else if(ch.indexOf('__')!==0){e2.textContent+=ch;}}document.querySelectorAll('.kkey').forEach(function(b){b.addEventListener('click',function(){if(b.classList.contains('shiftbtn')){KBCAPS=!KBCAPS;b.classList.toggle('c-ok',KBCAPS);refreshCaps();return;}sendKey(b.dataset.k);});});document.querySelectorAll('.laybtn').forEach(function(b){b.addEventListener('click',function(){setLay(b.dataset.lay);});});document.querySelectorAll('.rckey').forEach(function(b){b.addEventListener('click',function(){fetch('/keyboard/rc?key='+b.dataset.rc).catch(function(){});});});refreshCaps();fetch('/keyboard/status').then(function(r){return r.json();}).then(function(j){var s=document.getElementById('kbdstat');if(s){s.textContent=j.ready?'الكيبورد جاهز - افتح مربع نص على التليفزيون واكتب.':'الكيبورد مش جاهز - /dev/uinput مش موجود على الرسيفر.';}}).catch(function(){});</script>"
             body += _back_link()
             self.send_html(body); return
         if u.path == "/keyboard/key":
@@ -10124,12 +10119,6 @@ class H(BaseHTTPRequestHandler):
             import json as _jk
             _b = _jk.dumps({"ok": _ok}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b))); self.end_headers(); self.wfile.write(_b); return
-        if u.path == "/keyboard/nvkb":
-            _k = (q.get("k") or [""])[0]
-            _ok = _kbd_send_nvkb(_k, (q.get("lay") or ["gb"])[0]) if _k else False
-            import json as _jk0
-            _b0 = _jk0.dumps({"ok": _ok}).encode()
-            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(_b0))); self.end_headers(); self.wfile.write(_b0); return
         if u.path == "/keyboard/rc":
             _rk = (q.get("key") or [""])[0]
             _rok = False
@@ -10293,7 +10282,7 @@ class H(BaseHTTPRequestHandler):
             if not _slots or _typed.strip().upper() != "FLASH" or len(_slots) != len(_imgs):
                 _all_imgs = image_entries()
                 _slot_opts = ""
-                for _n in sorted(set(multiboot_slots()) | set(range(1, 36))):
+                for _n in sorted(set(multiboot_slots()) | set(range(1, 41))):
                     if _n == 5: _slot_opts += "<option value='5' disabled>SLOT 5 (hidden switcher)</option>"
                     elif str(_n) == cs: _slot_opts += "<option value='%d' disabled>SLOT %d (running)</option>" % (_n, _n)
                     else: _slot_opts += "<option value='%d'>SLOT %d</option>" % (_n, _n)
@@ -10309,7 +10298,7 @@ class H(BaseHTTPRequestHandler):
             _pairs = []; _seen = set()
             for _s, _p in zip(_slots, _imgs):
                 _ap = valid_image_path(_p)
-                if not _s or not _s.isdigit() or not (1 <= int(_s) <= 35) or int(_s) == 5 or _s == cs or _s in _seen or not _ap or not os.path.exists(_ap):
+                if not _s or not _s.isdigit() or not (1 <= int(_s) <= 40) or int(_s) == 5 or _s == cs or _s in _seen or not _ap or not os.path.exists(_ap):
                     self.send_html("<h1>Bad slot or image</h1><a href='/multiboot/flash-multi'>Back</a>", code=400); return
                 _seen.add(_s); _pairs.append((_s, _ap))
             _mf = "/tmp/upanel_flash_multi_%s.txt" % uuid.uuid4().hex[:8]
@@ -10841,7 +10830,7 @@ class H(BaseHTTPRequestHandler):
                 _slot=(q.get("slot") or [""])[0]
                 _cf=(q.get("confirm") or [""])[0]
                 if _slot == "5":
-                    self.send_html("<h1>" + _tr("Slot 5 is protected") + "</h1><div class='card'>" + _tr("SLOT 5 is the hidden internal Enigma/Android switcher, not an image slot. External slots start at 6 - your old Slot 5 image is now Slot 6. Reformat with Disk Slots Formatting if the card still uses the old layout.") + "</div><a href='/multiboot/slots'>" + _tr("Back to slots") + "</a>", code=400); return
+                    self.send_html("<h1>" + _tr("Slot 5 is protected") + "</h1><div class='card'>" + _tr("SLOT 5 is the hidden internal Enigma/Android switcher, not an image slot. External slots start at 6 (SD) / 16 (HDD) - your old Slot 5 image is now Slot 6 (SD). Reformat with Disk Slots Formatting if the card still uses the old layout.") + "</div><a href='/multiboot/slots'>" + _tr("Back to slots") + "</a>", code=400); return
                 if _slot.isdigit() and _cf == "1":
                     if int(_slot) not in multiboot_slots() or str(_slot) == current_slot():
                         self.send_html("<h1>" + _tr("Bad slot") + "</h1><div class='card'>" + _tr("Pick a real slot - not the one you are running on.") + "</div><a href='/multiboot/slots'>" + _tr("Back to slots") + "</a>", code=400); return
@@ -10912,7 +10901,7 @@ class H(BaseHTTPRequestHandler):
                 # Memory card (mmcblk) -> SD logic (slots only). Anything else -> HDD logic (slots + storage).
                 if _disk: _fkind="sd" if _disk.startswith("mmcblk") else "hdd"
                 elif _fkind not in ("sd","hdd"): _fkind="hdd"
-                _flash_ok=(not _flash_img) or (_flash_slot.isdigit() and (6 <= int(_flash_slot) <= 35))
+                _flash_ok=(not _flash_img) or (_flash_slot.isdigit() and (6 <= int(_flash_slot) <= 40))
                 _spec=""; _stor_ok=True; _stor_txt=""; _sc=1; _ss=["0","0","0","0"]  # V6.45: _sc/_ss must exist for SD too - preview form uses them
                 if _fkind=="hdd":
                     _sc=(q.get("storage") or ["1"])[0]; _ss=[(q.get("s%d"%_k) or ["0"])[0] for _k in range(1,5)]
@@ -10931,8 +10920,8 @@ class H(BaseHTTPRequestHandler):
                 if _fkind=="sd":
                     _new_layout="GPT - " + _slots + " slots x " + _size + "G ext4 (Slot 6 = partition 1 ... Slot " + str(int(_slots) + 5) + " = partition " + _slots + ") - SLOTS ONLY, no storage partition"
                 else:
-                    _new_layout="GPT - " + _slots + " slots x " + _size + "G ext4 (Slot 6 = partition 1 ... Slot " + str(int(_slots) + 5) + " = partition " + _slots + ")" + _stor_txt
-                if _disk and _slots.isdigit() and (2 <= int(_slots) <= 30) and _size in ("2","3","4","5","6","7","8") and _stor_ok and _cf not in ("ERASE", "erase", "e", "E"):
+                    _new_layout="GPT - " + _slots + " slots (Slot 16 = partition 1 ... Slot " + str(int(_slots) + 15) + " = partition " + _slots + ") - PLUGIN RULE: slot size 3GB if disk > 30GB else 1.6GB, ONE HDD_STORAGE partition = rest of disk"
+                if _disk and _slots.isdigit() and ((2 <= int(_slots) <= 30) if _fkind=="sd" else (1 <= int(_slots) <= 20)) and (_size in ("2","3","4","5","6","7","8") if _fkind=="sd" else True) and (_stor_ok if _fkind=="sd" else True) and _cf not in ("ERASE", "erase", "e", "E"):
                     # V6.20 - RE-PARTITION preview: disk chosen, ERASE not typed yet.
                     # Show the disk's CURRENT layout (old slots, if any) so the user sees
                     # exactly what will be erased, then ask for ERASE on the same page.
@@ -10952,8 +10941,8 @@ class H(BaseHTTPRequestHandler):
                     "<label>Type ERASE or e to erase /dev/" + _disk + " and run Disk Slots Formatting + reboot:</label><input name='confirm' placeholder='ERASE or e' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<button class='danger'>ERASE DISK + Disk Slots Formatting + Reboot</button></form><a href='/multiboot'>Back to Multiboot</a>")
                     self.send_html(body); return
-                if _disk and _slots.isdigit() and (2 <= int(_slots) <= 30) and _size in ("2","3","4","5","6","7","8") and _stor_ok and _flash_ok and _cf in ("ERASE", "erase", "e", "E"):
-                    ACTIONS["formatting-slots-%s" % _disk] = ("Disk Slots Formatting - %s - /dev/%s (%s slots x %sG%s - ERASES DISK - Reboot optional%s)" % ("SD" if _fkind=="sd" else "HDD/SSD", _disk, _slots, _size, _stor_txt, (" + Flash " + _flash_img + " to SLOT " + _flash_slot) if _flash_img else ""), True, ["--web-formatting-slots", _disk, _slots, _size, _spec, _flash_img, _flash_slot, _fkind])
+                if _disk and _slots.isdigit() and ((2 <= int(_slots) <= 30) if _fkind=="sd" else (1 <= int(_slots) <= 20)) and (_size in ("2","3","4","5","6","7","8") if _fkind=="sd" else True) and (_stor_ok if _fkind=="sd" else True) and _flash_ok and _cf in ("ERASE", "erase", "e", "E"):
+                    ACTIONS["formatting-slots-%s" % _disk] = ("Disk Slots Formatting - %s - /dev/%s (%s slots%s%s - ERASES DISK - Reboot optional%s)" % ("SD" if _fkind=="sd" else "HDD/SSD", _disk, _slots, (" x " + _size + "G" if _fkind=="sd" else " - plugin-rule size"), (_stor_txt if _fkind=="sd" else " + ONE HDD_STORAGE = rest"), (" + Flash " + _flash_img + " to SLOT " + _flash_slot) if _flash_img else ""), True, ["--web-formatting-slots", _disk, _slots, _size, _spec, _flash_img, _flash_slot, _fkind])
                     self.send_response(302); self.send_header("Location", "/run?action=formatting-slots-%s" % _disk); self.end_headers(); return
                 _opts=""
                 try:
@@ -11013,19 +11002,14 @@ class H(BaseHTTPRequestHandler):
                 if not _opts:
                     body="<h1>Disk Slots Formatting</h1><div class='card'>" + ("No SD / memory card found - plug a memory card first." if _fkind=="sd" else "No HDD / SSD found - plug a USB / SATA HDD or SSD first.") + " The disk the receiver booted from is never offered.</div><a href='/multiboot'>Back to Multiboot</a>"
                 else:
-                    body=("<h1>" + ("Disk Slots Formatting - SD / Memory Card" if _fkind=="sd" else "Disk Slots Formatting - HDD / SSD") + "</h1><div class='card'><b>WARNING - ALL DATA ON THE CHOSEN DISK WILL BE ERASED.</b><br><span class='small'>The receiver's own flash disk is never listed here. " + ("SD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 20 = partition 15. SLOTS ONLY - no storage partition, the rest of the card stays unpartitioned." if _fkind=="sd" else "HDD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 35 = partition 30. Slots + storage split (HDD_STORAGE on /media/hdd2).") + "</span></div>"
-                    "<div class='card'><b>ONE external storage only:</b> pick ONE disk - memory cards use slots-only logic, HDD/SSD use slots + storage logic. If another disk already holds external slots (LABEL linux6+), formatting this disk is refused. Re-formatting the SAME disk is always allowed.</div>"
+                    body=("<h1>" + ("Disk Slots Formatting - SD / Memory Card" if _fkind=="sd" else "Disk Slots Formatting - HDD / SSD") + "</h1><div class='card'><b>WARNING - ALL DATA ON THE CHOSEN DISK WILL BE ERASED.</b><br><span class='small'>The receiver's own flash disk is never listed here. " + ("SD layout: GPT - Slot 6 = partition 1, Slot 7 = partition 2, ... Slot 35 = partition 30. SLOTS ONLY - no storage partition, the rest of the card stays unpartitioned." if _fkind=="sd" else "HDD layout (PLUGIN): GPT - Slot 16 = partition 1, Slot 17 = partition 2, ... Slot 35 = partition 20. Slots + ONE storage partition = rest of disk (HDD_STORAGE on /media/hdd2). Slot size: 3GB if disk > 30GB, else 1.6GB.") + "</span></div>"
+                    "<div class='card'><b>ONE external storage only:</b> pick ONE disk - memory cards use slots-only logic, HDD/SSD use slots + ONE storage logic. If another disk already holds external slots (LABEL linux6+ on SD / linux16+ on HDD), formatting this disk is refused. Re-formatting the SAME disk is always allowed.</div>"
                     "<form method='get' action='/multiboot/slots-disk-management'><label>Disk (whole disk will be ERASED):</label><select name='disk'>" + _opts + "</select>"
-                    "<label>Slots (2-30):</label><select name='slots'>" + "".join("<option value='%d'%s>%d slots</option>" % (_n, " selected" if _n==4 else "", _n) for _n in range(2,31)) + "</select>"
-                    "<label>Size per slot (GB):</label><select name='size'><option value='2'>2 GB</option><option value='3'>3 GB</option><option value='4' selected>4 GB</option><option value='6'>6 GB</option><option value='8'>8 GB</option></select>"
-                    + ("<div class='card'><b>SD = SLOTS ONLY:</b> no storage partition is created - the rest of the card stays unpartitioned.</div>" if _fkind=="sd" else ("<label>Storage partitions after slots:</label><select name='storage'><option value='1' selected>1 storage partition</option><option value='2'>2 storage partitions</option><option value='3'>3 storage partitions</option><option value='4'>4 storage partitions</option></select>"
-                    "<label>Size of HDD_STORAGE partition (GB, min 1):</label><input name='s1' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
-                    "<label>Size of HDD_STORAGE2 partition (GB, min 1):</label><input name='s2' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
-                    "<label>Size of HDD_STORAGE3 partition (GB, min 1):</label><input name='s3' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
-                    "<label>Size of HDD_STORAGE4 partition (GB, min 1):</label><input name='s4' placeholder='e.g. 100' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
-                    "<div class='card'><b>Storage rule:</b> enter a size for every storage partition EXCEPT the last one - the last one always takes the rest of the disk. Each size min 1 GB.</div>")) +
+                    "<label>Slots (" + ("2-30" if _fkind=="sd" else "1-20, plugin presets 10/15/20") + "):</label><select name='slots'>" + "".join("<option value='%d'%s>%d slots</option>" % (_n, " selected" if _n==4 else "", _n) for _n in (range(2,31) if _fkind=="sd" else range(1,21))) + "</select>"
+                    + ("<label>Size per slot (GB):</label><select name='size'><option value='2'>2 GB</option><option value='3'>3 GB</option><option value='4' selected>4 GB</option><option value='6'>6 GB</option><option value='8'>8 GB</option></select>" if _fkind=="sd" else "<div class='card'><b>Slot size - PLUGIN RULE:</b> 3GB per slot if the disk is bigger than 30GB, else 1.6GB. The plugin sets it from the disk size - no size choice.</div>")
+                    + ("<div class='card'><b>SD = SLOTS ONLY:</b> no storage partition is created - the rest of the card stays unpartitioned.</div>" if _fkind=="sd" else "<div class='card'><b>Storage - PLUGIN RULE:</b> ONE HDD_STORAGE partition takes ALL the rest of the disk. No storage sizes to enter.</div>") +
                     "<label>Flash an image AFTER format (optional) - pick from the list:</label><select name='flash_img'><option value='' selected>No flash - reboot optional at the end</option>" + _zip_opts + "</select>"
-                    "<label>Flash to SLOT (6-35, only if an image is picked above):</label><input name='flash_slot' placeholder='" + ("e.g. 6" if _fkind=="sd" else "e.g. 6") + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
+                    "<label>Flash to SLOT (" + "6-40" + ", only if an image is picked above):</label><input name='flash_slot' placeholder='" + "e.g. 6" + "' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<div class='card'><b>After format + flash:</b> reboot is <b>optional</b> - press <b>Reboot Device</b> at the end if you want to reboot.</div>"
                     "<label>Type ERASE or e to confirm:</label><input name='confirm' placeholder='ERASE or e' style='display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff'>"
                     "<button class='danger'>ERASE DISK + Disk Slots Formatting + Reboot</button></form><a href='/multiboot'>Back to Multiboot</a>")
@@ -11462,15 +11446,6 @@ class H(BaseHTTPRequestHandler):
             JOBS[jid] = {"action": "download-image", "kind": "download-image", "url": _url, "status": "starting", "output": "", "started": ""}
             threading.Thread(target=run_job, args=(JOBS[jid],), daemon=True).start()
             self.send_response(302); self.send_header("Location", "/job?id=" + jid); self.end_headers(); return
-        if u.path == "/keyboard/fix-nvkb":
-            if not self.authed():
-                self.send_response(302); self.send_header("Location", "/login"); self.end_headers(); return
-            try:
-                _remote_settings_write(_remote_assignments_load())
-                _msg = _tr("NVKB typing fix applied - Restart Enigma to activate it")
-            except Exception:
-                _msg = _tr("NVKB typing fix: NOT applied")
-            self.send_html("<h1>%s</h1><div class='card'>%s</div><a href='/run?action=enigma-restart'>%s</a><a href='/keyboard'>%s</a>" % (_tr("Fix NVKB typing"), _msg, _tr("Restart Enigma"), _tr("Back"))); return
         if u.path == "/remote-settings-reapply":
             if not self.authed():
                 self.send_response(302); self.send_header("Location", "/login"); self.end_headers(); return
@@ -14129,8 +14104,7 @@ secure_run() {
   _H=$(sha256sum "$_F" 2>/dev/null | cut -d' ' -f1)
   if [ -n "$_H" ]; then
     _PIN=$(grep -F "$_L|" "$_HASH_FILE" 2>/dev/null | cut -d'|' -f2 | tail -1)
-    if [ -n "$_PIN" ] && [ "$_PIN" != "$_H" ]; then echo "  [HASH-FAIL] $_L changed since first download - REFUSING to run (possible tampering)"; rm -f "$_F"; return 1; fi
-    if [ -z "$_PIN" ]; then echo "$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}"; else echo "  [HASH-OK] $_L matches pinned hash"; fi
+    if [ -n "$_PIN" ] && [ "$_PIN" != "$_H" ]; then if [ "$U_PANEL_AUTO_REPIN" = "1" ]; then echo "  [HASH-REPIN] $_L changed since first download - bulk plugin install re-pins it (you started this run)"; grep -v -F "$_L|" "$_HASH_FILE" > "${_HASH_FILE}.tmp" 2>/dev/null; mv "${_HASH_FILE}.tmp" "$_HASH_FILE" 2>/dev/null; echo "$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; else echo "  [HASH-FAIL] $_L changed since first download - REFUSING to run (possible tampering) - if YOU trust the new installer, delete the pin file and re-run: rm -f \"$_HASH_FILE\""; rm -f "$_F"; return 1; fi; elif [ -z "$_PIN" ]; then echo "$_L|$_H" >> "$_HASH_FILE" 2>/dev/null; echo "  [HASH-PIN] $_L pinned: ${_H}"; else echo "  [HASH-OK] $_L matches pinned hash"; fi
   fi
   echo "  [RUN] $_L: executing verified installer (${_F})"
   # V6.101: 300s cap per installer - a slow/dead plugin server must NEVER hang
@@ -15061,16 +15035,16 @@ upanel_wipe() {
     _NM=$(upanel_name "$_N")
     if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE (PROTECTED)"; else echo "  [$_N] SLOT $_N - $_NM"; fi
   done
-  printf "Wipe which SLOT (1-4 internal, 6-35 external: SD 6-35 / HDD 6-35, 0 = cancel)? "; read _WS
+  printf "Wipe which SLOT (1-4 internal, external: SD/HDD 6-40, 0 = cancel)? "; read _WS
   [ "$_WS" = "0" ] && return 0
   case "$_WS" in *[!0-9]*|"") echo "Bad slot number."; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_WS" = "5" ]; then echo "REFUSED: SLOT 5 is the hidden internal Enigma/Android switcher - it can NEVER be wiped."; printf "Press ENTER... "; read _b; return 0; fi
-  if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 35 ]; then echo "Slot must be 1-4 (internal) or 6-35 (external: SD 6-35 / HDD 6-35)."; printf "Press ENTER... "; read _b; return 0; fi
+  if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 40 ]; then echo "Slot must be 1-4 (internal) or external: SD/HDD 6-40."; printf "Press ENTER... "; read _b; return 0; fi
   case " $_SL " in *" $_WS "*) ;; *) echo "SLOT $_WS not found. Available: $_SL"; printf "Press ENTER... "; read _b; return 0;; esac
   if [ "$_WS" = "$_CS" ]; then echo "REFUSED: you are RUNNING on SLOT $_CS - you cannot wipe the running slot. Switch to another slot first."; printf "Press ENTER... "; read _b; return 0; fi
   _OLD=$(upanel_name "$_WS")
   if [ "$_OLD" = "Empty / Unknown" ]; then echo "SLOT $_WS is already Empty - nothing to wipe."; printf "Press ENTER... "; read _b; return 0; fi
-  # V6.29: SD slots (6..35) wipe EXACTLY like the plugin (wipe_slot:
+  # V6.29: external slots (6..40) wipe EXACTLY like the plugin (wipe_slot:
   # format + conf Empty + remove STARTUP). Internal slots keep the Panel wipe.
   if [ "$_WS" -ge 6 ] 2>/dev/null; then upanel_plugin_wipe_slot "$_WS"; rm -f "$(upanel_label_file "$_WS")"; printf "Press ENTER to return... "; read _b; return 0; fi
   _RS=$(upanel_root "$_WS"); _RP="${_RS%%|*}"; _SUB="${_RS#*|}"
@@ -15243,7 +15217,7 @@ upanel_slot_maintenance() {
 }
 
 upanel_flash() {
-  show_banner; line; info "Flash Image to Slot - installs a downloaded image from HDD into any slot (1-4 internal, 6-35 external)"
+  show_banner; line; info "Flash Image to Slot - installs a downloaded image from HDD into any slot (1-4 internal, external: SD/HDD 6-40)"
   _CS=$(upanel_current)
   # V6.95: discover EVERY storage under /media - a USB stick mounts as
   # /media/sda1, /media/usb1 or /media/<LABEL>, NOT only /media/usb. The old
@@ -15301,19 +15275,19 @@ upanel_flash() {
   if [ -z "$_ROOTFS" ] && [ -z "$_ROOTDIR" ]; then echo "No rootfs found in this image (need rootfs.tar.* or a rootfs/ folder)."; printf "Press ENTER... "; read _b; return 0; fi
   echo "Image: $(basename "$_IP") | rootfs: ${_ROOTFS:-$_ROOTDIR} | kernel: $(basename "$_KERN" 2>/dev/null || echo none)"
   flash_machine_check_dir "$_IMGDIR" || { printf "Press ENTER... "; read _b; return 0; }
-  printf "Flash to which SLOT (1-4 internal, 6-35 external - formatted slots: SD 6-35 / HDD 6-35, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS
-  while [ -z "$_TS" ]; do printf "Flash to which SLOT (1-4 internal, 6-35 external - formatted slots: SD 6-35 / HDD 6-35, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS || return 0; done
+  printf "Flash to which SLOT (1-4 internal - formatted slots: SD/HDD 6-40, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS
+  while [ -z "$_TS" ]; do printf "Flash to which SLOT (1-4 internal - formatted slots: SD/HDD 6-40, 5 = hidden switcher - NOT usable, 0 = cancel)? "; read _TS || return 0; done
   [ "$_TS" = "0" ] && return 0
   case "$_TS" in *[!0-9]*|"") echo "Bad slot number."; printf "Press ENTER... "; read _b; return 0;; esac
-  if [ "$_TS" = "5" ]; then echo "REFUSED: SLOT 5 is the hidden internal Enigma/Android switcher - you cannot flash an image into it. External slots start at 6."; printf "Press ENTER... "; read _b; return 0; fi
-  if [ "$_TS" -lt 1 ] || [ "$_TS" -gt 35 ]; then echo "Slot must be 1-4 (internal) or 6-35 (external: formatted slots SD 6-35 / HDD 6-35)."; printf "Press ENTER... "; read _b; return 0; fi
+  if [ "$_TS" = "5" ]; then echo "REFUSED: SLOT 5 is the hidden internal Enigma/Android switcher - you cannot flash an image into it. External slots start at 6 (SD) / 16 (HDD)."; printf "Press ENTER... "; read _b; return 0; fi
+  if [ "$_TS" -lt 1 ] || [ "$_TS" -gt 40 ]; then echo "Slot must be 1-4 (internal) or external (formatted slots: SD/HDD 6-40)."; printf "Press ENTER... "; read _b; return 0; fi
   if [ "$_TS" = "$_CS" ]; then echo "REFUSED: you are RUNNING on SLOT $_CS. Switch to another slot first, then flash this one."; printf "Press ENTER... "; read _b; return 0; fi
   upanel_internal_slot_guard "$_TS" || { printf "Press ENTER... "; read _b; return 0; }
   _OLD=$(upanel_name "$_TS")
   echo "TARGET: SLOT $_TS (now: $_OLD) <- $(basename "$_IP")"
   echo "WARNING: SLOT $_TS will be ERASED completely."
   printf "Type FLASH (flash also works) to confirm: "; read _CF; if confirm_word "$_CF" "flash"; then :; else echo "Cancelled."; printf "Press ENTER... "; read _b; return 0; fi
-  # V6.29: SD slots (6..35) install EXACTLY like the plugin (install_image:
+  # V6.29: external slots (6..40) install EXACTLY like the plugin (install_image:
   # format + unzip rootfs.tar.bz2 + plugin STARTUP + inject plugin). The
   # Panel's kernel-copy / transfer steps do NOT run here - the plugin has
   # none (kernel comes from the fixed eMMC offset 0x3D5000 via bootcmd).
@@ -15630,8 +15604,8 @@ multiboot_prepare_disk() {
   # V6.35 ONE-STORAGE + INTERNAL-FLASH: only ONE disk may hold slots, and the internal flash can NEVER be partitioned.
   upanel_one_storage_guard "$_PD_DISK" || { printf "Press ENTER... "; read _b; return 1; }
   upanel_internal_flash_guard "$_PD_DISK" || { printf "Press ENTER... "; read _b; return 1; }
-  [ -z "$_PD_SLOTS" ] && { printf "How many slots? (2-30, numbered 6..35): "; read _PD_SLOTS; }
-  case "$_PD_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[PREPARE-FAIL] Slots must be 2-30 (numbered 6..35 - slots 1-4 are internal images, 5 is the hidden Enigma/Android switcher)."; printf "Press ENTER... "; read _b; return 1;; esac
+  [ -z "$_PD_SLOTS" ] && { printf "How many slots? (2-35, numbered 6..40): "; read _PD_SLOTS; }
+  case "$_PD_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35) ;; *) echo "[PREPARE-FAIL] Slots must be 2-35 (numbered 6..40 - slots 1-4 are internal images, 5 is the hidden Enigma/Android switcher)."; printf "Press ENTER... "; read _b; return 1;; esac
   [ -z "$_PD_SIZE" ] && { printf "Size per slot in GB? (2-8, recommended 4): "; read _PD_SIZE; }
   case "$_PD_SIZE" in 2|3|4|5|6|7|8) ;; *) echo "[PREPARE-FAIL] Slot size must be 2-8 GB."; printf "Press ENTER... "; read _b; return 1;; esac
   # V6.20 - STORAGE partitions (Slots disk management): $4 = comma sizes in GB,
@@ -15692,7 +15666,7 @@ multiboot_prepare_disk() {
   for _MP in $(grep "^/dev/${_PD_DISK}" /proc/mounts | awk '{print $2}'); do umount "$_MP" 2>/dev/null; done
   for _P in /dev/${_PD_DISK}* /dev/${_PD_DISK}p*; do [ -b "$_P" ] && umount "$_P" 2>/dev/null; done
   echo "[PREPARE] Partitioning with sfdisk (DOS label, extended layout - see below)..."
-  # V6.20 - up to 30 slots: MBR allows only 4 PRIMARY partitions, so 30 slots + BOOT
+  # V6.20 - up to 35 slots: MBR allows only 4 PRIMARY partitions, so 35 slots + BOOT
   # (16 partitions) cannot all be primary. Layout used:
   #   p1 = BOOT FAT32 512M (primary, bootable)
   #   p2 = EXTENDED (takes the rest of the disk)
@@ -16363,15 +16337,15 @@ upanel_wipe_slots() {
   echo "Current Slot: SLOT $_CS - $IMAGE - THIS SLOT CAN NEVER BE WIPED"
   echo "Slots:"
   for _N in $_SL; do _NM=$(upanel_name "$_N"); if [ "$_N" = "$_CS" ]; then echo "  [$_N] SLOT $_N - $_NM  <-- YOU ARE HERE (PROTECTED)"; else echo "  [$_N] SLOT $_N - $_NM"; fi; done
-  if [ -n "$1" ]; then _WL="$1"; else printf "Wipe which slots? (numbers separated by space, e.g. 7 8 9 - ALL = all external slots 6..35, 0 = cancel): "; read _WL; fi
+  if [ -n "$1" ]; then _WL="$1"; else printf "Wipe which slots? (numbers separated by space, e.g. 7 8 9 - ALL = all external slots (SD/HDD 6..40), 0 = cancel): "; read _WL; fi
   [ "$_WL" = "0" ] && return 0
-  if [ "$_WL" = "ALL" ] || [ "$_WL" = "all" ]; then _WL=""; _WN=6; while [ "$_WN" -le 35 ]; do _WL="$_WL $_WN"; _WN=$((_WN + 1)); done; fi
+  if [ "$_WL" = "ALL" ] || [ "$_WL" = "all" ]; then _WL=""; _WN=6; while [ "$_WN" -le 40 ]; do _WL="$_WL $_WN"; _WN=$((_WN + 1)); done; fi
   _TODO=""
   for _WS in $_WL; do
     case "$_WS" in *[!0-9]*|"") echo "Skipping bad entry: $_WS"; continue;; esac
     if [ "$_WS" = "5" ]; then echo "Skipping SLOT 5 - hidden switcher, can NEVER be wiped."; continue; fi
     if [ "$_WS" = "$_CS" ]; then echo "Skipping SLOT $_WS - you are RUNNING on it."; continue; fi
-    if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 35 ]; then echo "Skipping SLOT $_WS - must be 1-4 or 6-35."; continue; fi
+    if [ "$_WS" -lt 1 ] || [ "$_WS" -gt 40 ]; then echo "Skipping SLOT $_WS - must be 1-4 or SD/HDD 6-40."; continue; fi
     case " $_SL " in *" $_WS "*) ;; *) echo "Skipping SLOT $_WS - not found. Available: $_SL"; continue;; esac
     if [ "$(upanel_name "$_WS")" = "Empty / Unknown" ]; then echo "SLOT $_WS is already Empty - nothing to wipe."; continue; fi
     _TODO="$_TODO $_WS"
@@ -16865,15 +16839,23 @@ upanel_switch_restore_kernel() { # $1 = target slot - restore that slot's kernel
 }
 
 
+# PLUGIN PATHS - the NovalerMultiBoot / NovalerMultiBootHDD plugin's OWN files (the panel and the
+# plugin MUST read/write the SAME conf, otherwise the panel shows every slot as Empty):
+#   SD  conf = /etc/novaler_slots.conf,     engine = /usr/bin/e2multiboot_engine.sh
+#   HDD conf = /etc/novaler_hdd_slots.conf, engine = /usr/bin/e2hdd_engine.sh
+_PLUGIN_CONF="/etc/novaler_slots.conf"
+_PLUGIN_HDD_CONF="/etc/novaler_hdd_slots.conf"
+_PLUGIN_ENGINE="/usr/bin/e2multiboot_engine.sh"
+_PLUGIN_HDD_ENGINE="/usr/bin/e2hdd_engine.sh"
 upanel_plugin_disk() { _UPD=$(grep -E '^DISK=' "$_PLUGIN_CONF" 2>/dev/null | cut -d= -f2 | head -1); [ -n "$_UPD" ] && echo "$_UPD" || echo "mmcblk1"; }
 
 upanel_plugin_sep() { case "$1" in mmcblk*|nvme*) echo "p";; *) echo "";; esac; }
 
-upanel_mode_offset() { case "$1" in hdd) echo 5;; *) echo 5;; esac; }  # V6.130: BOTH modes offset 5 (partition = slot-5)
+upanel_mode_offset() { case "$1" in *) echo 5;; esac; }  # OLD: partition = slot-5 on BOTH SD and HDD (Slot 6 -> p1 ... Slot 40 -> p35)
 
-upanel_mode_base() { case "$1" in hdd) echo 6;; *) echo 6;; esac; }  # V6.130: BOTH modes start at 6
+upanel_mode_base() { case "$1" in *) echo 6;; esac; }  # OLD: slots start at 6 on BOTH SD and HDD (6..40)
 
-upanel_mode_max() { case "$1" in *) echo 35;; esac; }  # V6.130: HDD max 35 (6..35 = 30 slots)
+upanel_mode_max() { case "$1" in *) echo 40;; esac; }  # OLD: max 40 on BOTH (6..40 = 35 slots)
 
 upanel_mode_conf() { case "$1" in hdd) echo "$_PLUGIN_HDD_CONF";; *) echo "$_PLUGIN_CONF";; esac; }
 
@@ -16979,8 +16961,8 @@ upanel_plugin_format_sd() { # $1=slots (empty = ask, presets 4/8/10/20)
   if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
   upanel_one_storage_guard "$_PF_DISK" || return 1
   upanel_internal_flash_guard "$_PF_DISK" || return 1
-  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-30): "; read _PF_SLOTS; }
-  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (numbered 6..35)."; return 1;; esac
+  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-35): "; read _PF_SLOTS; }
+  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35) ;; *) echo "[FORMAT-FAIL] Slots must be 2-35 (numbered 6..40)."; return 1;; esac
   command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
   echo "COUNT=${_PF_SLOTS}" > "$_PLUGIN_CONF"
   echo "DISK=$_PF_DISK" >> "$_PLUGIN_CONF"
@@ -17029,7 +17011,7 @@ upanel_plugin_format_sd() { # $1=slots (empty = ask, presets 4/8/10/20)
   # STARTUP_LINUX_5) - the hidden Enigma/Android switcher owns Slot 5 now.
   if [ -f "/boot/STARTUP_LINUX_5" ] && grep -q "mmcblk1" "/boot/STARTUP_LINUX_5" 2>/dev/null; then cp "/boot/STARTUP_LINUX_5" /tmp/STARTUP_LINUX_5.old-panel-layout.bak 2>/dev/null; rm -f "/boot/STARTUP_LINUX_5"; echo "[FORMAT] Removed old Panel-layout STARTUP_LINUX_5 (SD squatter) - Slot 5 belongs to the hidden switcher now (backup: /tmp/STARTUP_LINUX_5.old-panel-layout.bak)."; fi
   # Stale SD STARTUP files above the new count (old layout had more slots).
-  _PF_N=6; while [ "$_PF_N" -le 35 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
+  _PF_N=6; while [ "$_PF_N" -le 40 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
   _PF_DATA_DEV="/dev/${_PF_DISK}${_PF_SEP}$_PF_DATA_IDX"
   if [ -b "$_PF_DATA_DEV" ]; then
     echo "[*] Formatting Storage Partition 1 ($_PF_DATA_DEV) as MMC_STORAGE (plugin storage)..."
@@ -17066,8 +17048,8 @@ upanel_plugin_format_sd_slots_only() { # $1=slots $2=disk (default mmcblk1) $3=s
   if [ -n "$_PF_ROOTDISK" ] && [ "$_PF_DISK" = "$_PF_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PF_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
   upanel_one_storage_guard "$_PF_DISK" || return 1
   upanel_internal_flash_guard "$_PF_DISK" || return 1
-  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-30): "; read _PF_SLOTS; }
-  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (numbered 6..35)."; return 1;; esac
+  [ -n "$_PF_SLOTS" ] || { printf "Partition & Format SD Card - how many slots? (2-35): "; read _PF_SLOTS; }
+  case "$_PF_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35) ;; *) echo "[FORMAT-FAIL] Slots must be 2-35 (numbered 6..40)."; return 1;; esac
   command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
   echo "COUNT=${_PF_SLOTS}" > "$_PLUGIN_CONF"
   echo "DISK=$_PF_DISK" >> "$_PLUGIN_CONF"
@@ -17100,7 +17082,7 @@ upanel_plugin_format_sd_slots_only() { # $1=slots $2=disk (default mmcblk1) $3=s
     _PF_I=$((_PF_I + 1))
   done
   if [ -f "/boot/STARTUP_LINUX_5" ] && grep -q "mmcblk1" "/boot/STARTUP_LINUX_5" 2>/dev/null; then cp "/boot/STARTUP_LINUX_5" /tmp/STARTUP_LINUX_5.old-panel-layout.bak 2>/dev/null; rm -f "/boot/STARTUP_LINUX_5"; echo "[FORMAT] Removed old Panel-layout STARTUP_LINUX_5 (SD squatter) - Slot 5 belongs to the hidden switcher now (backup: /tmp/STARTUP_LINUX_5.old-panel-layout.bak)."; fi
-  _PF_N=6; while [ "$_PF_N" -le 35 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
+  _PF_N=6; while [ "$_PF_N" -le 40 ]; do [ "$_PF_N" -gt $((5 + _PF_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PF_N" 2>/dev/null; _PF_N=$((_PF_N + 1)); done
   echo "================================================="
   echo " SUCCESS: Formatted SD Card Successfully!"
   echo " Slots: ${_PF_SLOTS} (Slot 6..$((5 + _PF_SLOTS))) - SLOTS ONLY, no storage partition"
@@ -17117,19 +17099,19 @@ upanel_plugin_format_sd_slots_only() { # $1=slots $2=disk (default mmcblk1) $3=s
   reboot
 }
 
-upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty = plugin rule) $4=storage spec (empty = one storage, rest) $5=NOREBOOT - HDD: slots 6..35 + storage split
+upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=IGNORED - plugin rule sets slot size $4=IGNORED - plugin rule: ONE storage = rest $5=NOREBOOT - OLD HDD format: slots 6..40 (Slot 6 = partition 1), ONE HDD_STORAGE partition = rest
   # DEVICE-AWARE GATE (same rule as multiboot_prepare_disk): Vu+ / Dreambox never reach the partitioner.
   _FAM=$(multiboot_device_family)
   if [ "$_FAM" = "vuplus" ] || [ "$_FAM" = "dreambox" ]; then echo "[FORMAT-FAIL] $BOX ($BOX) does NOT use this partitioner - its bootloader cannot boot STARTUP_LINUX_N / linuxN slots. Nothing was partitioned."; return 1; fi
-  _PH_SLOTS="$1"; _PH_DISK="${2:-sda}"; _PH_SIZE_OPT="$3"; _PH_STOR_SPEC="${4:-}"; _PH_NRB="$5"; _PH_SEP=""; case "$_PH_DISK" in mmcblk*|nvme*) _PH_SEP="p";; *) _PH_SEP="";; esac
+  _PH_SLOTS="$1"; _PH_DISK="${2:-sda}"; _PH_NRB="$5"; _PH_SEP=""; case "$_PH_DISK" in mmcblk*|nvme*) _PH_SEP="p";; *) _PH_SEP="";; esac
   _PH_ROOTSRC=$(awk '$2 == "/" {print $1; exit}' /proc/mounts 2>/dev/null)
   if [ "$_PH_ROOTSRC" = "/dev/root" ] || [ -z "$_PH_ROOTSRC" ]; then _PH_ROOTSRC=$(grep -oE 'root=/dev/[^ ]+' /proc/cmdline 2>/dev/null | cut -d= -f2 | head -1); fi
   _PH_ROOTDISK="${_PH_ROOTSRC#/dev/}"; case "$_PH_ROOTDISK" in mmcblk*|nvme*) _PH_ROOTDISK="${_PH_ROOTDISK%%p*}";; *) _PH_ROOTDISK="${_PH_ROOTDISK%%[0-9]*}";; esac
   if [ -n "$_PH_ROOTDISK" ] && [ "$_PH_DISK" = "$_PH_ROOTDISK" ]; then echo "[FORMAT-FAIL] /dev/$_PH_DISK is the ROOT disk (you booted from it) - it can NEVER be formatted. Pick another disk."; return 1; fi
   upanel_one_storage_guard "$_PH_DISK" || return 1
   upanel_internal_flash_guard "$_PH_DISK" || return 1
-  [ -n "$_PH_SLOTS" ] || { printf "Partition & Format HDD/SSD - how many slots? (plugin presets: 10 / 15 / 20): "; read _PH_SLOTS; }
-  case "$_PH_SLOTS" in 2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30) ;; *) echo "[FORMAT-FAIL] Slots must be 2-30 (plugin presets: 10 / 15 / 20)."; return 1;; esac
+  [ -n "$_PH_SLOTS" ] || { printf "Partition & Format HDD/SSD - how many slots? (OLD: 6..40 - presets: 10 / 15 / 20 / 35): "; read _PH_SLOTS; }
+  case "$_PH_SLOTS" in 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35) ;; *) echo "[FORMAT-FAIL] Slots must be 1-35 (OLD: Slot 6..40)."; return 1;; esac
   command -v parted >/dev/null 2>&1 || { echo "[FORMAT-FAIL] parted NOT found - cannot partition like the plugin. Install parted first."; return 1; }
   echo "COUNT=${_PH_SLOTS}" > "$_PLUGIN_HDD_CONF"
   echo "DISK=$_PH_DISK" >> "$_PLUGIN_HDD_CONF"
@@ -17137,8 +17119,8 @@ upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty 
   umount -f /dev/${_PH_DISK}* 2>/dev/null
   _PH_TOTAL=$(parted -s /dev/$_PH_DISK unit MB print 2>/dev/null | grep -E "^Disk /dev/$_PH_DISK" | cut -d' ' -f3 | tr -d 'MB' | cut -d'.' -f1)
   [ -z "$_PH_TOTAL" ] && _PH_TOTAL=32000
-  if [ -n "$_PH_SIZE_OPT" ]; then case "$_PH_SIZE_OPT" in 2|3|4|5|6|7|8) _PH_SIZE_MB=$((_PH_SIZE_OPT * 1024)); echo "[*] Slot size option: ${_PH_SIZE_OPT}GB (${_PH_SIZE_MB}MB) per slot.";; *) echo "[FORMAT-FAIL] Slot size must be 2-8 GB (or empty = plugin rule)."; return 1;; esac
-  elif [ "$_PH_TOTAL" -gt 30000 ]; then _PH_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PH_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
+  # PLUGIN RULE (NovalerMultiBootHDD format_hdd): slot size comes ONLY from the disk size - 3000MB if disk > 30000MB, else 1600MB. A size option is NOT accepted.
+  if [ "$_PH_TOTAL" -gt 30000 ]; then _PH_SIZE_MB=3000; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 3000MB (3GB) - plugin rule."; else _PH_SIZE_MB=1600; echo "[*] Disk Size Detected: ${_PH_TOTAL}MB. Setting Slot Size to 1600MB - plugin rule."; fi
   echo "[2/6] Creating GPT Partition Table on /dev/$_PH_DISK..."
   parted -s /dev/$_PH_DISK mklabel gpt
   _PH_I=1; _PH_START=2
@@ -17148,15 +17130,10 @@ upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty 
     parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" "${_PH_END}MiB"
     _PH_START=$((_PH_END + 1)); _PH_I=$((_PH_I + 1))
   done
-  _PH_DATA_IDX=$((_PH_SLOTS + 1)); _PH_STOR_N=0; _PH_STOR_LIST="${_PH_STOR_SPEC:-0}"
-  echo "[4/6] Creating Storage Partition(s) on /dev/$_PH_DISK from ${_PH_START}MiB..."
-  _PH_R="$_PH_STOR_LIST"
-  while [ -n "$_PH_R" ]; do
-    _PH_EL="${_PH_R%%,*}"; case "$_PH_R" in *,*) _PH_R="${_PH_R#*,}";; *) _PH_R="";; esac
-    _PH_STOR_N=$((_PH_STOR_N + 1)); _PH_SIDX=$((_PH_DATA_IDX + _PH_STOR_N - 1))
-    if [ -n "$_PH_R" ]; then _PH_SEND=$((_PH_START + _PH_EL * 1024)); echo "  Storage $_PH_STOR_N: /dev/${_PH_DISK}${_PH_SEP}$_PH_SIDX = ${_PH_EL}G (${_PH_START}MiB to ${_PH_SEND}MiB)"; parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" "${_PH_SEND}MiB"; _PH_START=$((_PH_SEND + 1))
-    else echo "  Storage $_PH_STOR_N: /dev/${_PH_DISK}${_PH_SEP}$_PH_SIDX = rest of disk (${_PH_START}MiB to 100%)"; parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" 100%; fi
-  done
+  # PLUGIN RULE: ONE storage partition takes ALL the rest of the disk.
+  _PH_DATA_IDX=$((_PH_SLOTS + 1))
+  echo "[4/6] Creating Storage Partition /dev/${_PH_DISK}${_PH_SEP}$_PH_DATA_IDX from ${_PH_START}MiB to 100% (HDD_STORAGE, rest of disk)..."
+  parted -s /dev/$_PH_DISK mkpart primary ext4 "${_PH_START}MiB" 100%
   echo "[5/6] Informing Kernel & Refreshing Devices..."
   partprobe /dev/$_PH_DISK 2>/dev/null
   sleep 3
@@ -17169,12 +17146,12 @@ upanel_plugin_format_hdd() { # $1=slots $2=disk (default sda) $3=size GB (empty 
     upanel_plugin_remove_startup_file "$_PH_SN"
     _PH_I=$((_PH_I + 1))
   done
-  _PH_N=6; while [ "$_PH_N" -le 35 ]; do [ "$_PH_N" -gt $((5 + _PH_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PH_N" 2>/dev/null; _PH_N=$((_PH_N + 1)); done
-  _PH_SN2=1; while [ "$_PH_SN2" -le "$_PH_STOR_N" ]; do _PH_XDEV="/dev/${_PH_DISK}${_PH_SEP}$((_PH_DATA_IDX + _PH_SN2 - 1))"; if [ -b "$_PH_XDEV" ]; then if [ "$_PH_SN2" = "1" ]; then echo "[*] Formatting Storage Partition 1 ($_PH_XDEV) as HDD_STORAGE (HDD plugin storage)..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE" "$_PH_XDEV"; mkdir -p /media/hdd2 2>/dev/null; mount "$_PH_XDEV" /media/hdd2 2>/dev/null; else echo "[*] Formatting Storage Partition $_PH_SN2 ($_PH_XDEV) as HDD_STORAGE$_PH_SN2..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE$_PH_SN2" "$_PH_XDEV"; mkdir -p /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; mount "$_PH_XDEV" /media/hdd$((_PH_SN2 + 1)) 2>/dev/null; fi; fi; _PH_SN2=$((_PH_SN2 + 1)); done
+  _PH_N=6; while [ "$_PH_N" -le 40 ]; do [ "$_PH_N" -gt $((5 + _PH_SLOTS)) ] && rm -f "/boot/STARTUP_LINUX_$_PH_N" 2>/dev/null; _PH_N=$((_PH_N + 1)); done
+  _PH_XDEV="/dev/${_PH_DISK}${_PH_SEP}$_PH_DATA_IDX"; if [ -b "$_PH_XDEV" ]; then echo "[*] Formatting Storage Partition ($_PH_XDEV) as HDD_STORAGE..."; mkfs.ext4 -F -O ^has_journal -L "HDD_STORAGE" "$_PH_XDEV"; mkdir -p /media/hdd2 2>/dev/null; mount "$_PH_XDEV" /media/hdd2 2>/dev/null; fi
   echo "================================================="
   echo " SUCCESS: Formatted Hard Disk Successfully!"
   echo " Slots: ${_PH_SLOTS} (Slot 6..$((5 + _PH_SLOTS))) - Slot Size: ${_PH_SIZE_MB}MB"
-  echo " Storage Partition 1: /dev/${_PH_DISK}${_PH_SEP}$_PH_DATA_IDX (HDD_STORAGE, Mounted to /media/hdd2) + $((_PH_STOR_N - 1)) extra storage partition(s)"
+  echo " Storage Partition: /dev/${_PH_DISK}${_PH_SEP}$_PH_DATA_IDX (HDD_STORAGE, rest of disk, Mounted to /media/hdd2)"
   if [ "$_PH_NRB" = "NOREBOOT" ]; then
     echo "================================================="
     echo " SUCCESS: Formatted Successfully - NO reboot yet (caller continues: optional flash, then optional reboot)."
@@ -17194,19 +17171,50 @@ upanel_plugin_install_image_mode() { # $1=mode (sd|hdd) $2=slot $3=zip path - PL
   _II_PI=$((_II_N - $(upanel_mode_offset "$_IM_MODE"))); _II_DK=$(upanel_mode_disk "$_IM_MODE"); _II_SP=$(upanel_plugin_sep "$_II_DK"); _II_DEV="/dev/${_II_DK}${_II_SP}$_II_PI"; _II_MNT=$(upanel_mode_mount "$_IM_MODE" "$_II_N"); _II_NAME=$(basename "$_II_ZIP" .zip)
   if [ "$_II_DK" = "$(upanel_internal_disk)" ]; then echo "[FLASH-FAIL] Target disk $_II_DK is the INTERNAL disk - refusing to flash. Check DISK= in $(upanel_mode_conf "$_IM_MODE")."; return 1; fi
   [ -f "$_II_ZIP" ] || { echo "ERROR: Image ZIP not found at: $_II_ZIP"; return 1; }
+  # PLUGIN LAYOUT GUARDS (the disk MUST be a plugin-formatted disk): the target
+  # partition must exist, the slot must be inside the formatted COUNT, and the
+  # partition must NOT be a storage/BOOT partition (that means the disk was
+  # formatted with a different layout / fewer slots - mkfs there would wipe storage).
+  [ -b "$_II_DEV" ] || { echo "[FLASH-FAIL] $_II_DEV does NOT exist - the disk was formatted with fewer slots (or a different layout). Format the disk with Disk Slots Formatting first."; return 1; }
+  _II_CNT=$(grep -E '^COUNT=' "$(upanel_mode_conf "$_IM_MODE")" 2>/dev/null | cut -d= -f2 | head -1)
+  case "$_II_CNT" in *[!0-9]*|"") ;; *) if [ "$_II_PI" -gt "$_II_CNT" ]; then echo "[FLASH-FAIL] SLOT $_II_N is beyond the formatted slots (COUNT=$_II_CNT in $(upanel_mode_conf "$_IM_MODE")) - that partition is storage, NOT a slot. Format the disk with more slots first."; return 1; fi;; esac
+  _II_LBL=$(blkid "$_II_DEV" 2>/dev/null | grep -o 'LABEL="[^"]*"' | cut -d'"' -f2)
+  case "$_II_LBL" in HDD_STORAGE*|MMC_STORAGE*|STORAGE*|BOOT) echo "[FLASH-FAIL] $_II_DEV is labelled '$_II_LBL' (storage/BOOT) - NOT a slot partition. The disk layout does not match the plugin layout - format it with Disk Slots Formatting first."; return 1;; esac
   flash_machine_check_zip "$_II_ZIP" strict || return 1
   # PLUGIN METHOD: NEVER flash the running slot (guard kept - the plugin has none,
   # but it only refuses, never changes the flash result).
   _II_CS=$(upanel_current 2>/dev/null || true)
+  [ "$_II_CS" = "?" ] && { echo "[FLASH-FAIL] Current slot is UNKNOWN (cannot prove SLOT $_II_N is not the running one) - refusing to flash. Reboot once into a known slot, then flash again."; return 1; }
   [ "$_II_N" = "$_II_CS" ] && { echo "[FLASH-FAIL] SLOT $_II_N is RUNNING - switch away first."; return 1; }
   echo "[1/5] Unmounting target partition if busy..."
   umount -f "$_II_DEV" 2>/dev/null; umount -f "$_II_MNT" 2>/dev/null
+  if grep -q "^${_II_DEV} " /proc/mounts 2>/dev/null || grep -q " ${_II_MNT} " /proc/mounts 2>/dev/null; then echo "[FLASH-FAIL] $_II_DEV / $_II_MNT is still mounted (busy) - mkfs would fail or corrupt it. Unmount it first."; return 1; fi
   echo "[2/5] Fast formatting Slot $_II_N ($_II_DEV)..."
   # PLUGIN METHOD: this single mkfs IS the wipe - no separate wipe call, no 2nd mkfs.
-  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_II_N" "$_II_DEV"
+  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_II_N" "$_II_DEV" || { echo "[FLASH-FAIL] mkfs failed on $_II_DEV - partition busy or bad. Nothing was flashed."; return 1; }
   echo "[3/5] Mounting Partition $_II_DEV to $_II_MNT..."
-  mkdir -p "$_II_MNT"
-  mount "$_II_DEV" "$_II_MNT" || { echo "ERROR: Failed to mount partition $_II_DEV!"; return 1; }
+  mkdir -p "$_II_MNT" || { echo "[FLASH-FAIL] Cannot create mount dir $_II_MNT - /mnt not writable?"; return 1; }
+  [ -d "$_II_MNT" ] || { echo "[FLASH-FAIL] Mount dir $_II_MNT does not exist after mkdir - refusing to unpack."; return 1; }
+  mount "$_II_DEV" "$_II_MNT" 2>/tmp/upanel_mount_err || { echo "[FLASH-FAIL] mount $_II_DEV on $_II_MNT failed: $(cat /tmp/upanel_mount_err 2>/dev/null)"; return 1; }
+  # VERIFY the mount really stuck - a mount command can report OK while the
+  # partition is not actually mounted (this is exactly what the screenshot
+  # showed: [3/5] printed, then tar failed on a missing /mnt/hdd16).
+  if ! grep -q " $_II_MNT " /proc/mounts; then
+    echo "[WARN] Plain mount did not stick in /proc/mounts - retrying with explicit type (mount -t ext4)..."
+    mount -t ext4 "$_II_DEV" "$_II_MNT" 2>/tmp/upanel_mount_err || echo "[WARN] mount -t ext4 also failed: $(cat /tmp/upanel_mount_err 2>/dev/null)"
+  fi
+  if ! grep -q " $_II_MNT " /proc/mounts; then
+    echo "[FLASH-FAIL] $_II_DEV is NOT mounted on $_II_MNT (mount said OK but /proc/mounts disagrees) - refusing to unpack."
+    echo "--- MOUNT DIAG ---"
+    echo "mount binary: $(command -v mount 2>/dev/null)"
+    echo "mount err: $(cat /tmp/upanel_mount_err 2>/dev/null)"
+    echo "/proc/mounts is: $(ls -l /proc/mounts 2>/dev/null) -> $(readlink /proc/mounts 2>/dev/null)"
+    echo "mount dir:"; ls -ld "$_II_MNT" 2>&1
+    echo "device in mounts:"; grep "$_II_DEV" /proc/mounts 2>&1 || echo "(device not in /proc/mounts at all)"
+    echo "last mounts:"; tail -5 /proc/mounts 2>&1
+    echo "--- END DIAG ---"
+    return 1
+  fi
   echo "[4/5] Unpacking Image directly to Slot $_II_N..."
   _II_TMP=$(upanel_mode_tmp "$_IM_MODE")
   rm -rf "$_II_TMP"; mkdir -p "$_II_TMP"
@@ -17225,11 +17233,11 @@ upanel_plugin_install_image_mode() { # $1=mode (sd|hdd) $2=slot $3=zip path - PL
   if [ -f "$_II_MNT/etc/issue" ]; then _II_DET=$(grep -E -i "openatv|egami|openbh|openpli|pure2|openspa|openvix|corvoboys" "$_II_MNT/etc/issue" | head -n 1 | sed -e 's/\\\\n//g' -e 's/\\\\l//g' | xargs); fi
   [ -z "$_II_DET" ] && _II_DET="$_II_NAME"
   upanel_mode_update_slot_info "$_IM_MODE" "$_II_N" "$_II_DET"
-  upanel_startup_plugin_format_mode "$_IM_MODE" "$_II_N"
+  upanel_startup_plugin_format_mode "$_IM_MODE" "$_II_N" || { echo "[FLASH-FAIL] Could not write STARTUP_LINUX_$_II_N - NOT flashing a slot that cannot boot."; umount "$_II_MNT" 2>/dev/null; return 1; }
   # PLUGIN METHOD: shared kernel (kernel=/dev/mmcblk0p22 in STARTUP) - NO per-slot
   # kernel save. The ZIP kernel is ignored, exactly like the plugin.
   echo "[5/5] Injecting slot plugin ($_IM_MODE) to Slot $_II_N..."
-  upanel_plugin_inject_files "$_IM_MODE" "$_II_MNT"
+  upanel_plugin_inject_files "$_IM_MODE" "$_II_MNT" || { echo "[FLASH-FAIL] Plugin inject failed - the slot would have NO multiboot plugin. Install the multiboot plugin from the store first, then flash again."; umount "$_II_MNT" 2>/dev/null; return 1; }
   umount "$_II_MNT"
   sync
   echo "[VERIFY] Verify flashed Slot $_II_N (read-only check, not a flash step)..."
@@ -17253,9 +17261,16 @@ upanel_plugin_wipe_slot_mode() { # $1=mode $2=slot - plugin wipe_slot
   _WP_BASE=$(upanel_mode_base "$_WP_MODE"); _WP_MAX=$(upanel_mode_max "$_WP_MODE"); if [ "$_WP_N" -lt "$_WP_BASE" ] 2>/dev/null || [ "$_WP_N" -gt "$_WP_MAX" ] 2>/dev/null; then echo "ERROR: SLOT $_WP_N is not a $_WP_MODE slot ($_WP_MODE slots are $_WP_BASE..$_WP_MAX) - can NEVER be wiped."; return 1; fi
   _WP_PI=$((_WP_N - $(upanel_mode_offset "$_WP_MODE"))); _WP_DK=$(upanel_mode_disk "$_WP_MODE"); _WP_SP=$(upanel_plugin_sep "$_WP_DK"); _WP_DEV="/dev/${_WP_DK}${_WP_SP}$_WP_PI"; _WP_MNT=$(upanel_mode_mount "$_WP_MODE" "$_WP_N")
   if [ "$_WP_DK" = "$(upanel_internal_disk)" ]; then echo "[WIPE-FAIL] Target disk $_WP_DK is the INTERNAL disk - refusing to wipe. Check DISK= in $(upanel_mode_conf "$_WP_MODE")."; return 1; fi
+  # PLUGIN LAYOUT GUARDS (same as flash): partition must exist, must not be storage/BOOT, must not be the running slot.
+  [ -b "$_WP_DEV" ] || { echo "[WIPE-FAIL] $_WP_DEV does NOT exist - the disk was formatted with fewer slots (or a different layout)."; return 1; }
+  _WP_LBL=$(blkid "$_WP_DEV" 2>/dev/null | grep -o 'LABEL="[^"]*"' | cut -d'"' -f2)
+  case "$_WP_LBL" in HDD_STORAGE*|MMC_STORAGE*|STORAGE*|BOOT) echo "[WIPE-FAIL] $_WP_DEV is labelled '$_WP_LBL' (storage/BOOT) - NOT a slot partition. Refusing."; return 1;; esac
+  _WP_CS=$(upanel_current 2>/dev/null || true)
+  [ "$_WP_CS" = "?" ] && { echo "[WIPE-FAIL] Current slot is UNKNOWN (cannot prove SLOT $_WP_N is not the running one) - refusing to wipe."; return 1; }
+  [ "$_WP_N" = "$_WP_CS" ] && { echo "[WIPE-FAIL] SLOT $_WP_N is RUNNING - switch away first."; return 1; }
   echo "Wiping Slot $_WP_N ($_WP_DEV)..."
   umount -f "$_WP_DEV" 2>/dev/null; umount -f "$_WP_MNT" 2>/dev/null
-  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_WP_N" "$_WP_DEV"
+  mkfs.ext4 -F -O ^has_journal -N 250000 -E lazy_itable_init=1 -L "linux$_WP_N" "$_WP_DEV" || { echo "[WIPE-FAIL] mkfs failed on $_WP_DEV."; return 1; }
   sync
   upanel_mode_update_slot_info "$_WP_MODE" "$_WP_N" "Empty"
   upanel_plugin_remove_startup_file "$_WP_N"
@@ -17291,9 +17306,9 @@ upanel_plugin_reboot_slot() { # $1=slot - plugin reboot_slot (mode detected from
 
 upanel_startup_plugin_format_mode() { # $1=mode $2=slot
   _PF_MODE="$1"; _PF_N="$2"
-  # V6.29 PLUGIN LAYOUT: Slot 5 is the HIDDEN internal Enigma/Android switcher -
-  # never an SD slot. External slots are 6..35 - BOTH SD and HDD map to partition p(N-5):
-  # Slot 6 -> p1, Slot 7 -> p2, ... Slot 35 -> p30 (PART_INDEX = SLOT - 5). Storage = next partition after slots. NO BOOT partition on the disk. The OLD HDD layout (21..50, SLOT - 20) is REMOVED - re-format old-layout disks.
+  # PLUGIN LAYOUT: Slot 5 is the HIDDEN internal Enigma/Android switcher - never a slot.
+  # OLD: external slots 6..40 map to partition p(N-5) on BOTH SD and HDD - Slot 6 -> p1 ... Slot 40 -> p35.
+  # HDD uses the SAME OLD layout as SD now (6..40, slot-5). Storage = next partition after slots (HDD: ONE storage = rest of disk).
   _PF_BASE=$(upanel_mode_base "$_PF_MODE"); if [ "$_PF_N" -lt "$_PF_BASE" ] 2>/dev/null; then echo "[PLUGIN-FMT-FAIL] SLOT $_PF_N is not a $_PF_MODE slot ($_PF_MODE slots start at $_PF_BASE)."; return 1; fi
   _PF_PDK=$(upanel_mode_disk "$_PF_MODE"); _PF_PSP=$(upanel_plugin_sep "$_PF_PDK"); _PF_DEV="/dev/${_PF_PDK}${_PF_PSP}$((_PF_N - $(upanel_mode_offset "$_PF_MODE")))"
   mount -o remount,rw /boot 2>/dev/null
@@ -17409,7 +17424,7 @@ upanel_formatting_slots() { # $1=kind (LEGACY - ignored, kind is derived from th
   if [ "$_FS_KIND" = "sd" ]; then
     echo "=== SD format on /dev/$_FS_DISK - SLOTS ONLY, no storage partition (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB) ==="
   else
-    echo "=== HDD format on /dev/$_FS_DISK - slots 6..35 + storage split (slots: ${_FS_SLOTS:-ask}, size: ${_FS_SIZE:-plugin rule} GB, storage: ${_FS_STOR:-one partition, rest}) ==="
+    echo "=== HDD format on /dev/$_FS_DISK - slots 6..40 (OLD) + ONE storage = rest (slots: ${_FS_SLOTS:-ask}, size/storage: plugin rule) ==="
   fi
   # V6.130 ONE-STORAGE: refuse BEFORE the user types ERASE.
   upanel_one_storage_guard "$_FS_DISK" || return 1
@@ -17510,7 +17525,7 @@ upanel_plugin_install_and_verify() { # $1=mode $2=slot $3=zip - plugin install_i
 }
 
 upanel_web_slot_disk() { # $1=slot - echoes 1 (SD) or 2 (HDD) for the WebUI wrappers
-  if grep -q "^Slot_$1=" "$_PLUGIN_HDD_CONF" 2>/dev/null; then echo 2; elif grep -q "^Slot_$1=" "$_PLUGIN_CONF" 2>/dev/null; then echo 1; elif [ "$1" -ge 22 ] 2>/dev/null; then echo 2; else echo 1; fi
+  if grep -q "^Slot_$1=" "$_PLUGIN_HDD_CONF" 2>/dev/null; then echo 2; elif grep -q "^Slot_$1=" "$_PLUGIN_CONF" 2>/dev/null; then echo 1; else echo 1; fi  # OLD 6..40: a slot in NEITHER conf defaults to SD (the old slot-guess heuristic belonged to the old HDD-only layout)
 }
 
 web_multiboot_wipe() { printf "\n4\n%s\n%s\nWIPE\n" "$(upanel_web_slot_disk "$1")" "$1" | boot_slot_manager; }
@@ -17551,6 +17566,7 @@ web_multiboot_rollback() { printf "n\n\n" | rollback_guard_status; }
 
 # ---- Panel entry (V4.7): server args dispatch + restart server on interactive panel start ----
 # WebUI job dispatch: EVERY --web-* the Python server sends must land here.
+# V4.7 RULE: NOTHING above this case may read stdin on a --web-* run (the line-2308 continue prompt is guarded by $# = 0). A job's stdin belongs to its function only.
 # Before this block only 3 args were handled and everything else fell through
 # to main_menu, so the job's stdin was eaten as menu choices ("Wrong choice")
 # and nothing ran. Terminal is untouched: it runs with NO args ($# = 0) and
@@ -17657,6 +17673,8 @@ case "$1" in
   --web-mylinks-delete) shift; web_mylinks_run delete "$@"; exit $? ;;
   --web-official-servers) web_official_servers; exit $? ;;
   --web-install-hotkey-bridge) hotkey_bridge_install_all; exit $? ;;
+  # V4.7: catch-all - an unknown --web-* job must FAIL LOUDLY here, never fall through to main_menu (the menu would eat the job stdin as choices).
+  --web-*) echo "[DISPATCH] Unknown WebUI job: $1 - add it to the dispatch at the end of this script."; exit 1 ;;
 esac
 [ "$#" = "0" ] && web_auto_start_on_panel_start
 main_menu
