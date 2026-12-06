@@ -10,8 +10,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -24,9 +24,13 @@ import org.json.JSONArray
  * KeyboardActivity - كيبورد مستقل بره البانل - بتشتغل على أي صورة إنيجما
  * (OpenATV / OpenViX / Egami / أي صورة) - لأنها بتتكلم مع سيرفر U-Panel مش مع الصورة
  *
+ * توزيع الشاشة بالأوزان - المجموع 3:
+ *  البانر 0.3 + مربع الكتابة 0.7 + الزراير الإضافية 0.7
+ *  + الكيبورد 1.0 = تلت الشاشة بالظبط + اللوجو 0.3 تحته
+ *  من غير ScrollView - الشاشة كلها بتبان مرة واحدة
+ *
  * 4 لغات: EN-GB - EN-AU - عربي - فرنسي (AZERTY)
- * 4 محركات بحث: Google - Bing - elCinema - TDMb
- * وانت بتكتب بيظهر صف توقعات من محرك البحث اللي اخترته - دوس على التوقع يكمله على الرسيفر
+ * Caps Lock (ثابت) + Shift (حرف واحد) - زرارين منفصلين
  */
 class KeyboardActivity : AppCompatActivity() {
 
@@ -40,13 +44,18 @@ class KeyboardActivity : AppCompatActivity() {
     private lateinit var keysBox: LinearLayout
     private lateinit var predictRow: LinearLayout
     private lateinit var engineRow: LinearLayout
+    private lateinit var typedTextView: TextView
 
-    // اللغة الحالية: EN-GB | EN-AU | AR | FR
+    // اللغة: EN-GB | EN-AU | AR | FR
     private var lang = "EN-GB"
     private var shift = false
-    // محرك البحث الحالي: GOOGLE | BING | ELCINEMA | TDMB
+    private var capsLock = false
+    // وضع الكيبورد: LETTERS | SYMBOLS | EMOJI
+    private var mode = "LETTERS"
+    private var symPage = 1
+    // محرك البحث: GOOGLE | BING | ELCINEMA | TDMB
     private var engine = "GOOGLE"
-    // النص اللي اتكتب لحد دلوقتي - عشان التوقعات وعشان تكملة التوقع
+    // النص اللي اتكتب - بيظهر في مربع الكتابة وبيتبعت للرسيفر
     private val typedBuffer = StringBuilder()
     private var fetchRunnable: Runnable? = null
 
@@ -66,15 +75,30 @@ class KeyboardActivity : AppCompatActivity() {
             minHeight = 0
             minimumHeight = 0
             setPadding(dp(4), dp(2), dp(4), dp(2))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))
-            ).apply {
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), Color.parseColor("#222222"))
-            }
+            background = glossyBg()
             stateListAnimator = null
             setOnClickListener { onClick() }
+        }
+    }
+
+    private fun glossyBg(): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))
+        ).apply {
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1), Color.parseColor("#222222"))
+        }
+    }
+
+    // زرار شغال (Caps / Shift / المحرك المختار) - بيبان بحد فوشيا
+    private fun activeBg(): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))
+        ).apply {
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(2), Color.parseColor("#FF2E9A"))
         }
     }
 
@@ -82,28 +106,22 @@ class KeyboardActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         ip = intent.getStringExtra("ip")?.takeIf { it.isNotEmpty() } ?: "192.168.1.45"
 
+        // الخلفية: أسود سادة - من غير تمويجة
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#000000")) }
 
-        // الخلفية الموحدة: أسود غالب + تمويجة هادية بالعرض
-        val waveBand = FrameLayout(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(420)).apply { gravity = Gravity.CENTER_VERTICAL }
-        }
-        waveBand.addView(View(this).apply {
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#4DFF2E9A"), Color.parseColor("#4D87CEEB"), Color.parseColor("#4D2563EB"), Color.parseColor("#002563EB"))
-            )
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        })
-        root.addView(waveBand)
-
+        // توزيع الشاشة بالأوزان - المجموع 3: الكيبورد وزن 1 = تلت الشاشة بالظبط
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            weightSum = 3f
         }
 
-        // ===== الهيدر: رجوع + Keyboard + حالة الاتصال =====
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        // ===== 1) البانر: رجوع + Keyboard + حالة الاتصال - وزن 0.3 =====
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.3f)
+        }
         val backBtn = glossyKey("‹") { finish() }.apply { textSize = 22f }
         val title = TextView(this).apply {
             text = "Keyboard"; textSize = 20f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
@@ -126,29 +144,84 @@ class KeyboardActivity : AppCompatActivity() {
         }
         col.addView(startServerBtn)
 
-        col.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
+        // ===== 2) مربع الكتابة: اللي بتكتبه بيظهر هنا + زرار مسح - وزن 0.7 =====
+        val typedBox = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))
+            ).apply {
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), Color.parseColor("#44FFFFFF"))
+            }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f).apply {
+                topMargin = dp(8); bottomMargin = dp(8)
+            }
+        }
+        val typedRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(18), dp(10), dp(18))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        }
+        typedTextView = TextView(this).apply {
+            text = "اكتب هنا..."; textSize = 22f; setTextColor(Color.parseColor("#888888"))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setSingleLine(false)
+        }
+        val clearBtn = glossyKey("✕") { clearTyped() }.apply {
+            textSize = 18f
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+        }
+        typedRow.addView(typedTextView); typedRow.addView(clearBtn)
+        typedBox.addView(typedRow)
+        col.addView(typedBox)
 
-        // ===== صف محركات البحث: Google - Bing - elCinema - TDMb =====
+        // ===== المستطيل الزجاجي الدارك: زراير إضافية فوق (محركات + توقعات + ريموت) - وزن 0.7 =====
+        // زجاجي دارك زي كارت الاختيارات: تدرج أبيض بهتان + حد أبيض بهتان
+        val buttonsGlass = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))
+            ).apply {
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.parseColor("#44FFFFFF"))
+            }
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.7f).apply {
+                bottomMargin = dp(8)
+            }
+        }
+        // زراير المستطيل اللي فوق هتتضاف جوه buttonsCol مش جوه col
+        val buttonsCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        }
+        buttonsGlass.addView(buttonsCol)
+        col.addView(buttonsGlass)
+
+        // ===== 3) محركات البحث: Google - Bing - elCinema - TDMb =====
         val engineLabel = TextView(this).apply { text = "Search Engine:"; textSize = 12f; setTextColor(Color.parseColor("#AAAAAA")) }
-        col.addView(engineLabel)
+        buttonsCol.addView(engineLabel)
         engineRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) }
         }
-        col.addView(engineRow)
+        buttonsCol.addView(engineRow)
         rebuildEngineRow()
 
-        // ===== صف التوقعات: بيظهر وانت بتكتب - دوس على التوقع يكمله =====
+        // ===== 4) صف التوقعات: بيظهر وانت بتكتب =====
         val predictScroll = HorizontalScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) }
         }
         predictRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         predictScroll.addView(predictRow)
-        col.addView(predictScroll)
+        buttonsCol.addView(predictScroll)
 
-        // ===== صف الريموت =====
+        // ===== 5) صف الريموت =====
         val remoteScroll = HorizontalScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) }
         }
         val remoteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         fun remoteKey(label: String, color: Int = Color.WHITE, action: () -> Unit) {
@@ -168,213 +241,369 @@ class KeyboardActivity : AppCompatActivity() {
         remoteKey("B", Color.parseColor("#44AAFF")) { sendRc("BLUE") }
         remoteKey("Y", Color.parseColor("#FFDD00")) { sendRc("YELLOW") }
         remoteScroll.addView(remoteRow)
-        col.addView(remoteScroll)
+        buttonsCol.addView(remoteScroll)
 
-        // ===== الكيبورد نفسه =====
-        keysBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(keysBox)
+        // ===== 6) الكيبورد - مستطيل زجاجي دارك زيه زي اللي فوق - وزن 1 = تلت الشاشة بالظبط =====
+        val keysGlass = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))
+            ).apply {
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.parseColor("#44FFFFFF"))
+            }
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                bottomMargin = dp(8)
+            }
+        }
+        keysBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        }
+        keysGlass.addView(keysBox)
+        col.addView(keysGlass)
         rebuildKeys()
 
-        val scroll = ScrollView(this).apply { addView(col) }
-        root.addView(scroll)
+        // ===== 7) لوجو Enigma2 تحت الكيبورد - 95dp - نفس اللوجو في باقي الشاشات - وزن 0.3 =====
+        val logoBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 0.3f)
+        }
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.enigma2_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(95), dp(95)).apply { gravity = Gravity.CENTER }
+        }
+        logoBox.addView(logo)
+        col.addView(logoBox)
+
+        // من غير ScrollView: الشاشة كلها متوزعة بالأوزان وبتتبان مرة واحدة
+        root.addView(col)
         setContentView(root)
 
         checkServer()
     }
 
-    // ===== صف محركات البحث - اللي اخترته بيبان بحد فوشيا =====
+    // ===== مربع الكتابة: حدّث النص اللي ظاهر =====
+    private fun refreshTypedBox() {
+        if (typedBuffer.isEmpty()) {
+            typedTextView.text = "اكتب هنا..."
+            typedTextView.setTextColor(Color.parseColor("#888888"))
+        } else {
+            typedTextView.text = typedBuffer.toString() + "▍"
+            typedTextView.setTextColor(Color.WHITE)
+        }
+    }
+
+    // زرار المسح ✕: بيمسح من الرسيفر كمان (باك سبيس بعدد الحروف) ومن المربع
+    private fun clearTyped() {
+        val n = typedBuffer.length
+        if (n == 0) return
+        Thread {
+            for (i in 0 until n) {
+                try {
+                    val c = URL("http://$ip:$port/rc?key=BACKSPACE").openConnection() as HttpURLConnection
+                    c.connectTimeout = 2000; c.readTimeout = 2000; c.requestMethod = "GET"
+                    c.responseCode; c.disconnect()
+                    Thread.sleep(30)
+                } catch (e: Exception) { }
+            }
+        }.start()
+        typedBuffer.clear()
+        refreshTypedBox()
+        showPredictions(emptyList())
+    }
+
+    // مسح حرف واحد - من المربع ومن الرسيفر
+    private fun deleteOne() {
+        if (typedBuffer.isNotEmpty()) typedBuffer.deleteCharAt(typedBuffer.length - 1)
+        sendRc("BACKSPACE")
+        refreshTypedBox()
+        scheduleFetch()
+    }
+
+    // إرسال حرف - للمربع وللرسيفر
+    private fun typeChar(ch: String) {
+        sendText(ch)
+        typedBuffer.append(ch)
+        refreshTypedBox()
+        scheduleFetch()
+    }
+
+    // ===== صف محركات البحث =====
     private fun rebuildEngineRow() {
         engineRow.removeAllViews()
-        val engines = listOf(
-            "GOOGLE" to "Google",
-            "BING" to "Bing",
-            "ELCINEMA" to "elCinema",
-            "TDMB" to "TDMb"
-        )
+        val engines = listOf("GOOGLE" to "Google", "BING" to "Bing", "ELCINEMA" to "elCinema", "TDMB" to "TDMb")
         for ((code, label) in engines) {
             val btn = glossyKey(label) {
                 engine = code
                 rebuildEngineRow()
-                scheduleFetch() // جيب توقعات من المحرك الجديد لنفس النص اللي اتكتب
+                scheduleFetch()
             }.apply {
                 textSize = 13f
-                if (code == engine) {
-                    background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))
-                    ).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(2), Color.parseColor("#FF2E9A")) }
-                }
+                if (code == engine) background = activeBg()
                 layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
             }
             engineRow.addView(btn)
         }
     }
 
-    // ===== بناء صفوف الكيبورد حسب اللغة والـ Shift =====
+    // ===== بناء الكيبورد حسب الوضع =====
     private fun rebuildKeys() {
         keysBox.removeAllViews()
+        when (mode) {
+            "EMOJI" -> buildEmojiKeys()
+            "SYMBOLS" -> buildSymbolKeys()
+            else -> buildLetterKeys()
+        }
+    }
+
+    // الصف بيمدّد زرايره عشان تملا ارتفاعه
+    private fun stretchRow(row: LinearLayout) {
+        for (i in 0 until row.childCount) {
+            val lp = row.getChildAt(i).layoutParams as LinearLayout.LayoutParams
+            lp.height = LinearLayout.LayoutParams.MATCH_PARENT
+        }
+    }
+
+    // ----- صف زراير: توزيع متساوي بمسافات صغيرة بين الصفوف - الصف بيتمدد ويملا التلت -----
+    private fun keyRow(keys: List<View>): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { bottomMargin = dp(3) }
+        }
+        for (k in keys) row.addView(k)
+        stretchRow(row)
+        return row
+    }
+
+    private fun letterBtn(label: String, onPress: () -> Unit): Button {
+        return glossyKey(label) { onPress() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+    }
+
+    // ----- حروف: 3 صفوف + صف تحكم -----
+    private fun buildLetterKeys() {
+        val upper = capsLock || shift
         val rows: List<List<String>> = when (lang) {
             "AR" -> listOf(
                 listOf("ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "د"),
                 listOf("ش", "س", "ي", "ب", "ل", "ا", "ت", "ن", "م", "ك", "ط"),
-                listOf("⇧", "ئ", "ء", "ؤ", "ر", "لا", "ى", "ة", "و", "ز", "ظ", "⌫")
+                listOf("ئ", "ء", "ؤ", "ر", "لا", "ى", "ة", "و", "ز", "ظ")
             )
-            "FR" -> if (!shift) listOf(
+            "FR" -> if (!upper) listOf(
                 // فرنسي AZERTY
                 listOf("a", "z", "e", "r", "t", "y", "u", "i", "o", "p"),
                 listOf("q", "s", "d", "f", "g", "h", "j", "k", "l", "m"),
-                listOf("⇧", "w", "x", "c", "v", "b", "n", "é", "è", "⌫")
+                listOf("w", "x", "c", "v", "b", "n", "é", "è", "ç", "à")
             ) else listOf(
                 listOf("A", "Z", "E", "R", "T", "Y", "U", "I", "O", "P"),
                 listOf("Q", "S", "D", "F", "G", "H", "J", "K", "L", "M"),
-                listOf("⇧", "W", "X", "C", "V", "B", "N", "ê", "à", "⌫")
+                listOf("W", "X", "C", "V", "B", "N", "É", "È", "Ç", "À")
             )
-            else -> listOf(
-                // EN-GB و EN-AU: نفس تخطيط QWERTY
+            else -> if (!upper) listOf(
+                // EN-GB و EN-AU: QWERTY
                 listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
                 listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"),
-                listOf("⇧", "z", "x", "c", "v", "b", "n", "m", "⌫")
+                listOf("z", "x", "c", "v", "b", "n", "m")
+            ) else listOf(
+                listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"),
+                listOf("A", "S", "D", "F", "G", "H", "J", "K", "L"),
+                listOf("Z", "X", "C", "V", "B", "N", "M")
             )
         }
         for (row in rows) {
-            val rowView = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }
-            }
-            for (key in row) {
-                val isShiftKey = key == "⇧"
-                val isDel = key == "⌫"
-                val label = when {
-                    isShiftKey -> "⇧"
-                    isDel -> "⌫"
-                    lang != "AR" && lang != "FR" && shift -> key.uppercase()
-                    else -> key
+            val views = row.map { ch ->
+                letterBtn(ch) {
+                    typeChar(ch)
+                    if (shift && !capsLock) { shift = false; rebuildKeys() }
                 }
-                val btn = glossyKey(label) {
-                    when {
-                        isShiftKey -> { shift = !shift; rebuildKeys() }
-                        isDel -> {
-                            if (typedBuffer.isNotEmpty()) typedBuffer.deleteCharAt(typedBuffer.length - 1)
-                            sendRc("BACKSPACE")
-                            scheduleFetch()
-                        }
-                        else -> {
-                            sendText(label)
-                            typedBuffer.append(label)
-                            if (shift && lang != "AR") { shift = false; rebuildKeys() }
-                            scheduleFetch()
-                        }
-                    }
-                }.apply {
-                    textSize = if (shift && lang != "AR") 21f else 17f
-                    if (isShiftKey && shift) {
-                        background = android.graphics.drawable.GradientDrawable(
-                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                            intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#0A0A0A"), Color.parseColor("#000000"))
-                        ).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(2), Color.parseColor("#FF2E9A")) }
-                    }
-                    layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
-                }
-                rowView.addView(btn)
             }
-            keysBox.addView(rowView)
+            keysBox.addView(keyRow(views))
         }
-        // الصف الأخير: تبديل اللغة + رموز + مسافة + Enter
-        val bottomRow = LinearLayout(this).apply {
+        keysBox.addView(controlRow())
+    }
+
+    // ----- صف التحكم: لغة + كابس + شيفت + رموز + إيموجي + مسافة + مسح + Enter - بيتمدد زي باقي الصفوف -----
+    private fun controlRow(): LinearLayout {
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
+        // اللغة: EN-GB -> EN-AU -> عربي -> فرنسي
         val langBtn = glossyKey(lang) {
-            // EN-GB -> EN-AU -> عربي -> فرنسي -> EN-GB
             lang = when (lang) { "EN-GB" -> "EN-AU"; "EN-AU" -> "AR"; "AR" -> "FR"; else -> "EN-GB" }
             shift = false
             rebuildKeys()
         }.apply {
-            textSize = 13f
+            textSize = 12f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3) }
         }
-        val symBtn = glossyKey("?123") {
-            // الرموز موجودة في كل لغة - هنا بنبدل لصف الرموز
-            showSymbolRows()
-        }.apply { layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) } }
-        val spaceBtn = glossyKey("Space") {
-            sendText(" ")
-            typedBuffer.append(" ")
-            scheduleFetch()
+        // Caps Lock - ثابت لحد ما تدوسه تاني
+        val capsBtn = glossyKey("CAPS") {
+            capsLock = !capsLock
+            shift = false
+            rebuildKeys()
         }.apply {
+            textSize = 12f
+            if (capsLock) background = activeBg()
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        // Shift - حرف واحد بس ويرجع لوحده
+        val shiftBtn = glossyKey("⇧") {
+            shift = !shift
+            rebuildKeys()
+        }.apply {
+            if (shift) background = activeBg()
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        // رموز
+        val symBtn = glossyKey("?123") { mode = "SYMBOLS"; symPage = 1; rebuildKeys() }.apply {
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        // إيموجي - عشان الفيس من الرسيفر
+        val emojiBtn = glossyKey("😀") { mode = "EMOJI"; rebuildKeys() }.apply {
+            textSize = 20f
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        // مسافة
+        val spaceBtn = glossyKey("Space") { typeChar(" ") }.apply {
+            textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 2f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
+        // مسح حرف
+        val delBtn = glossyKey("⌫") { deleteOne() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        // Enter
         val enterBtn = glossyKey("⏎") {
             sendRc("ENTER")
             typedBuffer.clear()
+            refreshTypedBox()
             showPredictions(emptyList())
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { leftMargin = dp(3) }
         }
-        bottomRow.addView(langBtn); bottomRow.addView(symBtn); bottomRow.addView(spaceBtn); bottomRow.addView(enterBtn)
-        keysBox.addView(bottomRow)
+        row.addView(langBtn); row.addView(capsBtn); row.addView(shiftBtn); row.addView(symBtn)
+        row.addView(emojiBtn); row.addView(spaceBtn); row.addView(delBtn); row.addView(enterBtn)
+        stretchRow(row)
+        return row
     }
 
-    // صف الرموز - بيحل محل صفوف الحروف مؤقتاً، وزرار ABC بيرجع للحروف
-    private fun showSymbolRows() {
-        keysBox.removeAllViews()
-        val rows = listOf(
+    // ----- رموز: صفحتين -----
+    private fun buildSymbolKeys() {
+        val rows: List<List<String>> = if (symPage == 1) listOf(
             listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
             listOf("-", "/", ":", ";", "(", ")", "$", "&", "@", "\""),
             listOf(".", ",", "?", "!", "'", "+", "=", "%", "_", "⌫")
+        ) else listOf(
+            listOf("~", "`", "|", "\\", "{", "}", "[", "]", "<", ">"),
+            listOf("^", "#", "€", "£", "¥", "¢", "§", "°", "±", "×"),
+            listOf("÷", "•", "…", "←", "→", "↑", "↓", "★", "☆", "⌫")
         )
         for (row in rows) {
-            val rowView = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }
+            val views = row.map { ch ->
+                letterBtn(ch) { if (ch == "⌫") deleteOne() else typeChar(ch) }
             }
-            for (key in row) {
-                val btn = glossyKey(key) {
-                    if (key == "⌫") {
-                        if (typedBuffer.isNotEmpty()) typedBuffer.deleteCharAt(typedBuffer.length - 1)
-                        sendRc("BACKSPACE")
-                    } else {
-                        sendText(key)
-                        typedBuffer.append(key)
-                    }
-                    scheduleFetch()
-                }.apply {
-                    layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
-                }
-                rowView.addView(btn)
-            }
-            keysBox.addView(rowView)
+            keysBox.addView(keyRow(views))
         }
-        val backRow = LinearLayout(this).apply {
+        // صف تحكم الرموز: رجوع حروف + قلب الصفحة + مسافة + مسح + Enter
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
-        val abcBtn = glossyKey("ABC") { rebuildKeys() }.apply {
+        val abcBtn = glossyKey("ABC") { mode = "LETTERS"; rebuildKeys() }.apply {
+            textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3) }
         }
-        val spaceBtn = glossyKey("Space") {
-            sendText(" ")
-            typedBuffer.append(" ")
-            scheduleFetch()
+        val pageBtn = glossyKey(if (symPage == 1) "2/2" else "1/2") {
+            symPage = if (symPage == 1) 2 else 1
+            rebuildKeys()
         }.apply {
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        val emojiBtn = glossyKey("😀") { mode = "EMOJI"; rebuildKeys() }.apply {
+            textSize = 20f
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        val spaceBtn = glossyKey("Space") { typeChar(" ") }.apply {
+            textSize = 13f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 2f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        val delBtn = glossyKey("⌫") { deleteOne() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
         }
         val enterBtn = glossyKey("⏎") {
             sendRc("ENTER")
             typedBuffer.clear()
+            refreshTypedBox()
             showPredictions(emptyList())
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { leftMargin = dp(3) }
         }
-        backRow.addView(abcBtn); backRow.addView(spaceBtn); backRow.addView(enterBtn)
-        keysBox.addView(backRow)
+        row.addView(abcBtn); row.addView(pageBtn); row.addView(emojiBtn)
+        row.addView(spaceBtn); row.addView(delBtn); row.addView(enterBtn)
+        stretchRow(row)
+        keysBox.addView(row)
     }
 
-    // ===== التوقعات: بعد 300ms من آخر حرف - لو النص أقل من حرفين متجيبش =====
+    // ----- إيموجي: عشان الفيس من الرسيفر -----
+    private fun buildEmojiKeys() {
+        val emojis = listOf(
+            listOf("😀", "😁", "😂", "🤣", "😊", "😍", "😘", "😎"),
+            listOf("😭", "😡", "👍", "👎", "🙏", "🔥", "❤️", "💔"),
+            listOf("💯", "🎉", "⚽", "🏆", "🎬", "🎵", "📺", "🎮"),
+            listOf("😴", "🤔", "😇", "🥰", "😜", "🤯", "😈", "👏")
+        )
+        for (row in emojis) {
+            val views = row.map { e ->
+                letterBtn(e) { typeChar(e) }.apply { textSize = 22f }
+            }
+            keysBox.addView(keyRow(views))
+        }
+        // صف تحكم الإيموجي: رجوع حروف + رموز + مسافة + مسح + Enter
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val abcBtn = glossyKey("ABC") { mode = "LETTERS"; rebuildKeys() }.apply {
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3) }
+        }
+        val symBtn = glossyKey("?123") { mode = "SYMBOLS"; symPage = 1; rebuildKeys() }.apply {
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        val spaceBtn = glossyKey("Space") { typeChar(" ") }.apply {
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 2f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        val delBtn = glossyKey("⌫") { deleteOne() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(3); leftMargin = dp(3) }
+        }
+        val enterBtn = glossyKey("⏎") {
+            sendRc("ENTER")
+            typedBuffer.clear()
+            refreshTypedBox()
+            showPredictions(emptyList())
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { leftMargin = dp(3) }
+        }
+        row.addView(abcBtn); row.addView(symBtn); row.addView(spaceBtn); row.addView(delBtn); row.addView(enterBtn)
+        stretchRow(row)
+        keysBox.addView(row)
+    }
+
+    // ===== التوقعات =====
     private fun scheduleFetch() {
         fetchRunnable?.let { handler.removeCallbacks(it) }
         val q = typedBuffer.toString().trim()
@@ -384,7 +613,6 @@ class KeyboardActivity : AppCompatActivity() {
         handler.postDelayed(r, 300)
     }
 
-    // جيب توقعات من محرك البحث اللي اخترته
     private fun fetchSuggestions(query: String) {
         Thread {
             val list = try {
@@ -399,7 +627,6 @@ class KeyboardActivity : AppCompatActivity() {
         }.start()
     }
 
-    // Google و Bing: بيرجعوا JSON على شكل [النص، [توقعات]]
     private fun fetchJsonSuggestions(url: String): List<String> {
         val body = httpGet(url) ?: return emptyList()
         val arr = JSONArray(body)
@@ -413,19 +640,16 @@ class KeyboardActivity : AppCompatActivity() {
         return out
     }
 
-    // elCinema: مفيش API رسمي للتوقعات - بنجيب صفحة البحث وناخد عناوين النتايج
     private fun fetchElcinemaSuggestions(query: String): List<String> {
         val body = httpGet("https://www.elcinema.com/search/?q=" + URLEncoder.encode(query, "UTF-8")) ?: return emptyList()
         return parseTitles(body, query)
     }
 
-    // TDMb: مفيش API رسمي للتوقعات - بنجيب صفحة البحث وناخد عناوين النتايج
     private fun fetchTdmbSuggestions(query: String): List<String> {
         val body = httpGet("https://tdmb.to/search?q=" + URLEncoder.encode(query, "UTF-8")) ?: return emptyList()
         return parseTitles(body, query)
     }
 
-    // طلّع عناوين من روابط صفحة البحث - فلتر على اللي ليه علاقة بالنص
     private fun parseTitles(html: String, query: String): List<String> {
         val out = ArrayList<String>()
         val seen = HashSet<String>()
@@ -451,7 +675,6 @@ class KeyboardActivity : AppCompatActivity() {
         } catch (e: Exception) { null }
     }
 
-    // ===== عرض التوقعات - دوس على التوقع يكمل الكلمة على الرسيفر =====
     private fun showPredictions(list: List<String>) {
         predictRow.removeAllViews()
         if (list.isEmpty()) return
@@ -465,7 +688,6 @@ class KeyboardActivity : AppCompatActivity() {
         }
     }
 
-    // دوس على التوقع: لو بيكمل النص اللي اتكتب بنبعت الباقي بس - لو غيره بنبعته كله
     private fun applyPrediction(suggestion: String) {
         val typed = typedBuffer.toString()
         if (suggestion.startsWith(typed, ignoreCase = true) && suggestion.length > typed.length) {
@@ -477,11 +699,12 @@ class KeyboardActivity : AppCompatActivity() {
             typedBuffer.clear()
             typedBuffer.append(suggestion)
         }
+        refreshTypedBox()
         showPredictions(emptyList())
         scheduleFetch()
     }
 
-    // ===== إرسال حرف للرسيفر =====
+    // ===== إرسال للرسيفر =====
     private fun sendText(text: String) {
         Thread {
             try {
@@ -494,7 +717,6 @@ class KeyboardActivity : AppCompatActivity() {
         }.start()
     }
 
-    // ===== إرسال أمر ريموت للرسيفر =====
     private fun sendRc(code: String) {
         Thread {
             try {
