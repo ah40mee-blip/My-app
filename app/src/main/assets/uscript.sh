@@ -13,7 +13,7 @@
 # AutoScript Essentials + System Tools copied verbatim from original U-Script
 # V3.1 + U-Script Folders + Plugins Backup Python Major.Minor Only - Python3.14
 # V4.0 U-Script Setting: Device Setting (pinned device) + Lock By Mac + Owner PIN + MAC Lock PIN (separate from Owner PIN, set by the copy user) - lock data INSIDE the script (no external file) - integrity seal - normal + obfuscated copies
-_SCRIPT_VERSION="V 4.10"
+_SCRIPT_VERSION="V 4.12"
 # V4.0 UI: Banner H (Gold outer / Cyan inner) + Menu 3 (arrow) + Font 4 Nimbus Sans
 # V4.1: Banner H adaptive - width follows terminal (44..70), rows split when values do not fit - fixes wrap on narrow SSH (phone)
 # V4.2: Device Setting - Choose ur device Brand (Brand -> Model -> Pin) + Type machine slug manually
@@ -32,7 +32,7 @@ LOCK_MAC_PIN_ENABLED="0"
 LOCK_MAC_PIN_HASH=""
 LOCK_PIN_ENABLED="1"
 LOCK_PIN_HASH="828d569ae716afe97b9beb6c171f5f062af2f59da34cdb1d7d6fd38230b703cf"
-LOCK_SCRIPT_HASH="848334aa8cdda2de008050706346a71634ddfa2dce3a2c3cd421373e3b688aeb"
+LOCK_SCRIPT_HASH="c7cee6c1a31978bed13a503caafaf09d3addfc3560bd1fbae10df251c6848069"
 PINNED_DEVICE=""
 # --- V21.1: backup destination - NO prompt at startup ---
 # Startup is silent: saved value if it exists, else /media/hdd default.
@@ -5396,6 +5396,17 @@ WEB_THEMES = {
   "black": ("Pure Black - \u0623\u0633\u0648\u062f", "#232329", "#8B8B9E", "#000000", "#FAFAFA", [("#18181B", "#3F3F46"), ("#27272A", "#52525B"), ("#09090B", "#27272A"), ("#3F3F46", "#71717A"), ("#18181B", "#52525B"), ("#27272A", "#A1A1AA"), ("#09090B", "#3F3F46")]),
   "navy": ("Navy Blue - \u0643\u062d\u0644\u064a", "#1E3A8A", "#3B82F6", "#020617", "#DBEAFE", [("#1E3A8A", "#2563EB"), ("#1D4ED8", "#3B82F6"), ("#0F172A", "#1E40AF"), ("#1E293B", "#334155"), ("#172554", "#1D4ED8"), ("#0C4A6E", "#0284C7"), ("#1E3A8A", "#60A5FA")]),
 }
+WEB_BUTTON_COLORS = {
+  # V4.12 HIDDEN button colors - secret: buttons stay black glossy, only border + glow + icon ring take the color. NOT in any visible menu - unlocked by 5 taps on the U-PANEL logo, or direct URL /button-colors.
+  "fuchsia": ("Fuchsia - \u0648\u0631\u062f\u064a", "#E879F9"),
+  "electric": ("Electric Blue - \u0623\u0632\u0631\u0642 \u0643\u0647\u0631\u0628\u0627", "#38BDF8"),
+  "emerald": ("Emerald - \u0632\u0645\u0631\u062f\u064a", "#34D399"),
+  "gold": ("Gold - \u0630\u0647\u0628\u064a", "#FBBF24"),
+  "violet": ("Violet - \u0628\u0646\u0641\u0633\u062c\u064a", "#A78BFA"),
+  "crimson": ("Crimson - \u0642\u0631\u0645\u0632\u064a", "#FB7185"),
+  "cyan": ("Cyan - \u0633\u0645\u0627\u0648\u064a", "#22D3EE"),
+  "sunset": ("Sunset Orange - \u0628\u0631\u062a\u0642\u0627\u0644\u064a", "#FB923C"),
+}
 WEB_THEME_GROUPS = {
   # V6.20 RE-ORGANIZED: Premium Dark first (incl. NEW Black + Navy), then Deep colours, then Light.
   "PREMIUM DARK": ["upanel", "midnight", "black", "navy", "graphite"],
@@ -5435,6 +5446,17 @@ def _web_theme_current():
     except Exception:
         pass
     return "upanel"
+def _web_button_color_current():
+    # V4.12: hidden button color - "" = default (theme color). Read per request, like the theme.
+    try:
+        with open("/etc/u-panel-btn-color.conf") as _f:
+            for _ln in _f:
+                if _ln.startswith("BTN_COLOR="):
+                    _v = _ln.split("=", 1)[1].strip()
+                    if _v in WEB_BUTTON_COLORS: return _v
+    except Exception:
+        pass
+    return ""
 def _theme_vals():
     _tv = _web_theme_current()
     _lbl, _c1, _c2, _bg, _fg, _tiles = WEB_THEMES[_tv]
@@ -5500,6 +5522,19 @@ def _web_theme_css():
     for _cls in ["dv", "dr", "dg", "dp", "dc", "dt", "dl"]:
         _css += ".grid2 a.%s{" % _cls + _gloss % (_c2, _c2) + "}"
         _css += ".grid2 a.wide.%s{" % _cls + _gloss_wide % (_c2, _c2) + "}"
+    # V4.12 HIDDEN button color: re-emit ONLY the button rules with the secret color (border + glow + icon ring). Same specificity, later in the file = wins over the theme button rules. Danger stays red, theme background/tabs/banner untouched.
+    _bc = _web_button_color_current()
+    if _bc:
+        _bcol = WEB_BUTTON_COLORS[_bc][1]
+        _css += "a,button{" + _gloss % (_bcol, _bcol) + "}"
+        _css += "a.primary,button.primary{" + _gloss % (_bcol, _bcol) + "}"
+        _css += "a.signal,button.signal{" + _gloss % (_bcol, _bcol) + "}"
+        _css += ".grid2 a{" + _gloss % (_bcol, _bcol) + "}"
+        _css += ".grid2 a .ic{border-color:%s88;box-shadow:0 0 10px %s55}" % (_bcol, _bcol)
+        for _cls in ["dv", "dr", "dg", "dp", "dc", "dt", "dl"]:
+            _css += ".grid2 a.%s{" % _cls + _gloss % (_bcol, _bcol) + "}"
+            _css += ".grid2 a.wide.%s{" % _cls + _gloss_wide % (_bcol, _bcol) + "}"
+        _css += ".grid2 a.wide{" + _gloss_wide % (_bcol, _bcol) + "}"
     _css += "</style>"
     return _css
 
@@ -8394,14 +8429,15 @@ def _back_link():
 
 def _app_shell_top(path):
     if path.startswith("/login"): return ""
+    _unlock_js = "<script>(function(){var n=0,t=0;function h(){var e=document.querySelector('.up-logo');if(!e)return;e.style.cursor='pointer';e.addEventListener('click',function(){var now=Date.now();if(now-t>3000)n=0;t=now;n++;if(n>=5){n=0;location.href='/button-colors';}});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',h);else h();})();</script>"
     # V6.111: header = U-PANEL + device LOGO (no model text, ever).
     # Home page ("/") shows logo+model in the device card, so the header stays clean there.
     # Every other page shows the brand logo in the header.
     if path == "/" or path.startswith("/?"):
-        return "<header class='up-head'><div class='up-logo'>U-PANEL</div><span class='up-online'><i></i>Online</span></header>"
+        return "<header class='up-head'><div class='up-logo'>U-PANEL</div><span class='up-online'><i></i>Online</span></header>" + _unlock_js
     _lbl, _brand = _device_header()
     return ("<header class='up-head'><div class='up-logo'>U-PANEL</div><div class='up-device'>" + _device_logo_svg(_brand) + "</div><span class='up-online'><i></i>Online</span></header>"
-            "<div class='up-devbanner'><span class='up-devbanner-l'>" + _device_logo_svg(_brand) + "<b>" + html.escape(_lbl) + "</b></span><span class='up-devbanner-r'>" + html.escape(_image_label()) + "</span></div>")
+            "<div class='up-devbanner'><span class='up-devbanner-l'>" + _device_logo_svg(_brand) + "<b>" + html.escape(_lbl) + "</b></span><span class='up-devbanner-r'>" + html.escape(_image_label()) + "</span></div>") + _unlock_js
 def _app_shell_bottom(path):
     if path.startswith("/login"): return ""
     _tabs = [("/", "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z", "Home"), ("/panel", "M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm0-7h5V5h-5v6zm6-6v6h5V5h-5zm0 7h5v6h-5v-6z", "Panel"), ("/live", "M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z", "Live TV"), ("/setting", "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z", "Settings")]
@@ -10379,6 +10415,7 @@ class H(BaseHTTPRequestHandler):
             _sh = (q.get("shape") or [""])[0].strip().lower()
             _fo = (q.get("font") or [""])[0].strip().lower()
             _ly = (q.get("layout") or [""])[0].strip().lower()
+            _bc = (q.get("btncolor") or [""])[0].strip().lower()
             if _th == "uscript": _th = "upanel"
             _saved = ""
             try:
@@ -10398,6 +10435,12 @@ class H(BaseHTTPRequestHandler):
                     _lg = (q.get("lang") or [""])[0].strip().lower()
                     with open("/etc/u-panel-lang.conf", "w") as _f: _f.write("PANEL_LANG=%s\n" % _lg)
                     _saved = "lang"
+                elif _bc == "default":
+                    with open("/etc/u-panel-btn-color.conf", "w") as _f: _f.write("BTN_COLOR=\n")
+                    _saved = "btncolor"
+                elif _bc and _bc in WEB_BUTTON_COLORS:
+                    with open("/etc/u-panel-btn-color.conf", "w") as _f: _f.write("BTN_COLOR=%s\n" % _bc)
+                    _saved = "btncolor"
             except Exception as _e:
                 _argv = None; _act = ""
                 if _th and _th in WEB_THEMES: _argv = ["--web-theme", _th]; _act = "theme"
@@ -10405,6 +10448,7 @@ class H(BaseHTTPRequestHandler):
                 elif _fo and _fo in PANEL_FONTS: _argv = ["--panel-font", _fo]; _act = "font"
                 elif _ly and _ly in PANEL_LAYOUTS: _argv = ["--menu-layout", _ly]; _act = "layout"
                 elif (q.get("lang") or [""])[0].strip().lower() in PANEL_LANGS: _argv = ["--panel-lang", (q.get("lang") or [""])[0].strip().lower()]; _act = "lang"
+                elif _bc == "default" or (_bc and _bc in WEB_BUTTON_COLORS): _argv = ["--web-btncolor", _bc]; _act = "btncolor"
                 if _argv:
                     jid = uuid.uuid4().hex[:8]
                     JOBS[jid] = {"action": "apply-" + _act, "kind": "shell-argv", "argv": _argv, "input": "", "status": "starting", "output": "", "started": "", "next": "/setting/theme-setting", "next_label": "Back to Theme setting - See it live"}
@@ -10419,10 +10463,24 @@ class H(BaseHTTPRequestHandler):
             elif _saved == "font": _lbl = PANEL_FONTS[_fo][0]; _cpath = "/etc/u-panel-web-font.conf"
             elif _saved == "layout": _lbl = PANEL_LAYOUTS[_ly][0]; _cpath = "/etc/u-panel-menu-layout.conf"
             elif _saved == "lang": _lbl = PANEL_LANGS[(q.get("lang") or [""])[0].strip().lower()][0]; _cpath = "/etc/u-panel-lang.conf"
+            elif _saved == "btncolor": _lbl = WEB_BUTTON_COLORS.get(_bc, ("Hidden Button Color", ""))[0] if _bc != "default" else "Default (theme color)"; _cpath = "/etc/u-panel-btn-color.conf"
             try: _cafter = open(_cpath).read().strip()
             except Exception: _cafter = "(could not read back)"
             _cb = int(time.time())
-            self.send_html("<h1>Saved: %s</h1><p class='small'>%s now says:<br>%s</p><p class='small'>Returning to Theme setting...</p><script>setTimeout(function(){location.replace('/setting/theme-setting?cb=%d');},2000)</script><a href='/setting/theme-setting?cb=%d'>Back to Theme setting</a><a href='/?cb=%d'>See Home</a>" % (html.escape(_lbl), html.escape(_cpath), html.escape(_cafter), _cb, _cb, _cb)); return
+            _next = "/button-colors" if _saved == "btncolor" else "/setting/theme-setting"
+            _backlbl = "Back to Button Colors" if _saved == "btncolor" else "Back to Theme setting"
+            _retlbl = "Returning to Button Colors..." if _saved == "btncolor" else "Returning to Theme setting..."
+            self.send_html("<h1>Saved: %s</h1><p class='small'>%s now says:<br>%s</p><p class='small'>%s</p><script>setTimeout(function(){location.replace('%s?cb=%d');},2000)</script><a href='%s?cb=%d'>%s</a><a href='/?cb=%d'>See Home</a>" % (html.escape(_lbl), html.escape(_cpath), html.escape(_cafter), _retlbl, _next, _cb, _next, _cb, _backlbl, _cb)); return
+        if u.path == "/button-colors":
+            # V4.12 HIDDEN - no link to this page anywhere in the visible menus. Reached by 5 taps on the U-PANEL logo, or direct URL.
+            _cur = _web_button_color_current()
+            _opts = ""
+            _opts += "<a href='/setting/apply?btncolor=default' style='display:block;margin:8px 0;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.06)'><b>Default - \u0644\u0648\u0646 \u0627\u0644\u062b\u064a\u0645</b>%s</a>" % (" &#10003; " + _tr("Current") if not _cur else "")
+            for _bk, (_blbl, _bcol) in WEB_BUTTON_COLORS.items():
+                _mark = " &#10003; " + _tr("Current") if _bk == _cur else ""
+                _opts += "<a href='/setting/apply?btncolor=%s' style='display:block;margin:8px 0;padding:14px 16px;border-radius:14px;background:linear-gradient(180deg,#3d3d3d,#1a1a1a 42%%,#000);color:#fff;border:1px solid %s66;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px rgba(0,0,0,.65),0 4px 12px %s55'><b>%s</b>%s</a>" % (html.escape(_bk), _bcol, _bcol, html.escape(_blbl), _mark)
+            body = "<h1>Hidden Button Colors</h1><p class='small'>\u0627\u0644\u0632\u0631\u0627\u064a\u0631 \u0628\u0633 \u0647\u064a \u0627\u0644\u0644\u064a \u0628\u062a\u062a\u0644\u0648\u0646 - \u0627\u0644\u062b\u064a\u0645 \u0648\u0627\u0644\u062e\u0644\u0641\u064a\u0629 \u0632\u064a \u0645\u0627 \u0647\u0645\u0627. \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631 \u0628\u064a\u062a\u0637\u0628\u0642 \u0641\u0648\u0631\u0627.</p>%s<a href='/'>Back to Panel</a>%s" % (_opts, _back_link())
+            self.send_html(body); return
         if u.path == "/setting/language":
             _cur = _panel_lang_current()
             _opts = ""
@@ -11726,16 +11784,22 @@ web_autostart_ensure_silent() {
 ### END INIT INFO
 case "$1" in
   start)
-    for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    # V4.11: NEVER block boot, NEVER give up after 30s - detached waiter: up to 300s for the script file (HDD mounts late), up to 60s for an IP, then start the server with retries.
+    ( for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60; do
       [ -f "__UPANEL_PATH__" ] && break
-      sleep 1
+      sleep 5
     done
     [ -f "__UPANEL_PATH__" ] || exit 0
-    for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    for _i in 1 2 3 4 5 6 7 8 9 10 11 12; do
       [ -n "$(hostname -I 2>/dev/null | cut -d' ' -f1)" ] && break
-      sleep 1
+      sleep 5
     done
-    sh "__UPANEL_PATH__" --web-start-bg
+    _tries=0; while [ $_tries -lt 3 ]; do
+      sh "__UPANEL_PATH__" --web-start-bg
+      sleep 5
+      curl -s --max-time 2 http://127.0.0.1:8080/version 2>/dev/null | grep -q version && break
+      _tries=$((_tries+1)); sleep 10
+    done ) > /tmp/u-panel-autostart.log 2>&1 < /dev/null &
     ;;
   stop) for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then kill "${_d#/proc/}" 2>/dev/null; fi; done ;;
   restart) $0 stop; sleep 1; $0 start ;;
@@ -11774,16 +11838,22 @@ web_autostart_install() {
 ### END INIT INFO
 case "$1" in
   start)
-    for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    # V4.11: NEVER block boot, NEVER give up after 30s - detached waiter: up to 300s for the script file (HDD mounts late), up to 60s for an IP, then start the server with retries.
+    ( for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60; do
       [ -f "__UPANEL_PATH__" ] && break
-      sleep 1
+      sleep 5
     done
     [ -f "__UPANEL_PATH__" ] || exit 0
-    for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    for _i in 1 2 3 4 5 6 7 8 9 10 11 12; do
       [ -n "$(hostname -I 2>/dev/null | cut -d' ' -f1)" ] && break
-      sleep 1
+      sleep 5
     done
-    sh "__UPANEL_PATH__" --web-start-bg
+    _tries=0; while [ $_tries -lt 3 ]; do
+      sh "__UPANEL_PATH__" --web-start-bg
+      sleep 5
+      curl -s --max-time 2 http://127.0.0.1:8080/version 2>/dev/null | grep -q version && break
+      _tries=$((_tries+1)); sleep 10
+    done ) > /tmp/u-panel-autostart.log 2>&1 < /dev/null &
     ;;
   stop) for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then kill "${_d#/proc/}" 2>/dev/null; fi; done ;;  # V6.72: exact PIDs only, no pkill -f
   restart) $0 stop; sleep 1; $0 start ;;
@@ -13660,6 +13730,7 @@ web_smart_restore_all() {
 }
 
 web_theme_set() { if [ "$1" = "uscript" ]; then set -- upanel; fi; case "$1" in upanel|midnight|ocean|forest|ember|royal|crimson|arctic|paper|mint|graphite|lemon|black|navy) echo "WEB_THEME=$1" > /etc/u-panel-web-theme.conf; echo "[PANEL-THEME] Panel UI Theme: $1 - saved - reload any Panel UI page" ;; *) echo "[PANEL-THEME] Unknown theme: $1 - use: upanel midnight ocean forest ember royal crimson arctic paper mint graphite lemon"; return 1 ;; esac; }
+web_btncolor_set() { if [ "$1" = "default" ]; then printf "BTN_COLOR=\n" > /etc/u-panel-btn-color.conf; echo "[PANEL-BTNCOLOR] Button color reset to theme default"; return 0; fi; case "$1" in fuchsia|electric|emerald|gold|violet|crimson|cyan|sunset) printf "BTN_COLOR=%s\n" "$1" > /etc/u-panel-btn-color.conf; echo "[PANEL-BTNCOLOR] Hidden button color: $1";; *) echo "[PANEL-BTNCOLOR] Unknown button color: $1"; return 1;; esac; }
 
 web_device_pin_model() { _slug=$(echo "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9._-'); [ -z "$_slug" ] && { echo "[DEVICE] Empty slug - nothing pinned"; return 1; }; device_pin_validate "$_slug" || { echo "[DEVICE] Unknown slug: $_slug - nothing pinned"; return 1; }; echo "[DEVICE] Pinning device: $_slug - script will restart"; _lock_set_vars "PINNED_DEVICE=$_slug"; }
 
@@ -16457,16 +16528,22 @@ upanel_migrate_from_uscript() {
 ### END INIT INFO
 case "$1" in
   start)
-    for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    # V4.11: NEVER block boot, NEVER give up after 30s - detached waiter: up to 300s for the script file (HDD mounts late), up to 60s for an IP, then start the server with retries.
+    ( for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60; do
       [ -f "__UPANEL_PATH__" ] && break
-      sleep 1
+      sleep 5
     done
     [ -f "__UPANEL_PATH__" ] || exit 0
-    for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    for _i in 1 2 3 4 5 6 7 8 9 10 11 12; do
       [ -n "$(hostname -I 2>/dev/null | cut -d' ' -f1)" ] && break
-      sleep 1
+      sleep 5
     done
-    sh "__UPANEL_PATH__" --web-start-bg
+    _tries=0; while [ $_tries -lt 3 ]; do
+      sh "__UPANEL_PATH__" --web-start-bg
+      sleep 5
+      curl -s --max-time 2 http://127.0.0.1:8080/version 2>/dev/null | grep -q version && break
+      _tries=$((_tries+1)); sleep 10
+    done ) > /tmp/u-panel-autostart.log 2>&1 < /dev/null &
     ;;
   stop) for _d in /proc/[0-9]*; do if grep -q "u-panel-web.py" "$_d/cmdline" 2>/dev/null || grep -q "u-script-web.py" "$_d/cmdline" 2>/dev/null; then kill "${_d#/proc/}" 2>/dev/null; fi; done ;;  # V6.72: exact PIDs only, no pkill -f
   restart) $0 stop; sleep 1; $0 start ;;
@@ -16499,7 +16576,7 @@ selective_stop_enigma() { /sbin/init 4 2>/dev/null || /usr/sbin/init 4 2>/dev/nu
 
 selective_start_enigma() { /sbin/init 3 2>/dev/null || /usr/sbin/init 3 2>/dev/null || /bin/init 3 2>/dev/null; sleep 3; if ! ps | grep -v grep | grep -q enigma2; then enigma2 & sleep 2; fi; }
 
-ask_retrieve_enigma() { if [ "$RESTORE_BATCH" = "1" ] || [ "$BACKUP_BATCH" = "1" ] || [ "$SETUP_BATCH" = "1" ]; then return 0; fi; if ps | grep -v grep | grep -q enigma2; then return 0; fi; printf "Retrieve Enigma? (y/n): "; read _re; case "$_re" in y|Y) selective_start_enigma; echo "[ENIGMA] Enigma started - No Reboot" ;; *) echo "[ENIGMA-STOPPED] Enigma stays STOPPED - screen stays black - continue in the script menu" ;; esac; }
+ask_retrieve_enigma() { if ps | grep -v grep | grep -q enigma2; then return 0; fi; if [ "$RESTORE_BATCH" = "1" ] || [ "$BACKUP_BATCH" = "1" ] || [ "$SETUP_BATCH" = "1" ]; then echo "[ENIGMA] Batch mode - Enigma is stopped, auto-starting it (no prompt)..."; selective_start_enigma; echo "[ENIGMA] Enigma started - No Reboot"; return 0; fi; printf "Retrieve Enigma? (y/n): "; read _re; case "$_re" in y|Y) selective_start_enigma; echo "[ENIGMA] Enigma started - No Reboot" ;; *) echo "[ENIGMA-STOPPED] Enigma stays STOPPED - screen stays black - continue in the script menu" ;; esac; }
 
 selective_restore_bootlogo() { echo "BootLogo Auto - Image: $IMAGE"; install_bootlogo_auto; }
 
@@ -16533,9 +16610,9 @@ tools_remove_xtreamity() { line; info "Remove Xtreamity Playlist"; sleep 2; sed 
 
 tools_remove_jedi() { line; info "Remove JediMakerXtream Playlist"; sleep 2; sed -i '/http/d' /etc/enigma2/jediplaylists/playlists.txt 2>/dev/null; echo "> done"; printf "Press ENTER to return... "; read _back; }
 
-upanel_persistent_script_path() { # echoes a persistent (non-/tmp) path for THIS script, copying it there if needed
+upanel_persistent_script_path() { # echoes a persistent (non-/tmp, non-/media) path for THIS script, copying it there if needed
   _PP="$0"; case "$_PP" in /*) ;; *) _PP="$(pwd)/$_PP";; esac
-  case "$_PP" in /tmp/*) ;;
+  case "$_PP" in /tmp/*|/media/*) ;;
     *) echo "$_PP"; return 0;; esac
   for _PD in /etc/enigma2 /media/hdd /etc; do
     if cp -a "$_PP" "$_PD/U-Panel.sh" 2>/dev/null && [ -f "$_PD/U-Panel.sh" ]; then echo "$_PD/U-Panel.sh"; return 0; fi
@@ -17622,6 +17699,7 @@ case "$1" in
   --web-autostart-toggle) web_autostart_toggle; exit $? ;;
   # --- Panel UI theme / layout ---
   --web-theme) shift; web_theme_set "$@"; exit $? ;;
+  --web-btncolor) shift; web_btncolor_set "$@"; exit $? ;;
   --panel-shape) shift; panel_shape_set "$@"; exit $? ;;
   --menu-layout) shift; menu_layout_set "$@"; exit $? ;;
   --theme-setting) shift; theme_setting_set "$@"; exit $? ;;
