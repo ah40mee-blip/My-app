@@ -16,8 +16,8 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@drawable/ic_app_icon"
+        android:roundIcon="@drawable/ic_app_icon"
         android:label="U-Panel"
         android:supportsRtl="true"
         android:theme="@style/Theme_UPanel"
@@ -50,6 +50,16 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".RemoteActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".EnigmaUIActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <!-- FileProvider متشال مؤقتا عشان البناء يعدي من غير ملف file_paths.xml -->
         <!-- لما تضيف file_paths.xml في res/xml رجعه تاني من الملف القديم -->
