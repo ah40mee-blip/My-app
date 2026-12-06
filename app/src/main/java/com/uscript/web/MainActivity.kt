@@ -227,12 +227,35 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
             }
             val b1 = glassBtn("Enter U-Panel") { onEnterPanel() }
-            // كل الزراير ظاهرة مباشرة - مفيش قسم مخفي (Enigma Tools اتلغى)
-            // الكيبورد والريموت اتضموا في اختيار واحد: Enigma UI
+            // Enigma Tools: جواه الفايل مانجر + الترمينال - بيتفتح بدوسة وبيتقفل بدوسة تانية
+            // ملحوظة: glassBtn بيرجّع FrameLayout جواه الزرار الحقيقي - مش TextView
+            // فالليبل بيتجاب من جوه الغلاف، والتبديل بيتم في onClick بتاع glassBtn نفسه
+            val toolsSub = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; visibility = View.GONE
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+            }
+            var toolsLabel: TextView? = null
+            val toolsBtn = glassBtn("🧰  Enigma Tools  ▾") {
+                if (toolsSub.visibility == View.VISIBLE) {
+                    toolsSub.visibility = View.GONE
+                    toolsLabel?.text = "🧰  Enigma Tools  ▾"
+                } else {
+                    toolsSub.visibility = View.VISIBLE
+                    toolsLabel?.text = "🧰  Enigma Tools  ▴"
+                }
+            }
+            // دور على الزرار الحقيقي جوه غلاف glassBtn (FrameLayout: لمعة + زرار)
+            val toolsWrap = toolsBtn as FrameLayout
+            for (i in 0 until toolsWrap.childCount) {
+                val c = toolsWrap.getChildAt(i)
+                if (c is TextView) { toolsLabel = c; break }
+            }
             val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
             val b3 = glassBtn("💻  Enter Terminal") { openTerminal() }
+            toolsSub.addView(b2); toolsSub.addView(b3)
+            // Enigma UI: جواه الكيبورد + الريموت
             val b4 = glassBtn("🖥️  Enigma UI") { openEnigmaUI() }
-            threeBtns.addView(b1); threeBtns.addView(b2); threeBtns.addView(b3); threeBtns.addView(b4)
+            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub); threeBtns.addView(b4)
             // فوق الكارت: Start Ur Enigma Experience - يظهر مع الكارت لما تختار جهاز
             val startLabel = TextView(this).apply { text = "Start Ur Enigma Experience"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE }
             sv.addView(startLabel)
@@ -428,7 +451,13 @@ class MainActivity : AppCompatActivity() {
     }
     // Enigma UI: شاشة واحدة بتضم الكيبورد والريموت
     private fun openEnigmaUI() {
-        val i = Intent(this, EnigmaUIActivity::class.java); i.putExtra("ip", ip); startActivity(i)
+        try {
+            val i = Intent(this, EnigmaUIActivity::class.java); i.putExtra("ip", ip); startActivity(i)
+        } catch (e: Exception) {
+            // لو EnigmaUIActivity مش متسجلة في الـ Manifest التطبيق كان بيقفل
+            // دلوقتي بيطلع رسالة بدل القفلة
+            Toast.makeText(this, "ضيف EnigmaUIActivity في الـ Manifest", Toast.LENGTH_LONG).show()
+        }
     }
     private var dotsJob: Runnable? = null
     private fun startDots() {
