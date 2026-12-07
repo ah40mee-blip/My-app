@@ -253,9 +253,7 @@ class MainActivity : AppCompatActivity() {
             val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
             val b3 = glassBtn("💻  Enter Terminal") { openTerminal() }
             toolsSub.addView(b2); toolsSub.addView(b3)
-            // Enigma UI: جواه الكيبورد + الريموت
-            val b4 = glassBtn("🖥️  Enigma UI") { openEnigmaUI() }
-            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub); threeBtns.addView(b4)
+            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub)
             // فوق الكارت: Start Ur Enigma Experience - يظهر مع الكارت لما تختار جهاز
             val startLabel = TextView(this).apply { text = "Start Ur Enigma Experience"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE }
             sv.addView(startLabel)
@@ -442,22 +440,6 @@ class MainActivity : AppCompatActivity() {
     }
     private fun openTerminal() {
         val i = Intent(this, TerminalActivity::class.java); i.putExtra("ip", ip); startActivity(i)
-    }
-    private fun openKeyboard() {
-        val i = Intent(this, KeyboardActivity::class.java); i.putExtra("ip", ip); startActivity(i)
-    }
-    private fun openRemote() {
-        val i = Intent(this, RemoteActivity::class.java); i.putExtra("ip", ip); startActivity(i)
-    }
-    // Enigma UI: شاشة واحدة بتضم الكيبورد والريموت
-    private fun openEnigmaUI() {
-        try {
-            val i = Intent(this, EnigmaUIActivity::class.java); i.putExtra("ip", ip); startActivity(i)
-        } catch (e: Exception) {
-            // لو EnigmaUIActivity مش متسجلة في الـ Manifest التطبيق كان بيقفل
-            // دلوقتي بيطلع رسالة بدل القفلة
-            Toast.makeText(this, "ضيف EnigmaUIActivity في الـ Manifest", Toast.LENGTH_LONG).show()
-        }
     }
     private var dotsJob: Runnable? = null
     private fun startDots() {
