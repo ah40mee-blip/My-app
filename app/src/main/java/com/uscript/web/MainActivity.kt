@@ -58,6 +58,8 @@ class MainActivity : AppCompatActivity() {
     private var selectedCard: LinearLayout? = null
     private var ip = ""
     private var panelPort = 8080
+    private var devicePassword = "root"
+    private lateinit var passwordInput: EditText
     private var barAnim: android.animation.ValueAnimator? = null
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     // ستايل كل الزراير: أسود لامع glossy black، مستطيل بحواف دائرية كاملة (كبسولة)، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج
@@ -190,6 +192,18 @@ class MainActivity : AppCompatActivity() {
             searchLogo = logoView(true, hideSubtitle = true); sv.addView(searchLogo)  // شاشة البحث: U-Panel بس، من غير Control Ur Enigma
             btnSearch = glassBtn("🔍  Search for Device", gloss = 0.5f) { startSearch() }
             sv.addView(btnSearch)
+            // خانة الباسورد - زيادة فقط: البحث الأوتوماتيك زي ما هو، لو الباسورد غير root اكتبه هنا مرة واحدة ويتحفظ
+            devicePassword = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("device_password", "root") ?: "root"
+            passwordInput = EditText(this).apply {
+                hint = "Password - if not root"
+                setText(devicePassword)
+                setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#BBBBBB")); textSize = 15f
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#44FFFFFF")) }
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+            }
+            sv.addView(passwordInput)
             // النتايج من غير المربع الزجاجي الكبير - كارت النتيجة بس على الخلفية
             resultsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             // نتيجة البحث في مستطيل زجاجي - مش نتايج سايبة على الخلفية
@@ -340,6 +354,11 @@ class MainActivity : AppCompatActivity() {
             return "$a.$b.$c"
         } catch (e: Exception) { return "192.168.1" }
     }
+    private fun saveDevicePassword() {
+        val p = if (::passwordInput.isInitialized) passwordInput.text.toString().ifEmpty { "root" } else devicePassword
+        devicePassword = p
+        getSharedPreferences("uscript_prefs", MODE_PRIVATE).edit().putString("device_password", p).apply()
+    }
     private fun addResult(host: String, label: String = "Enigma2 Device") {
         val card = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = glassBox(); setPadding(dp(14), dp(14), dp(14), dp(14)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) } }
         val dot = TextView(this).apply { text = "📡"; textSize = 22f; setPadding(0, 0, dp(10), 0) }
@@ -350,6 +369,7 @@ class MainActivity : AppCompatActivity() {
         val check = TextView(this).apply { text = "○"; textSize = 22f; setTextColor(Color.WHITE) }
         card.addView(dot); card.addView(col); card.addView(check)
         card.setOnClickListener {
+            saveDevicePassword()
             selectedIp = host; ip = host
             selectedCard?.background = glassBox()
             card.background = glassSelected(); check.text = "✓"
@@ -368,6 +388,7 @@ class MainActivity : AppCompatActivity() {
         resultsBox.addView(card)
     }
     private fun onConnectPressed() {
+        saveDevicePassword()
         // Connect يختفي وتظهر 3 زراير
         val out = AlphaAnimation(1f, 0f).apply { duration = 900 }; btnConnect.startAnimation(out); btnConnect.visibility = View.GONE
         threeBtns.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(40) }
@@ -376,10 +397,10 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, "Connected to $ip", Toast.LENGTH_SHORT).show()
     }
     private fun openFileManager() {
-        val i = Intent(this, FileManagerActivity::class.java); i.putExtra("ip", ip); startActivity(i)
+        val i = Intent(this, FileManagerActivity::class.java); i.putExtra("ip", ip); i.putExtra("password", devicePassword); startActivity(i)
     }
     private fun openTerminal() {
-        val i = Intent(this, TerminalActivity::class.java); i.putExtra("ip", ip); startActivity(i)
+        val i = Intent(this, TerminalActivity::class.java); i.putExtra("ip", ip); i.putExtra("password", devicePassword); startActivity(i)
     }
     private var dotsJob: Runnable? = null
     private fun startDots() {
