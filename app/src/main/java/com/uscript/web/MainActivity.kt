@@ -499,7 +499,7 @@ class MainActivity : AppCompatActivity() {
                 ?: pwPrefs.getString("ssh_pw", null)?.takeIf { it.isNotEmpty() }
                 ?: pwPrefs.getString("root_password", null)?.takeIf { it.isNotEmpty() }
                 ?: "root"
-            val (ok, err) = ScriptInstaller.restartServer(this, ip, pw)
+            val (ok, err) = ScriptInstaller.installWithError(this, ip, pw) {}
             handler.post {
                 stopDots(); phrasesActive = false; connectingText.text = "Connecting"
                 if (!ok) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
