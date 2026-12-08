@@ -148,9 +148,9 @@ class MainActivity : AppCompatActivity() {
                 val c = android.graphics.Canvas(bmp); c.drawColor(Color.BLACK)
                 fun blob(cx: Float, cy: Float, r: Float, col: Int) { val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(cx, cy, r, intArrayOf(col, Color.TRANSPARENT), floatArrayOf(0f, 1f), android.graphics.Shader.TileMode.CLAMP) }; c.drawCircle(cx, cy, r, p) }
                 val w = bmp.width.toFloat(); val h = bmp.height.toFloat()
-                blob(w * 0.10f, h * 0.60f, w * 1.30f, Color.parseColor("#1A3A1A55"))
-                blob(w * 0.90f, h * 0.50f, w * 1.30f, Color.parseColor("#101E2A4A"))
-                blob(w * 0.50f, h * 0.70f, w * 1.10f, Color.parseColor("#0F2A1A44"))
+                blob(w * 0.10f, h * 0.60f, w * 1.30f, Color.parseColor("#4D7B2CBF"))
+                blob(w * 0.90f, h * 0.50f, w * 1.30f, Color.parseColor("#3D5B2A86"))
+                blob(w * 0.50f, h * 0.70f, w * 1.10f, Color.parseColor("#3D9B3DC7"))
             }).apply { gravity = android.view.Gravity.FILL }
         }
         // معايرة قياسية: قمة لوجو U-Panel على ارتفاع 20% من الشاشة في كل الشاشات - نفس الرقم مش وزن
