@@ -81,6 +81,4 @@
 }
 
 # --- ممنوع الـ Debugging ---
--dontoptimize class * {
-    public static void main(java.lang.String[]);
-}
+-dontoptimize
