@@ -63,20 +63,20 @@ class MainActivity : AppCompatActivity() {
     // ستايل كل الزراير: أسود لامع glossy black، مستطيل بحواف دائرية كاملة (كبسولة)، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج
     private fun glassBox(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#14FFFFFF"), Color.parseColor("#05FFFFFF"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#88FFFFFF")) }
     private fun glassSelected(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#8A8A8A"), Color.parseColor("#2A2A2A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), Color.parseColor("#000000")) }
-    // زرار البحث بس: مستطيل جلوسي فوشيا مايل للموف - مش كبسولة ولا أسود
+    // زرار البحث بس: مستطيل جلوسي جريديانت موف × أسود - مش كبسولة ولا فوشيا
     private fun flatBtn(text: String, onClick: () -> Unit): Button {
         return Button(this).apply {
             this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FFFF2E9A"), Color.parseColor("#FFA855F7"), Color.parseColor("#FF6D28D9"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF6D28D9")) }
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FFB537F2"), Color.parseColor("#FF6D28D9"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF2A0040")) }
             setPadding(dp(12), dp(18), dp(12), dp(18))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
             setOnClickListener { onClick() }
         }
     }
-    // كل الزراير بنفس الستايل: مستطيل جلوسي فوشيا مايل للموف - مش كبسولة ولا أسود
+    // كل الزراير بنفس الستايل: مستطيل جلوسي جريديانت موف × أسود - مش كبسولة ولا فوشيا
     private fun glassBtn(text: String, gloss: Float = 0.7f, onClick: () -> Unit): View {
         val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }; clipToOutline = true; elevation = dp(6).toFloat() }
-        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FFFF2E9A"), Color.parseColor("#FFA855F7"), Color.parseColor("#FF6D28D9"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF6D28D9")) }
+        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FFB537F2"), Color.parseColor("#FF6D28D9"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF2A0040")) }
         val shine = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), 0f, 0f, 0f, 0f) }
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(28)).apply { gravity = Gravity.TOP }
@@ -140,16 +140,18 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // خلفية واحدة بس: بنشيل خلفية الويندو عشان متبقاش طبقتين فوق بعض
+        window.setBackgroundDrawable(null)
         root = FrameLayout(this).apply {
-            // خلفية متشابكة: أسود غالب + بقع فوشيا / موف / أزرق - من غير خطوط طولية
+            // خلفية واحدة: أسود + بقع متشابكة ناعمة - بقع كبيرة وشفافة عشان ملهاش حافة دايرة تبان كمستطيل
             background = android.graphics.drawable.BitmapDrawable(resources, android.graphics.Bitmap.createBitmap(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels, android.graphics.Bitmap.Config.ARGB_8888).also { bmp ->
                 val c = android.graphics.Canvas(bmp); c.drawColor(Color.BLACK)
                 fun blob(cx: Float, cy: Float, r: Float, col: Int) { val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(cx, cy, r, intArrayOf(col, Color.TRANSPARENT), floatArrayOf(0f, 1f), android.graphics.Shader.TileMode.CLAMP) }; c.drawCircle(cx, cy, r, p) }
                 val w = bmp.width.toFloat(); val h = bmp.height.toFloat()
-                blob(w * 0.12f, h * 0.55f, w * 0.75f, Color.parseColor("#66FF2E9A"))
-                blob(w * 0.88f, h * 0.45f, w * 0.75f, Color.parseColor("#553B82F6"))
-                blob(w * 0.50f, h * 0.68f, w * 0.65f, Color.parseColor("#44A855F7"))
-            })
+                blob(w * 0.10f, h * 0.60f, w * 1.30f, Color.parseColor("#33FF2E9A"))
+                blob(w * 0.90f, h * 0.50f, w * 1.30f, Color.parseColor("#283B82F6"))
+                blob(w * 0.50f, h * 0.70f, w * 1.10f, Color.parseColor("#22A855F7"))
+            }).apply { gravity = android.view.Gravity.FILL }
         }
         // معايرة قياسية: قمة لوجو U-Panel على ارتفاع 20% من الشاشة في كل الشاشات - نفس الرقم مش وزن
         val logoTopPx = (resources.displayMetrics.heightPixels * 0.20).toInt()
