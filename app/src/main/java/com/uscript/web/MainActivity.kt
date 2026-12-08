@@ -16,6 +16,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.animation.AlphaAnimation
+import android.view.animation.Animation
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
@@ -506,7 +507,7 @@ class MainActivity : AppCompatActivity() {
         for (i in cardDots.indices) {
             cardDots[i].background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (i == dotIdx % 3) Color.parseColor("#FFFF2E9A") else Color.parseColor("#55FFFFFF")) }
             cardDots[i].clearAnimation()
-            if (i == dotIdx % 3) cardDots[i].startAnimation(android.view.animation.AlphaAnimation(0.5f, 1f).apply { duration = 600; repeatCount = android.animation.Animation.INFINITE; repeatMode = android.animation.Animation.REVERSE })
+            if (i == dotIdx % 3) cardDots[i].startAnimation(android.view.animation.AlphaAnimation(0.5f, 1f).apply { duration = 600; repeatCount = android.view.animation.Animation.INFINITE; repeatMode = android.view.animation.Animation.REVERSE })
         }
         handler.postDelayed({ dotIdx++; cycleDots() }, 1500)
     }
