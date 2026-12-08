@@ -192,18 +192,42 @@ class MainActivity : AppCompatActivity() {
             searchLogo = logoView(true, hideSubtitle = true); sv.addView(searchLogo)  // شاشة البحث: U-Panel بس، من غير Control Ur Enigma
             btnSearch = glassBtn("🔍  Search for Device", gloss = 0.5f) { startSearch() }
             sv.addView(btnSearch)
-            // خانة الباسورد - زيادة فقط: البحث الأوتوماتيك زي ما هو، لو الباسورد غير root اكتبه هنا مرة واحدة ويتحفظ
+            // مستطيل الباسورد - بنفس لون وشكل زرار البحث بالظبط: موف غامق مايل للسواد، مستطيل 12dp، لمعة زجاج
+            // جواه: على الشمال Password: وعلى اليمين لوحة صغيرة للكتابة
             devicePassword = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("device_password", "root") ?: "root"
-            passwordInput = EditText(this).apply {
-                hint = "Password - if not root"
-                setText(devicePassword)
-                setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#BBBBBB")); textSize = 15f
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#44FFFFFF")) }
-                setPadding(dp(14), dp(14), dp(14), dp(14))
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+            val passwordRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FF4A2A6B"), Color.parseColor("#FF241335"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF1A0033")) }
+                setPadding(dp(14), dp(4), dp(14), dp(4))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
             }
-            sv.addView(passwordInput)
+            val passwordLabel = TextView(this).apply {
+                text = "Password:"; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT)
+            }
+            passwordInput = EditText(this).apply {
+                setText(devicePassword)
+                setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#BBBBBB")); textSize = 16f
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                // اللوحة الصغيرة على اليمين: زجاجية خفيفة جوه نفس المستطيل
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#33FFFFFF"), Color.parseColor("#11FFFFFF"))).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), Color.parseColor("#66FFFFFF")) }
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) }
+            }
+            passwordRow.addView(passwordLabel); passwordRow.addView(passwordInput)
+            // لمعة الزجاج فوق المستطيل - زي زرار البحث بالظبط
+            val passwordWrap = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
+                clipToOutline = true; elevation = dp(6).toFloat()
+            }
+            passwordWrap.addView(passwordRow)
+            val passwordShine = View(this).apply {
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#44FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), 0f, 0f, 0f, 0f) }
+                layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(28)).apply { gravity = Gravity.TOP }
+                alpha = 0.5f
+            }
+            passwordWrap.addView(passwordShine)
+            sv.addView(passwordWrap)
             // النتايج من غير المربع الزجاجي الكبير - كارت النتيجة بس على الخلفية
             resultsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             // نتيجة البحث في مستطيل زجاجي - مش نتايج سايبة على الخلفية
