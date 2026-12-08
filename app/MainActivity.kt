@@ -1,4 +1,4 @@
-// U-Panel Control Ur Enigma - الشاشات الجديدة بالكامل
+// U-Panel Control Ur Enigma - نسخة معاد بناؤها من جديد (نظيفة وكاملة - REBUILT)
 // 1) Splash: اللوجو الجديد + By Eng Ahmed Abdel Moaty تحت خالص
 // 2) بحث عن الجهاز: قايمة زجاجية + تعليم زجاجي لامع + Connect + 3 زراير
 // 3) Enter U-Panel: يزرع السكريبت + يشغله + يشغل سيرفر الويب + Connecting بار جلوسي اسود + Fade In لوجو + Enjoy + دخول البانل
@@ -16,6 +16,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.animation.AlphaAnimation
+import android.view.animation.Animation
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
@@ -62,18 +63,9 @@ class MainActivity : AppCompatActivity() {
     // ستايل كل الزراير: أسود جلوسي، مستطيل بزوايا خفيفة، لمعة فوشيا مايلة للموف، حدود فضية فاتحة
     private fun glassBox(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#14FFFFFF"), Color.parseColor("#05FFFFFF"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#88FFFFFF")) }
     private fun glassSelected(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#8A8A8A"), Color.parseColor("#2A2A2A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(2), Color.parseColor("#000000")) }
-    // زرار مسطح من غير جلوسي ولا لمعة - لون ثابت غامق، مستطيل، حدود سودا
-    private fun flatBtn(text: String, onClick: () -> Unit): Button {
-        return Button(this).apply {
-            this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setColor(Color.parseColor("#1A1A1A")); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
-            setPadding(dp(12), dp(18), dp(12), dp(18))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
-            setOnClickListener { onClick() }
-        }
-    }
+    // (flatBtn اتشال - كان كود ميت مش مستخدم)
     // كل الزراير بنفس الستايل - طبقة واحدة مش زرارين فوق بعض:
-    // الخلفية طبقة واحدة أسود لامع كبسولة، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة)
+    // الخلفية أسود جلوسي مستطيل، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة)
     // glassBtn بلمعة قابلة للضبط: gloss = قوة اللمعة (0.7 الأصلية - 0.5 متوسطة - 0.3 خفيفة)
     // مهم: gloss قبل onClick عشان اللامدا اللي بعد القوس تروح لـ onClick مش لـ gloss
     private fun glassBtn(text: String, gloss: Float = 0.7f, onClick: () -> Unit): View {
@@ -153,9 +145,18 @@ class MainActivity : AppCompatActivity() {
             splashLogo = logoView(true, staged = true, fire = true)
             splash.addView(topSpacer())
             splash.addView(splashLogo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
-            // بانر زجاجي تحت اللوجو: Live Enigma with Intelligence - نفس الفونت بس بولد أكتر
-            val splashBanner = TextView(this).apply { text = "Live Enigma with Intelligence"; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; paint.isFakeBoldText = true; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#14FFFFFF"), Color.parseColor("#05FFFFFF"))).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(1), Color.parseColor("#66FFFFFF")) }; setPadding(dp(10), dp(14), dp(10), dp(14)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
-            splash.addView(splashBanner)
+            // الجملة لازقة في اللوجو: YOUR DEVICE, YOUR RULES - مايلة - فونت مناسب لحجم اللوجو
+            val sloganWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) } }
+            val slogan1 = TextView(this).apply { text = "YOUR DEVICE,"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD_ITALIC); setShadowLayer(dp(6).toFloat(), 0f, 0f, Color.parseColor("#AAFF2E9A")) }
+            val slogan2 = TextView(this).apply { text = "YOUR RULES"; textSize = 20f; setTextColor(Color.parseColor("#FFFF2E9A")); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD_ITALIC); setShadowLayer(dp(6).toFloat(), 0f, 0f, Color.parseColor("#AAA855F7")) }
+            sloganWrap.addView(slogan1); sloganWrap.addView(slogan2)
+            splash.addView(sloganWrap)
+            // العصاية المدببة: عمود رفيع + سن مدبب من اليمين - مش سهم
+            val stickRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(dp(200), dp(8)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(8) } }
+            val stickShaft = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#FFFF2E9A"), Color.parseColor("#FFA855F7"), Color.parseColor("#FF87CEEB"))); layoutParams = LinearLayout.LayoutParams(0, dp(3), 1f) }
+            val stickTip = ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(14), dp(8)); setImageBitmap(android.graphics.Bitmap.createBitmap(dp(14), dp(8), android.graphics.Bitmap.Config.ARGB_8888).also { bmp -> val c = android.graphics.Canvas(bmp); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF87CEEB") }; val path = android.graphics.Path().apply { moveTo(0f, 0f); lineTo(bmp.width.toFloat(), bmp.height / 2f); lineTo(0f, bmp.height.toFloat()); close() }; c.drawPath(path, p) }) }
+            stickRow.addView(stickShaft); stickRow.addView(stickTip)
+            splash.addView(stickRow)
             // مسافة مرنة تحت اللوجو تدفع لوجو Enigma2 ومربع by Eng لتحت زي ما هما
             splash.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
             // اسمك: مربع زجاجي فقط - مش زرار: مستطيل شفاف بحواف صغيرة، من غير كبسولة ولا لمعة زرار
