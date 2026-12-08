@@ -16,7 +16,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.animation.AlphaAnimation
-import android.view.animation.Animation
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
@@ -143,7 +142,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#000000")) }  // أسود صافي - هو اللون الغالب
+        root = FrameLayout(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#23232B"), Color.parseColor("#0B0B10"), Color.parseColor("#000000"))) }  // خلفية بألوان اللوجو: رمادي فضي غامق يذوب في الأسود
         // معايرة قياسية: قمة لوجو U-Panel على ارتفاع 20% من الشاشة في كل الشاشات - نفس الرقم مش وزن
         val logoTopPx = (resources.displayMetrics.heightPixels * 0.20).toInt()
         fun topSpacer(): View = View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (logoTopPx - dp(16)).coerceAtLeast(0)) }  // ناقص بادينج الشاشة (16) عشان القمة تطلع 20% بالظبط
@@ -152,6 +151,18 @@ class MainActivity : AppCompatActivity() {
             splashLogo = logoView(true, staged = true, fire = true)
             splash.addView(topSpacer())
             splash.addView(splashLogo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            // بانر زجاجي تحت اللوجو في الشاشة الأولى: Live Enigma with Intelligence - بنفس فونت اللوجو (عريض ومائل)
+            val splashBanner = TextView(this).apply {
+                text = "Live Enigma with Intelligence"
+                textSize = 20f
+                typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.ITALIC)
+                setTextColor(Color.parseColor("#E8E8E8"))
+                gravity = Gravity.CENTER
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(24).toFloat(); setStroke(dp(1), Color.parseColor("#88FFFFFF")) }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(20); rightMargin = dp(20); topMargin = dp(20) }
+            }
+            splash.addView(splashBanner)
             // مسافة مرنة تحت اللوجو تدفع لوجو Enigma2 ومربع by Eng لتحت زي ما هما
             splash.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f) })
             // اسمك: مربع زجاجي فقط - مش زرار: مستطيل شفاف بحواف صغيرة، من غير كبسولة ولا لمعة زرار
@@ -164,8 +175,8 @@ class MainActivity : AppCompatActivity() {
         }
         // ===== 2) شاشة البحث =====
         searchView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.TRANSPARENT); setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }.also { sv ->
-            // الشاشة دي بس: مسافة فوق أصغر (8%) - اللوجو والكارت يترفعوا لفوق وميغطوش على لوجو Enigma2
-            sv.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ((resources.displayMetrics.heightPixels * 0.08).toInt() - dp(16)).coerceAtLeast(0)) })
+            // نفس مكان الشاشة الأولى: قمة اللوجو على 20% من الشاشة زي السباش بالظبط
+            sv.addView(topSpacer())
             searchLogo = logoView(true, hideSubtitle = true); sv.addView(searchLogo)  // شاشة البحث: U-Panel بس، من غير Control Ur Enigma
             btnSearch = glassBtn("🔍  Search for Device", gloss = 0.5f) { startSearch() }
             sv.addView(btnSearch)
@@ -253,9 +264,9 @@ class MainActivity : AppCompatActivity() {
         // الخلفية الموحدة لكل الشاشات: شريط تمويجة هادي ماشي بالعرض - فوشيا × لبني × أزرق - ورا كل العناصر
         val waveLayer = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
         val waveBand = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(420)).apply { gravity = Gravity.CENTER_VERTICAL } }
-        // ألوان التمويجة: فوشيا - لبني - أزرق، بشفافية خفيفة (4D) - انعكاس هادي مش واخد العين
+        // ألوان التمويجة بألوان اللوجو: فضي - فوشيا - لبني - أزرق، بشفافية أوضح شوية عشان الخلفية تبان بألوان اللوجو
         val waveColors = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#4DFF2E9A"), Color.parseColor("#4D87CEEB"), Color.parseColor("#4D2563EB"), Color.parseColor("#002563EB")))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00C0C0C0"), Color.parseColor("#66C0C0C0"), Color.parseColor("#66FF2E9A"), Color.parseColor("#6687CEEB"), Color.parseColor("#662563EB"), Color.parseColor("#00C0C0C0")))
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
         // تليين حواف الشريط من فوق وتحت - عشان يبان انعكاس ناعم مش خط حاد
@@ -516,7 +527,8 @@ class MainActivity : AppCompatActivity() {
             // Enjoy: مستطيل زجاجي - نجمة شمال ★ + الكلام في النص + نجمة يمين ★ - على مسافات متساوية
             val enjoyBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#14FFFFFF"), Color.parseColor("#05FFFFFF"))).apply { cornerRadius = dp(24).toFloat(); setStroke(dp(1), Color.parseColor("#88FFFFFF")) }; setPadding(dp(24), dp(20), dp(24), dp(20)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(20); rightMargin = dp(20) } }
             fun star(): TextView = TextView(this).apply { text = "★"; textSize = 22f; setTextColor(Color.parseColor("#FFD700")); gravity = Gravity.CENTER; setShadowLayer(dp(3).toFloat(), 0f, dp(2).toFloat(), Color.parseColor("#AA000000")); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12); rightMargin = dp(12) } }
-            val enjoyText = TextView(this).apply { text = "Enjoy Ur Premium Experience"; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
+            // نص الترحيب بنفس فونت اللوجو بالظبط: عريض + مائل + تدرّج فضي معدني زي حروف اللوجو
+            val enjoyText = TextView(this).apply { text = "Enjoy Ur Premium Experience"; textSize = 22f; gravity = Gravity.CENTER; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.ITALIC); letterSpacing = 0.02f; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); post { paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, dp(28).toFloat(), intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#C0C0C0"), Color.parseColor("#8A8A8A"), Color.parseColor("#E8E8E8")), null, android.graphics.Shader.TileMode.CLAMP) } }
             enjoyBox.addView(star()); enjoyBox.addView(enjoyText); enjoyBox.addView(star())
             enjoyView.addView(enjoyBox, 2)  // بعد المسافة واللوجو وقبل حامل لوجو Enigma2 - اللوجو السفلي يفضل مكانه
             handler.postDelayed({
