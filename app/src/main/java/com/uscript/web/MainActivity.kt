@@ -74,19 +74,21 @@ class MainActivity : AppCompatActivity() {
     }
     // كل الزراير بنفس الستايل - طبقة واحدة مش زرارين فوق بعض:
     // الخلفية طبقة واحدة أسود لامع كبسولة، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة)
-    private fun glassBtn(text: String, onClick: () -> Unit): View {
+    // glassBtn بلمعة قابلة للضبط: gloss = قوة اللمعة (0.7 الأصلية - 0.5 متوسطة - 0.3 خفيفة)
+    private fun glassBtn(text: String, onClick: () -> Unit, gloss: Float = 0.7f): View {
         val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }; clipToOutline = true; elevation = dp(6).toFloat() }
         wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
         val shine = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), dp(100).toFloat(), 0f, 0f, 0f, 0f) }
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(28)).apply { gravity = Gravity.TOP }
+            alpha = gloss
         }
         val btn = Button(this).apply { this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; background = null; setPadding(dp(12), dp(18), dp(12), dp(18)); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
         wrap.setOnTouchListener { _, ev ->
             when (ev.action) {
                 android.view.MotionEvent.ACTION_DOWN -> { shine.alpha = 1f; wrap.alpha = 0.8f; true }
-                android.view.MotionEvent.ACTION_UP -> { shine.alpha = 0.7f; wrap.alpha = 1f; onClick(); true }
-                android.view.MotionEvent.ACTION_CANCEL -> { shine.alpha = 0.7f; wrap.alpha = 1f; true }
+                android.view.MotionEvent.ACTION_UP -> { shine.alpha = gloss; wrap.alpha = 1f; onClick(); true }
+                android.view.MotionEvent.ACTION_CANCEL -> { shine.alpha = gloss; wrap.alpha = 1f; true }
                 else -> false
             }
         }
@@ -499,7 +501,7 @@ class MainActivity : AppCompatActivity() {
                 ?: pwPrefs.getString("ssh_pw", null)?.takeIf { it.isNotEmpty() }
                 ?: pwPrefs.getString("root_password", null)?.takeIf { it.isNotEmpty() }
                 ?: "root"
-            val (ok, err) = ScriptInstaller.installWithError(this, ip, pw) {}
+            val (ok, err) = ScriptInstaller.restartServer(this, ip, pw)
             handler.post {
                 stopDots(); phrasesActive = false; connectingText.text = "Connecting"
                 if (!ok) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
