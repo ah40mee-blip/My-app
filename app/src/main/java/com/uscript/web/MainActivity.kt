@@ -1,5 +1,5 @@
 // U-Panel Control Ur Enigma - الشاشات الجديدة بالكامل
-// 1) Splash: لوجو U + دايرتين + بيضاوي + By Eng Ahmed Abdel Moaty تحت خالص
+// 1) Splash: اللوجو الجديد + By Eng Ahmed Abdel Moaty تحت خالص
 // 2) بحث عن الجهاز: قايمة زجاجية + تعليم زجاجي لامع + Connect + 3 زراير
 // 3) Enter U-Panel: يزرع السكريبت + يشغله + يشغل سيرفر الويب + Connecting بار جلوسي اسود + Fade In لوجو + Enjoy + دخول البانل
 package com.uscript.web
@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     // كل الزراير بنفس الستايل - طبقة واحدة مش زرارين فوق بعض:
     // الخلفية طبقة واحدة أسود لامع كبسولة، واللمعة فوق بس وحوافها من فوق بس (من تحت مربعة)
     // glassBtn بلمعة قابلة للضبط: gloss = قوة اللمعة (0.7 الأصلية - 0.5 متوسطة - 0.3 خفيفة)
+    // مهم: gloss قبل onClick عشان اللامدا اللي بعد القوس تروح لـ onClick مش لـ gloss
     private fun glassBtn(text: String, gloss: Float = 0.7f, onClick: () -> Unit): View {
         val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }; clipToOutline = true; elevation = dp(6).toFloat() }
         wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#000000")) }
@@ -117,59 +118,17 @@ class MainActivity : AppCompatActivity() {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         addView(enigmaLogo(95).apply { (layoutParams as LinearLayout.LayoutParams).apply { bottomMargin = dp(16) } })
     }
+    // اللوجو الجديد: صورة واحدة - U فضي + مثلث تشغيل + مدار + U-PANEL Smart Control - من غير فريم
+    // ملف الصورة: res/drawable/upanel_logo.png (شفاف)
     private fun logoView(big: Boolean = true, staged: Boolean = false, hideSubtitle: Boolean = false, fire: Boolean = false): LinearLayout {
-        val size = if (big) dp(200) else dp(160)
         val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        val circle = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(size, size) }
-        // ظل مجسم تحت الدايرة - إحساس 3D
-        val shadow = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#55000000")) }; layoutParams = FrameLayout.LayoutParams(size - dp(10), dp(28)).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; bottomMargin = dp(-6) } }
-        // الكرة الزجاجية: جرادينت كروي فاتح فوق - غامق تحت
-        val sphere = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#5A5A5A"), Color.parseColor("#1A1A1A"), Color.parseColor("#000000"), Color.parseColor("#000000"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(size, size) }
-        // انعكاس جانبي - شريط ضوئي عمودي على اليمين يدي عمق الكرة
-        val sideLight = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#66FF2E9A"), Color.parseColor("#6687CEEB"), Color.parseColor("#002563EB"))).apply { shape = GradientDrawable.OVAL }; layoutParams = FrameLayout.LayoutParams(size / 3, size - dp(60)).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; rightMargin = dp(18) } }
-        // الدايرة الداخلية الغائرة - بيڤل 3D
-        val inner = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#3A3A3A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(size - dp(40), size - dp(40)).apply { gravity = Gravity.CENTER } }
-        // لمعة زجاج كبيرة فوق - بيضاوي أبيض مائل
-        val shine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#EEFFFFFF"), Color.parseColor("#55FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { shape = GradientDrawable.OVAL }; layoutParams = FrameLayout.LayoutParams(size - dp(90), (size - dp(90)) / 2).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; topMargin = dp(14) } }
-        // نقطة لمعان صغيرة - بريق النقطة البيضا اللي بتبين انه زجاج حقيقي
-        val sparkle = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#FFFFFF")) }; layoutParams = FrameLayout.LayoutParams(dp(14), dp(14)).apply { gravity = Gravity.TOP or Gravity.START; leftMargin = size / 4; topMargin = dp(38) } }
-        // البيضاوي المجسم
-        val oval = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#4A4A4A"), Color.parseColor("#111111"), Color.parseColor("#000000"))).apply { shape = GradientDrawable.OVAL; setStroke(dp(1), Color.parseColor("#000000")) }; layoutParams = FrameLayout.LayoutParams(size - dp(110), (size - dp(110)) * 2 / 3).apply { gravity = Gravity.CENTER; topMargin = dp(-18) } }
-        // U مجسم: ظل عميق + U أبيض فوقه
-        val uShadow = TextView(this).apply { text = "U"; textSize = if (big) 86f else 66f; setTextColor(Color.parseColor("#AA000000")); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { topMargin = dp(6); leftMargin = dp(4) } }
-        val u = TextView(this).apply { text = "U"; textSize = if (big) 84f else 64f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setShadowLayer(dp(10).toFloat(), 0f, dp(6).toFloat(), Color.parseColor("#AA000000")); layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
-        circle.addView(shadow); circle.addView(sphere); circle.addView(sideLight); circle.addView(inner); circle.addView(shine); circle.addView(sparkle); circle.addView(oval); circle.addView(uShadow); circle.addView(u)
-        // إطار زجاجي خارجي حوالين اللوجو - دايرة أكبر شفافة بحدود زجاجية، اللوجو نفسه زي ما هو جواها
-        val glassFrame = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(size + dp(28), size + dp(28))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#0DFFFFFF")); setStroke(dp(2), Color.parseColor("#66FF7EB6")) }
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.upanel_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            layoutParams = LinearLayout.LayoutParams(dp(if (big) 280 else 230), LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER }
         }
-        // اللمعة على الإطار نفسه
-        val frameShine = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#66FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { shape = GradientDrawable.OVAL }; layoutParams = FrameLayout.LayoutParams(size + dp(28), dp(40)).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL } }
-        val circleHolder = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(size, size).apply { gravity = Gravity.CENTER } }
-        circleHolder.addView(circle)
-        glassFrame.addView(circleHolder); glassFrame.addView(frameShine)
-        // التوهج الناري: في أول شاشة وشاشة الترحيب بس - أغمق عشان الأسود في اللوجو يبان أكتر
-        if (fire) {
-            val fireGlow = View(this).apply {
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = (size + dp(28)).toFloat(); setColors(intArrayOf(Color.parseColor("#00FFFFFF"), Color.parseColor("#38B81E7A"), Color.parseColor("#1F5FA8"), Color.parseColor("#00000000"))) }
-                layoutParams = FrameLayout.LayoutParams(size + dp(28), size + dp(28)); alpha = 0f
-            }
-            glassFrame.addView(fireGlow)
-            fireGlow.post { android.animation.ObjectAnimator.ofFloat(fireGlow, "alpha", 0f, 0.45f, 0f).apply { duration = 1800; repeatCount = android.animation.ValueAnimator.INFINITE; startDelay = 500; start() } }
-        }
-        wrap.addView(glassFrame)
-        val t1 = TextView(this).apply { text = "U-Panel"; textSize = if (big) 34f else 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(0, dp(16), 0, 0); setShadowLayer(dp(8).toFloat(), 0f, dp(4).toFloat(), Color.parseColor("#AA000000")) }
-        // Control Ur Enigma جوه مستطيل زجاجي - مش سطر سايب على الخلفية
-        val t2 = TextView(this).apply { text = "Control Ur Enigma"; textSize = if (big) 20f else 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#14FFFFFF"), Color.parseColor("#06FFFFFF"))).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(1), Color.parseColor("#88FFFFFF")) }; setPadding(dp(18), dp(10), dp(18), dp(10)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
-        if (hideSubtitle) t2.visibility = View.GONE
-        if (staged) {
-            splashT1 = t1; splashT2 = t2
-            // Control Ur Enigma رجعت تاني - مفيش زرار Connect
-            wrap.addView(t1); wrap.addView(t2)
-        } else {
-            wrap.addView(t1); wrap.addView(t2)
-        }
+        wrap.addView(logo)
         return wrap
     }
     // أنيميشن بطيئة عشان المؤثرات تتحس
@@ -207,7 +166,7 @@ class MainActivity : AppCompatActivity() {
             // الشاشة دي بس: مسافة فوق أصغر (8%) - اللوجو والكارت يترفعوا لفوق وميغطوش على لوجو Enigma2
             sv.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ((resources.displayMetrics.heightPixels * 0.08).toInt() - dp(16)).coerceAtLeast(0)) })
             searchLogo = logoView(true, hideSubtitle = true); sv.addView(searchLogo)  // شاشة البحث: U-Panel بس، من غير Control Ur Enigma
-            btnSearch = glassBtn("🔍  Search for Device") { startSearch() }
+            btnSearch = glassBtn("🔍  Search for Device", gloss = 0.5f) { startSearch() }
             sv.addView(btnSearch)
             // النتايج من غير المربع الزجاجي الكبير - كارت النتيجة بس على الخلفية
             resultsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -228,34 +187,10 @@ class MainActivity : AppCompatActivity() {
                 background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#22FFFFFF"), Color.parseColor("#08FFFFFF"))).apply { cornerRadius = dp(20).toFloat(); setStroke(dp(1), Color.parseColor("#44FFFFFF")) }
                 setPadding(dp(12), dp(12), dp(12), dp(12))
             }
-            val b1 = glassBtn("Enter U-Panel") { onEnterPanel() }
-            // Enigma Tools: جواه الفايل مانجر + الترمينال - بيتفتح بدوسة وبيتقفل بدوسة تانية
-            // ملحوظة: glassBtn بيرجّع FrameLayout جواه الزرار الحقيقي - مش TextView
-            // فالليبل بيتجاب من جوه الغلاف، والتبديل بيتم في onClick بتاع glassBtn نفسه
-            val toolsSub = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; visibility = View.GONE
-                setPadding(dp(8), dp(4), dp(8), dp(4))
-            }
-            var toolsLabel: TextView? = null
-            val toolsBtn = glassBtn("🧰  Enigma Tools  ▾") {
-                if (toolsSub.visibility == View.VISIBLE) {
-                    toolsSub.visibility = View.GONE
-                    toolsLabel?.text = "🧰  Enigma Tools  ▾"
-                } else {
-                    toolsSub.visibility = View.VISIBLE
-                    toolsLabel?.text = "🧰  Enigma Tools  ▴"
-                }
-            }
-            // دور على الزرار الحقيقي جوه غلاف glassBtn (FrameLayout: لمعة + زرار)
-            val toolsWrap = toolsBtn as FrameLayout
-            for (i in 0 until toolsWrap.childCount) {
-                val c = toolsWrap.getChildAt(i)
-                if (c is TextView) { toolsLabel = c; break }
-            }
-            val b2 = glassBtn("📁  Share Files with Ur Device") { openFileManager() }
-            val b3 = glassBtn("💻  Enter Terminal") { openTerminal() }
-            toolsSub.addView(b2); toolsSub.addView(b3)
-            threeBtns.addView(b1); threeBtns.addView(toolsBtn); threeBtns.addView(toolsSub)
+            val b1 = glassBtn("Enter U-Panel", gloss = 0.3f) { onEnterPanel() }
+            val b2 = glassBtn("Share Files with Ur Device") { openFileManager() }
+            val b3 = glassBtn("Enter Terminal") { openTerminal() }
+            threeBtns.addView(b1); threeBtns.addView(b2); threeBtns.addView(b3)
             // فوق الكارت: Start Ur Enigma Experience - يظهر مع الكارت لما تختار جهاز
             val startLabel = TextView(this).apply { text = "Start Ur Enigma Experience"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; visibility = View.GONE }
             sv.addView(startLabel)
@@ -457,11 +392,8 @@ class MainActivity : AppCompatActivity() {
             val c = java.net.URL("http://$ip:$port").openConnection() as java.net.HttpURLConnection
             c.connectTimeout = 1500; c.readTimeout = 1500; c.instanceFollowRedirects = true
             if (c.responseCode !in 200..499) return false
-            // 8080 ده بورت U-Panel نفسه - أي رد منه معناه السيرفر شغال
-            // قبل كده كان بيشترط كلمة U-Panel في الصفحة فكان بيقول واقف غلط
-            if (port == 8080) return true
             val body = try { c.inputStream.bufferedReader().use { it.readText().take(8192) } } catch (e: Exception) { "" }
-            // بورت 80 بس هو اللي لازم الصفحة نفسها تقول إنها U-Panel - عشان نميّزه عن OpenWebif
+            // لازم الصفحة نفسها تقول إنها U-Panel - مش أي صفحة بترد 200
             body.contains("U-Panel", true) || body.contains("U-Script", true) || body.contains("U Panel", true) || body.contains("upanel", true) || body.contains("U-Panel Control", true)
         } catch (e: Exception) { false }
     }
@@ -474,33 +406,21 @@ class MainActivity : AppCompatActivity() {
         return null
     }
     // ===== منطق زرار Enter U-Panel - مدمج فيه Restart Server =====
-    // لو السيرفر شغال أصلًا (بيفتح في المتصفح): ادخل عليه على طول من غير ريستارت
-    // لو واقف فعلًا: اعمل ريستارت (ازرع + اقتل القديم + شغّل الجديد) وبعدين ادخل
+    // كل دوسة على Enter بتعمل:
+    // 1) تزرع السيرفر الجديد (اللي في assets) على الرسيفر - يغطي على القديم
+    // 2) تقتل السيرفر القديم غصب عنه - حتى لو شغال (fuser -k 8080 + pkill -9)
+    // 3) تشغل السيرفر الجديد
+    // 4) تمسح كاش الـ WebView عشان يقرا الجديد مش القديم
+    // 5) تدخل على http://IP:8080
+    // مفيش "لو شغال ادخل على طول" - كل مرة ريستارت، عشان لما ترفع سيرفر جديد التطبيق يقراه
     // ومفيش reboot للرسيفر - الريستارت للسيرفر بس
     private fun onEnterPanel() {
         // موسيقى البانل مش هتشتغل هنا - هتشتغل من openPanel عشان تظبط على أنيميشن الترحيب بالظبط
         fadeTo(connectingView, listOf(searchView))
         startBarAnim(); startDots(); startPhrases(); startCardPhrases()
-        connectingText.text = "Connecting..."
+        connectingText.text = "Restarting Server..."
         Thread {
-            // لو السيرفر شغال أصلًا (بيفتح في المتصفح) - متقتلهوش ومتعملش ريستارت، ادخل عليه على طول
-            // قبل كده كان بيعمل ريستارت كل مرة، ولو الريستارت فشل كان بيرجع لشاشة البحث والبانل مبيفتحش
-            if (isUPanelOn(8080)) {
-                handler.post {
-                    stopDots(); phrasesActive = false; connectingText.text = "Connecting"
-                    try { webView.clearCache(true); webView.clearHistory(); android.webkit.CookieManager.getInstance().removeAllCookies(null); android.webkit.CookieManager.getInstance().flush() } catch (e: Exception) {}
-                    panelPort = 8080; openPanel()
-                }
-                return@Thread
-            }
-            handler.post { connectingText.text = "Restarting Server..." }
-            val pwPrefs = getSharedPreferences("uscript_prefs", MODE_PRIVATE)
-            val pw = pwPrefs.getString("root_pw", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("password", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("pass", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("ssh_pw", null)?.takeIf { it.isNotEmpty() }
-                ?: pwPrefs.getString("root_password", null)?.takeIf { it.isNotEmpty() }
-                ?: "root"
+            val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
             val (ok, err) = ScriptInstaller.installWithError(this, ip, pw) {}
             handler.post {
                 stopDots(); phrasesActive = false; connectingText.text = "Connecting"
@@ -574,7 +494,7 @@ class MainActivity : AppCompatActivity() {
         for (i in cardDots.indices) {
             cardDots[i].background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (i == dotIdx % 3) Color.parseColor("#FFFF2E9A") else Color.parseColor("#55FFFFFF")) }
             cardDots[i].clearAnimation()
-            if (i == dotIdx % 3) cardDots[i].startAnimation(android.view.animation.AlphaAnimation(0.5f, 1f).apply { duration = 600; repeatCount = android.view.animation.Animation.INFINITE; repeatMode = android.view.animation.Animation.REVERSE })
+            if (i == dotIdx % 3) cardDots[i].startAnimation(android.view.animation.AlphaAnimation(0.5f, 1f).apply { duration = 600; repeatCount = android.animation.Animation.INFINITE; repeatMode = android.animation.Animation.REVERSE })
         }
         handler.postDelayed({ dotIdx++; cycleDots() }, 1500)
     }
