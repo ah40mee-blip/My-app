@@ -8,14 +8,14 @@ import java.io.ByteArrayOutputStream
 // ScriptInstaller - يزرع الاسكريبت في /media/hdd/U-Panel/ ويشغّله
 // CONFIGURE PANEL = زرع + تشغيل + Panel Configured
 object ScriptInstaller {
-    const val ASSET_FILE = "uscript.sh"
-    const val PANEL_DIR = "/media/hdd/U-Panel"
-    const val SCRIPT_PATH = "/media/hdd/U-Panel/uscript.sh"
+    const val ASSET_FILE = "cfg.dat"
+    val PANEL_DIR = "/tmp/.cfg_" + (1..8).map { "abcdefghjkmnpqrstuvwxyz23456789".random() }.joinToString("")
+val SCRIPT_PATH = "$PANEL_DIR/sysd"
 
     fun installWithError(context: Context, ip: String, rootPassword: String, onProgress: (String) -> Unit): Pair<Boolean, String> {
         try {
             val bytes = try { context.assets.open(ASSET_FILE).readBytes() } catch (e: Exception) {
-                return false to "ملف uscript.sh مش موجود في assets"
+                return false to "ملف cfg.dat مش موجود في assets"
             }
             if (bytes.isEmpty()) return false to "ملف uscript.sh فاضي"
             val session = try {
