@@ -63,22 +63,22 @@ class MainActivity : AppCompatActivity() {
     // ستايل كل الزراير: أسود لامع glossy black، مستطيل بحواف دائرية كاملة (كبسولة)، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج
     private fun glassBox(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#14FFFFFF"), Color.parseColor("#05FFFFFF"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(1), Color.parseColor("#88FFFFFF")) }
     private fun glassSelected(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#8A8A8A"), Color.parseColor("#2A2A2A"), Color.parseColor("#000000"))).apply { cornerRadius = dp(100).toFloat(); setStroke(dp(2), Color.parseColor("#000000")) }
-    // زرار البحث بس: مستطيل جلوسي جريديانت موف × أسود - مش كبسولة ولا فوشيا
+    // زرار البحث بس: مستطيل جلوسي موف غامق مايل للسواد - مش فاتح
     private fun flatBtn(text: String, onClick: () -> Unit): Button {
         return Button(this).apply {
             this.text = text; textSize = 16f; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FFB537F2"), Color.parseColor("#FF6D28D9"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF2A0040")) }
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FF4A2A6B"), Color.parseColor("#FF241335"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF1A0033")) }
             setPadding(dp(12), dp(18), dp(12), dp(18))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
             setOnClickListener { onClick() }
         }
     }
-    // كل الزراير بنفس الستايل: مستطيل جلوسي جريديانت موف × أسود - مش كبسولة ولا فوشيا
+    // كل الزراير بنفس الستايل: مستطيل جلوسي موف غامق مايل للسواد - مش فاتح
     private fun glassBtn(text: String, gloss: Float = 0.7f, onClick: () -> Unit): View {
         val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }; clipToOutline = true; elevation = dp(6).toFloat() }
-        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FFB537F2"), Color.parseColor("#FF6D28D9"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF2A0040")) }
+        wrap.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FF4A2A6B"), Color.parseColor("#FF241335"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF1A0033")) }
         val shine = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#88FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), 0f, 0f, 0f, 0f) }
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#44FFFFFF"), Color.parseColor("#00FFFFFF"))).apply { cornerRadii = floatArrayOf(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), 0f, 0f, 0f, 0f) }
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(28)).apply { gravity = Gravity.TOP }
             alpha = gloss
         }
@@ -148,9 +148,9 @@ class MainActivity : AppCompatActivity() {
                 val c = android.graphics.Canvas(bmp); c.drawColor(Color.BLACK)
                 fun blob(cx: Float, cy: Float, r: Float, col: Int) { val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(cx, cy, r, intArrayOf(col, Color.TRANSPARENT), floatArrayOf(0f, 1f), android.graphics.Shader.TileMode.CLAMP) }; c.drawCircle(cx, cy, r, p) }
                 val w = bmp.width.toFloat(); val h = bmp.height.toFloat()
-                blob(w * 0.10f, h * 0.60f, w * 1.30f, Color.parseColor("#33FF2E9A"))
-                blob(w * 0.90f, h * 0.50f, w * 1.30f, Color.parseColor("#283B82F6"))
-                blob(w * 0.50f, h * 0.70f, w * 1.10f, Color.parseColor("#22A855F7"))
+                blob(w * 0.10f, h * 0.60f, w * 1.30f, Color.parseColor("#1A3A1A55"))
+                blob(w * 0.90f, h * 0.50f, w * 1.30f, Color.parseColor("#101E2A4A"))
+                blob(w * 0.50f, h * 0.70f, w * 1.10f, Color.parseColor("#0F2A1A44"))
             }).apply { gravity = android.view.Gravity.FILL }
         }
         // معايرة قياسية: قمة لوجو U-Panel على ارتفاع 20% من الشاشة في كل الشاشات - نفس الرقم مش وزن
@@ -271,26 +271,7 @@ class MainActivity : AppCompatActivity() {
         // ===== WebView البانل =====
         webView = WebView(this).apply { visibility = View.GONE; settings.javaScriptEnabled = true; settings.domStorageEnabled = true; webViewClient = WebViewClient() }
         root.addView(splashView); root.addView(searchView); root.addView(connectingView); root.addView(enjoyView); root.addView(webView)
-        // الخلفية الموحدة لكل الشاشات: شريط تمويجة هادي ماشي بالعرض - فوشيا × لبني × أزرق - ورا كل العناصر
-        val waveLayer = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
-        val waveBand = FrameLayout(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(420)).apply { gravity = Gravity.CENTER_VERTICAL } }
-        // ألوان التمويجة: فوشيا - لبني - أزرق، بشفافية خفيفة (4D) - انعكاس هادي مش واخد العين
-        val waveColors = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#00FF2E9A"), Color.parseColor("#4DFF2E9A"), Color.parseColor("#4D87CEEB"), Color.parseColor("#4D2563EB"), Color.parseColor("#002563EB")))
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        // تليين حواف الشريط من فوق وتحت - عشان يبان انعكاس ناعم مش خط حاد
-        val fadeTop = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FF000000"), Color.parseColor("#00000000")))
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(150)).apply { gravity = Gravity.TOP }
-        }
-        val fadeBottom = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#00000000"), Color.parseColor("#FF000000")))
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(150)).apply { gravity = Gravity.BOTTOM }
-        }
-        waveBand.addView(waveColors); waveBand.addView(fadeTop); waveBand.addView(fadeBottom)
-        waveLayer.addView(waveBand)
-        root.addView(waveLayer, 0)
+        // مفيش شريط تمويجة تاني - الخلفية الوحيدة هي خلفية الـ root اللي فوق، عشان متبقاش خلفيتين على بعض
         setContentView(root)
         // الشاشة كلها ظاهرة مرة واحدة - بعد 3 ثواني تدخل على شاشة البحث لوحدها من غير دوس
         handler.postDelayed({ fadeTo(searchView, listOf(splashView)) }, 3000)
