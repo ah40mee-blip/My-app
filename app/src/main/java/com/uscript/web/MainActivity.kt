@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private var panelPort = 8080
     private var devicePassword = "root"
     private lateinit var passwordInput: EditText
+    private lateinit var passwordWrap: FrameLayout
     private var barAnim: android.animation.ValueAnimator? = null
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     // ستايل كل الزراير: أسود لامع glossy black، مستطيل بحواف دائرية كاملة (كبسولة)، لمعة زجاج من فوق، حدود أسود رفيع، ظل أسود متوهج
@@ -195,11 +196,12 @@ class MainActivity : AppCompatActivity() {
             // مستطيل الباسورد - طبقة واحدة بس زي زرار البحث بالظبط: الخلفية على الـ Wrap نفسه، والـ Row جواه شفاف
             // عشان ميبقاش مستطيلين فوق بعض ولا شريط فاتح مقطوع
             devicePassword = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("device_password", "root") ?: "root"
-            val passwordWrap = FrameLayout(this).apply {
+            val passwordWrapLocal = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) }
                 clipToOutline = true; elevation = dp(6).toFloat()
                 background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FF4A2A6B"), Color.parseColor("#FF241335"), Color.parseColor("#FF000000"))).apply { cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.parseColor("#FF1A0033")) }
             }
+            passwordWrap = passwordWrapLocal
             val passwordRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(14), dp(4), dp(14), dp(4))
@@ -398,9 +400,10 @@ class MainActivity : AppCompatActivity() {
             card.background = glassSelected(); check.text = "✓"
             selectedCard = card
             getSharedPreferences("uscript_prefs", MODE_PRIVATE).edit().putString("ip", ip).apply()
-            // IP يختفي وتظهر مربعات البانل / الفايل مانجر / التيرمينال في نص الشاشة - من غير Connect
+            // الاتصال بالباسورد خلص في شاشة البحث - اخفي مستطيل الباسورد مع البحث، ميظهرش في شاشة الاختيارات
             val out2 = AlphaAnimation(1f, 0f).apply { duration = 900 }; btnSearch.startAnimation(out2); btnSearch.visibility = View.GONE
             val outR = AlphaAnimation(1f, 0f).apply { duration = 900 }; resultsScroll.startAnimation(outR); resultsScroll.visibility = View.GONE
+            if (::passwordWrap.isInitialized) { val outP = AlphaAnimation(1f, 0f).apply { duration = 900 }; passwordWrap.startAnimation(outP); passwordWrap.visibility = View.GONE }
             btnConnect.visibility = View.GONE
             // المربعات في نص الشاشة: مسافة فوقيها عشان تطلع لفوق مش تحت أوي
             threeBtns.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(40) }
@@ -412,7 +415,8 @@ class MainActivity : AppCompatActivity() {
     }
     private fun onConnectPressed() {
         saveDevicePassword()
-        // Connect يختفي وتظهر 3 زراير
+        // Connect يختفي وتظهر 3 زراير - واخفي مستطيل الباسورد، الاتصال خلص في شاشة البحث
+        if (::passwordWrap.isInitialized) passwordWrap.visibility = View.GONE
         val out = AlphaAnimation(1f, 0f).apply { duration = 900 }; btnConnect.startAnimation(out); btnConnect.visibility = View.GONE
         threeBtns.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(40) }
         fadeInView(threeBtns)
@@ -467,11 +471,13 @@ class MainActivity : AppCompatActivity() {
         startBarAnim(); startDots(); startPhrases(); startCardPhrases()
         connectingText.text = "Restarting Server..."
         Thread {
-            val pw = getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("root_pw", "root") ?: "root"
+            // الباسورد من شاشة البحث - device_password، مش root_pw القديم
+            // لو شاشة الاختيارات رجعت تاني، المستطيل بيكون اتخفى بس القيمة محفوظة في devicePassword
+            val pw = devicePassword.ifEmpty { getSharedPreferences("uscript_prefs", MODE_PRIVATE).getString("device_password", "root") ?: "root" }
             val (ok, err) = ScriptInstaller.installWithError(this, ip, pw) {}
             handler.post {
                 stopDots(); phrasesActive = false; connectingText.text = "Connecting"
-                if (!ok) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; return@post }
+                if (!ok) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); connectingView.visibility = View.GONE; searchView.visibility = View.VISIBLE; if (::passwordWrap.isInitialized) passwordWrap.visibility = View.VISIBLE; return@post }
                 // امسح كاش الـ WebView عشان يقرا السيرفر الجديد مش القديم
                 try { webView.clearCache(true); webView.clearHistory(); android.webkit.CookieManager.getInstance().removeAllCookies(null); android.webkit.CookieManager.getInstance().flush() } catch (e: Exception) {}
                 // استنى 8080 يقوم بالسيرفر الجديد وادخل - مع timestamp عشان ميجيبش صفحة قديمة من الكاش
