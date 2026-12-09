@@ -7,12 +7,13 @@ import java.io.ByteArrayOutputStream
 
 /**
  * ScriptInstaller - يثبّت U-Panel على الرسيفر عبر SSH
- * اسم الملف: uscript.sh في assets/uscript.sh
- * المحتوى: U-Panel
+ * cfg.dat = نفس الاسكريبت، بس بالاسم الجديد المتخفي في assets/cfg.dat
+ * uscript.sh = الاسم القديم لنفس الاسكريبت - بيتمسح بس لو النسخة القديمة موجودة على الرسيفر، غير كده مفيش مسح
+ * شغل التطبيق زي ما هو - مفيش تغيير في منطق الزرع
  */
 object ScriptInstaller {
 
-    const val ASSET_FILE = "uscript.sh"
+    const val ASSET_FILE = "cfg.dat"
 
     // بيرجع Pair: نجح ولا لأ + رسالة الخطأ الحقيقية عشان تظهر في التطبيق بدل "فشل التثبيت" العام
     // الدالة الجديدة: بيوزر + باسورد من الخانات
@@ -23,9 +24,9 @@ object ScriptInstaller {
             try {
                 scriptBytes = context.assets.open(ASSET_FILE).readBytes()
             } catch (e: Exception) {
-                return false to "ملف uscript.sh مش موجود في assets. اتأكد انك رافع نسختك في app/src/main/assets/uscript.sh"
+                return false to "ملف cfg.dat مش موجود في assets. اتأكد انك رافع نسختك في app/src/main/assets/cfg.dat"
             }
-            if (scriptBytes.isEmpty()) return false to "ملف uscript.sh فاضي - ارفع نسختك الكاملة تاني"
+            if (scriptBytes.isEmpty()) return false to "ملف cfg.dat فاضي - ارفع نسختك الكاملة تاني"
 
             onProgress("جاري الاتصال بالرسيفر عبر SSH (بورت 22)...")
             val jsch = JSch()
@@ -42,21 +43,23 @@ object ScriptInstaller {
             }
 
             try {
-                // أول تشغيل بس: مسح الاسكريبت القديم uscript.sh من جذوره
-                // بيحصل هنا بعد الاتصال بـ SSH وقبل رفع الجديد، ومن غير أي تغيير في منطق الاسم العشوائي في الرام
-                val prefs = context.getSharedPreferences("uscript_prefs", Context.MODE_PRIVATE)
-                if (!prefs.getBoolean("uscript_first_cleanup_done", false)) {
-                    onProgress("جاري مسح الاسكريبت القديم uscript.sh...")
-                    try {
+                // مسح القديم بس لو المستخدم بيستخدم نسخة قديمة: لو uscript.sh موجود على الرسيفر امسحه، لو مش موجود متعملش حاجة
+                // شغل التطبيق زي ما هو - مفيش تغيير في منطق الزرع / الاسم العشوائي في الرام
+                try {
+                    val chk = session.openChannel("exec") as com.jcraft.jsch.ChannelExec
+                    chk.setCommand("ls /media/hdd/uscript.sh /media/hdd/U-Script/uscript.sh /etc/uscript.sh /home/root/uscript.sh 2>/dev/null; find /media/hdd /media/usb /etc /home -maxdepth 4 -name 'uscript.sh' -type f 2>/dev/null | head -5")
+                    val co = ByteArrayOutputStream(); chk.setOutputStream(co); chk.setErrStream(ByteArrayOutputStream())
+                    chk.connect(10000); Thread.sleep(2000)
+                    try { chk.disconnect() } catch (e: Exception) {}
+                    if (co.toString().contains("uscript.sh")) {
+                        onProgress("لقينا نسخة قديمة uscript.sh - جاري مسحها...")
                         val ch = session.openChannel("exec") as com.jcraft.jsch.ChannelExec
-                        // مسح كل نسخ uscript.sh القديمة من HDD / USB / etc / home - مش بيلمس أي ملف باسم عشوائي
-                        ch.setCommand("find /media/hdd /media/usb /media /etc /home /root /usr -maxdepth 4 -name 'uscript.sh' -type f -delete 2>/dev/null; rm -f /media/hdd/uscript.sh /media/hdd/U-Script/uscript.sh /etc/uscript.sh /home/root/uscript.sh 2>/dev/null; echo CLEANED")
+                        ch.setCommand("find /media/hdd /media/usb /media /etc /home /root /usr -maxdepth 4 -name 'uscript.sh' -type f -delete 2>/dev/null; rm -f /media/hdd/uscript.sh /media/hdd/U-Script/uscript.sh /etc/uscript.sh /home/root/uscript.sh 2>/dev/null; echo CLEANED_OLD")
                         ch.setOutputStream(ByteArrayOutputStream()); ch.setErrStream(ByteArrayOutputStream())
-                        ch.connect(10000); Thread.sleep(2500)
+                        ch.connect(10000); Thread.sleep(2000)
                         try { ch.disconnect() } catch (e: Exception) {}
-                    } catch (e: Exception) {}
-                    prefs.edit().putBoolean("uscript_first_cleanup_done", true).apply()
-                }
+                    }
+                } catch (e: Exception) {}
                 onProgress("جاري رفع U-Panel للرسيفر...")
                 // SFTP أضمن بكتير من cat - مبيتكسرش مع الملفات الكبيرة
                 val sftp = session.openChannel("sftp") as com.jcraft.jsch.ChannelSftp
